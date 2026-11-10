@@ -82,7 +82,8 @@ class AttendanceTimesheetBuilder
      */
     private function buildLeaveIndex(Collection $employeeIds, Carbon $from, Carbon $to): array
     {
-        $leaves = LeaveRequest::whereIn('employee_id', $employeeIds)
+        $leaves = LeaveRequest::with('shiftSchedules:id,work_date')
+            ->whereIn('employee_id', $employeeIds)
             ->where('status', 'approved')
             ->where('date_from', '<=', $to->toDateString())
             ->where('date_to', '>=', $from->toDateString())
@@ -90,6 +91,26 @@ class AttendanceTimesheetBuilder
 
         $index = [];
         foreach ($leaves as $leave) {
+            // Đơn "Nghỉ theo ca cụ thể": chỉ những ngày có ca được chọn mới là ngày nghỉ, và mỗi
+            // ngày chỉ mang tỉ lệ của riêng ngày đó — không phải tổng cả đơn / cả khoảng date_from–
+            // date_to (các ngày không chọn ca là ngày làm bình thường).
+            if ($leave->is_partial_day && $leave->shiftSchedules->isNotEmpty()) {
+                foreach ($leave->shiftSchedules->groupBy(fn($s) => $s->work_date->toDateString()) as $date => $schedulesOnDate) {
+                    if ($date < $from->toDateString() || $date > $to->toDateString()) {
+                        continue;
+                    }
+
+                    $perDay = $leave->replicate();
+                    $perDay->day_fraction      = round($schedulesOnDate->sum(fn($s) => (float) $s->pivot->day_fraction), 2);
+                    $perDay->shift_schedule_id = $schedulesOnDate->first()->id;
+                    $perDay->setRelation('shiftSchedules', $schedulesOnDate->values());
+
+                    $index[$leave->employee_id . '_' . $date] = $perDay;
+                }
+
+                continue;
+            }
+
             $start = $leave->date_from->greaterThan($from) ? $leave->date_from->copy() : $from->copy();
             $end   = $leave->date_to->lessThan($to) ? $leave->date_to->copy() : $to->copy();
 
@@ -156,16 +177,27 @@ class AttendanceTimesheetBuilder
             // giữ nguyên hành vi cũ, tính trọn 1 ngày nghỉ.
             // Chỉ "annual" (phép năm) được tính có lương (NC) — mọi loại còn lại (kể cả dữ liệu
             // cũ "sick"/"other" trước khi 2 loại này bị bỏ khỏi hệ thống) đều tính không lương (NK).
-            if ($leave && !$leave->is_partial_day) {
+            $daySchedules = $schedulesByKey->get($key, collect());
+            $dayLogs      = $logsByKey->get($key, collect());
+
+            // Đơn nghỉ theo ca cụ thể mà ngày đó đã nghỉ đủ 1 ngày và không còn ca nào phải làm
+            // cũng là nghỉ cả ngày — cùng cách hiển thị/đếm như đơn nghỉ cả ngày.
+            $isWholeDayLeave = $leave && (
+                !$leave->is_partial_day
+                || (
+                    $leave->shiftSchedules->isNotEmpty()
+                    && (float) $leave->day_fraction >= LeaveFractionCalculator::FULL_DAY_THRESHOLD
+                    && $daySchedules->isEmpty()
+                )
+            );
+
+            if ($isWholeDayLeave) {
                 $isUnpaid = !LeaveRequest::isPaidType($leave->type);
                 $dayCells[] = $isUnpaid ? '0, NK' : '0, NC';
                 $dayCellsHours[] = $isUnpaid ? '0, NK' : '0, NC';
                 $isUnpaid ? $unpaidLeaveDays++ : $paidLeaveDays++;
                 continue;
             }
-
-            $daySchedules = $schedulesByKey->get($key, collect());
-            $dayLogs      = $logsByKey->get($key, collect());
 
             // Nghỉ theo giờ: ca vẫn còn (chỉ bị điều chỉnh khung giờ, xem ShiftSchedule::effectiveShift())
             // nên vẫn tính công phần đã chấm công thực tế, CỘNG THÊM phần ngày phép tương ứng —
@@ -177,12 +209,20 @@ class AttendanceTimesheetBuilder
                 $isUnpaid      = !LeaveRequest::isPaidType($leave->type);
                 $isUnpaid ? $unpaidLeaveDays += $leaveFraction : $paidLeaveDays += $leaveFraction;
 
-                $log = $dayLogs->firstWhere('shift_schedule_id', $leave->shift_schedule_id);
+                // Đơn nhiều ca: có thể có nhiều ca bị nghỉ trong cùng 1 ngày — ưu tiên lượt đã chấm công đủ.
+                $leaveScheduleIds = $leave->shiftSchedules->isNotEmpty()
+                    ? $leave->shiftSchedules->pluck('id')->all()
+                    : [$leave->shift_schedule_id];
+
+                $log = $dayLogs
+                    ->filter(fn($l) => in_array($l->shift_schedule_id, $leaveScheduleIds, true))
+                    ->sortByDesc(fn($l) => (bool) $l->check_out_at)
+                    ->first();
                 $workCredit = ($log && $log->check_in_at && $log->check_out_at)
-                    ? round(1 - $leaveFraction, 2)
+                    ? round(max(0, 1 - $leaveFraction), 2)
                     : 0.0;
-                
-                $scheduleForLeave = $daySchedules->firstWhere('id', $leave->shift_schedule_id);
+
+                $scheduleForLeave = $daySchedules->firstWhere('id', $log?->shift_schedule_id ?? $leave->shift_schedule_id);
                 $workedHoursInDay = 0.0;
                 if ($log && $log->check_in_at && $log->check_out_at) {
                     $workedHoursInDay += $log->netWorkedHours($scheduleForLeave?->shift) ?? 0;
@@ -198,7 +238,7 @@ class AttendanceTimesheetBuilder
                 // Đa ca: nghỉ theo giờ chỉ gắn với 1 ca (shift_schedule_id) — các ca CÒN LẠI trong
                 // cùng ngày (nếu có) vẫn phải tính công bình thường qua computeCong(), nếu không sẽ
                 // bị bỏ sót hoàn toàn (xem lỗi tương tự đã sửa ở ResolvesPartialLeaveIndex).
-                $otherSchedules   = $daySchedules->reject(fn($s) => $s->id === $leave->shift_schedule_id);
+                $otherSchedules   = $daySchedules->reject(fn($s) => in_array($s->id, $leaveScheduleIds, true));
                 $otherWorkday     = 0.0;
                 $otherHasOvertime = false;
                 foreach ($otherSchedules as $schedule) {

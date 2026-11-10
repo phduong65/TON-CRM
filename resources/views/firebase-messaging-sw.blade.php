@@ -13,8 +13,8 @@ messaging.onBackgroundMessage((payload) => {
 
     self.registration.showNotification(title, {
         body: body,
-        icon: '/assets/images/ton-capital-logo.png',
-        badge: '/assets/images/ton-capital-logo.png',
+        icon: '/assets/images/logos/tonhrm-mark-256.png',
+        badge: '/assets/images/logos/tonhrm-mark-256.png',
         data: link,
     });
 });

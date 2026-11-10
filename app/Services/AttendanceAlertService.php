@@ -29,6 +29,8 @@ class AttendanceAlertService
         $query = ShiftSchedule::with(['shift', 'attendanceLog', 'employee'])
             ->where('status', 'scheduled')
             ->whereBetween('work_date', [$fromDate, $toDate])
+            // Chỉ nhân viên còn làm việc — NV đã nghỉ không sinh cảnh báo mới.
+            ->whereHas('employee', fn($q) => $q->where('is_active', true))
             ->when($employeeId, fn($q) => $q->where('employee_id', $employeeId));
 
         $schedules = $query->get();
@@ -50,6 +52,12 @@ class AttendanceAlertService
             $log = $schedule->attendanceLog;
             $hasCheckIn = (bool) $log?->check_in_at;
             $hasCheckOut = (bool) $log?->check_out_at;
+
+            // Chỉ cảnh báo khi ca có chấm công dở dang (có check-in thiếu check-out, hoặc có check-out
+            // thiếu check-in). Ca không chấm công lần nào thì không cảnh báo gì.
+            if (!$log || (!$hasCheckIn && !$hasCheckOut)) {
+                continue;
+            }
 
             // 1. Kiểm tra THIẾU CHECK-IN
             if (!$hasCheckIn) {
@@ -123,6 +131,51 @@ class AttendanceAlertService
             'missing_check_in_created'  => $createdCheckInAlerts,
             'missing_check_out_created' => $createdCheckOutAlerts,
         ];
+    }
+
+    /**
+     * Cảnh báo thiếu check-in/check-out của các ngày TRƯỚC hôm nay mà admin chưa xác nhận
+     * (open/seen — nhân viên bấm "đã xem" không mở khoá). Có cảnh báo như vậy = bị khoá chấm công
+     * cho tới khi admin xác nhận (miễn cảnh báo) hoặc sửa/bổ sung bản ghi chấm công.
+     */
+    public function blockingAlerts(int $employeeId): Collection
+    {
+        $employee = Employee::find($employeeId);
+        if (!$employee || !$employee->is_active) {
+            return collect();
+        }
+
+        $this->scanAlerts($employeeId, 14);
+
+        // Trước 3h sáng vẫn còn trong "ngày làm việc" của hôm qua (xem ShiftSchedule::relevantForEmployeeToday()) —
+        // nhân viên còn được check-out bù, nên chỉ khoá với các ngày cũ hơn hôm qua.
+        $cutoff = now()->lessThan(now()->copy()->startOfDay()->addHours(3))
+            ? now()->subDay()->toDateString()
+            : now()->toDateString();
+
+        return AttendanceAlert::with('shiftSchedule.shift')
+            ->where('employee_id', $employeeId)
+            ->whereIn('status', ['open', 'seen'])
+            ->whereHas('shiftSchedule', fn($q) => $q->where('work_date', '<', $cutoff))
+            ->whereHas('shiftSchedule.attendanceLog')
+            ->get();
+    }
+
+    /**
+     * Thông báo khoá chấm công cho nhân viên, hoặc null nếu không bị khoá.
+     */
+    public function lockMessage(int $employeeId): ?string
+    {
+        $alerts = $this->blockingAlerts($employeeId);
+        if ($alerts->isEmpty()) {
+            return null;
+        }
+
+        $dates = $alerts->map(fn($a) => $a->shiftSchedule?->work_date?->format('d/m/Y'))
+            ->filter()->unique()->sort()->implode(', ');
+
+        return "Tài khoản của bạn đang bị khoá chấm công do thiếu check-in/check-out ngày {$dates}. "
+            . 'Vui lòng liên hệ admin để xác nhận chấm công, sau đó bạn mới có thể chấm công lại bình thường.';
     }
 
     /**
@@ -220,6 +273,7 @@ class AttendanceAlertService
         // $onlyUnseen = true: chỉ lấy cảnh báo nhân viên CHƯA bấm tắt (popup), 'seen' sẽ không hiện lại
         $alerts = AttendanceAlert::with(['shiftSchedule.shift', 'shiftSchedule.branch'])
             ->where('employee_id', $employeeId)
+            ->whereHas('shiftSchedule.attendanceLog')
             ->whereIn('status', $onlyUnseen ? ['open'] : ['open', 'seen'])
             ->orderByDesc('triggered_at')
             ->get();

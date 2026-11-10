@@ -9,7 +9,7 @@
                 </span>
                 <span>Chỉnh sửa chủ đề & sự kiện</span>
             </h3>
-            <button type="button" onclick="closeModal('editThemeModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <button aria-label="Đóng" type="button" onclick="closeModal('editThemeModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -123,6 +123,7 @@
                             </div>
                         </div>
                     </div>
+                    @include('themes.partials.extra-color-fields', ['mode' => 'edit'])
                 </div>
 
                 {{-- Group 4: Greetings & Texts --}}
@@ -187,6 +188,13 @@
         const accent = colors.accent || '#2F55E7';
         document.getElementById('editAccent').value = accent;
         document.getElementById('editAccentPicker').value = accent;
+        document.querySelectorAll('#editThemeModal [data-theme-color-key]').forEach(function(input) {
+            const value = colors[input.dataset.themeColorKey] ?? input.dataset.default;
+            input.value = value;
+            if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+                document.getElementById(input.id + 'Picker').value = value;
+            }
+        });
 
         // Scope checkboxes
         const scope = Array.isArray(theme.scope) ? theme.scope : [];

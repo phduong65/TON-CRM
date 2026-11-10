@@ -5,7 +5,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-pencil-square text-amber-500"></i> Sửa chi nhánh
             </h3>
-            <button onclick="closeModal('editBranchModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('editBranchModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>

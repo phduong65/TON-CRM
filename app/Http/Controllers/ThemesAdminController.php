@@ -13,6 +13,35 @@ use Illuminate\View\View;
 
 class ThemesAdminController extends Controller
 {
+    private const COLOR_INPUTS = [
+        'accent_color' => 'accent',
+        'accent_secondary_color' => 'accentSecondary',
+        'accent_contrast_color' => 'accentContrast',
+        'bg_tint' => 'bgTint',
+        'banner_bg_color' => 'bannerBg',
+        'badge_bg_color' => 'badgeBg',
+        'badge_text_color' => 'badgeText',
+        'highlight_color' => 'highlight',
+    ];
+
+    private const COLOR_DEFAULTS = [
+        'accent' => '#2563EB',
+        'accentSecondary' => '#4F46E5',
+        'accentContrast' => '#FFFFFF',
+        'bgTint' => 'transparent',
+        'bannerBg' => '#0B1F5C',
+        'badgeBg' => '#DBEAFE',
+        'badgeText' => '#1E3A8A',
+        'highlight' => '#FDE68A',
+    ];
+
+    private const HOLIDAY_ARTWORK = [
+        'tet-nguyen-dan', 'tet-duong-lich', 'quoc-khanh-2-9',
+        'quoc-te-phu-nu-8-3', 'phu-nu-viet-nam-20-10',
+        'giai-phong-30-4', 'quoc-te-lao-dong-1-5',
+        'halloween', 'sinh-nhat-ton-capital', 'noel',
+    ];
+
     public function __construct(
         protected ThemeResolverService $resolver
     ) {}
@@ -66,7 +95,7 @@ class ThemesAdminController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'name'                     => 'required|string|max:255',
             'slug'                     => 'required|string|max:100|alpha_dash|unique:themes,slug',
             'level'                    => 'required|integer|in:1,2,3',
@@ -77,21 +106,23 @@ class ThemesAdminController extends Controller
             'end_at'                   => 'nullable|date|after_or_equal:start_at',
             'scope'                    => 'nullable|array',
             'scope.*'                  => 'string|in:login,app_header,dashboard_greeting,notification',
-            'accent_color'             => ['nullable', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
-            'bg_tint'                  => 'nullable|string',
             'login_greeting'           => 'nullable|string|max:255',
             'login_subtitle'           => 'nullable|string|max:500',
             'dashboard_greeting'       => 'nullable|string|max:255',
             'trust_line'               => 'nullable|string|max:255',
             'animation_enabled'        => 'nullable|boolean',
-        ]);
+            'holiday_artwork'           => 'nullable|string|in:' . implode(',', self::HOLIDAY_ARTWORK),
+        ], $this->colorRules()));
+
+        $colors = self::COLOR_DEFAULTS;
+        foreach (self::COLOR_INPUTS as $input => $key) {
+            if (isset($validated[$input])) {
+                $colors[$key] = $validated[$input];
+            }
+        }
 
         $config = [
-            'colors'   => [
-                'accent'         => $validated['accent_color'] ?? '#2563EB',
-                'accentContrast' => '#FFFFFF',
-                'bgTint'         => $validated['bg_tint'] ?? 'transparent',
-            ],
+            'colors'   => $colors,
             'content'  => [
                 'loginGreeting'     => $validated['login_greeting'] ?? 'Chào mừng trở lại',
                 'loginSubtitle'     => $validated['login_subtitle'] ?? 'Quản lý nhân sự, điểm thưởng và kỷ luật — tất cả tại một nơi.',
@@ -112,6 +143,24 @@ class ThemesAdminController extends Controller
                 'allowPrimaryCtaOverride' => false,
             ],
         ];
+
+        if (!empty($validated['holiday_artwork'])) {
+            $slug = $validated['holiday_artwork'];
+            $paths = $slug === 'noel'
+                ? [
+                    'dashboard_horizontal' => 'assets/images/themes/noel-dashboard-banner.webp',
+                    'login_hero_desktop' => 'assets/images/themes/noel-login-hero.webp',
+                    'login_banner_mobile' => 'assets/images/themes/noel-login-mobile.webp',
+                ]
+                : array_fill_keys(
+                    ['dashboard_horizontal', 'login_hero_desktop', 'login_banner_mobile'],
+                    "assets/images/themes/{$slug}-3d-banner.webp"
+                );
+
+            if (collect($paths)->every(fn (string $path) => file_exists(public_path($path)))) {
+                $config['visual']['banners'] = $paths;
+            }
+        }
 
         $theme = Theme::create([
             'name'       => $validated['name'],
@@ -145,7 +194,7 @@ class ThemesAdminController extends Controller
 
     public function update(Request $request, Theme $theme): RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'name'                     => 'required|string|max:255',
             'slug'                     => 'required|string|max:100|alpha_dash|unique:themes,slug,' . $theme->id,
             'level'                    => 'required|integer|in:1,2,3',
@@ -155,20 +204,22 @@ class ThemesAdminController extends Controller
             'start_at'                 => 'nullable|date',
             'end_at'                   => 'nullable|date|after_or_equal:start_at',
             'scope'                    => 'nullable|array',
-            'accent_color'             => ['nullable', 'regex:/^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'],
-            'bg_tint'                  => 'nullable|string',
+            'scope.*'                  => 'string|in:login,app_header,dashboard_greeting,notification',
             'login_greeting'           => 'nullable|string|max:255',
             'login_subtitle'           => 'nullable|string|max:500',
             'dashboard_greeting'       => 'nullable|string|max:255',
             'trust_line'               => 'nullable|string|max:255',
             'animation_enabled'        => 'nullable|boolean',
-        ]);
+        ], $this->colorRules()));
 
         $before = $theme->toArray();
 
         $config = $theme->config ?? [];
-        $config['colors']['accent'] = $validated['accent_color'] ?? ($config['colors']['accent'] ?? '#2563EB');
-        $config['colors']['bgTint'] = $validated['bg_tint'] ?? ($config['colors']['bgTint'] ?? 'transparent');
+        foreach (self::COLOR_INPUTS as $input => $key) {
+            if (isset($validated[$input])) {
+                $config['colors'][$key] = $validated[$input];
+            }
+        }
         $config['content']['loginGreeting'] = $validated['login_greeting'] ?? ($config['content']['loginGreeting'] ?? 'Chào mừng trở lại');
         $config['content']['loginSubtitle'] = $validated['login_subtitle'] ?? ($config['content']['loginSubtitle'] ?? '');
         $config['content']['dashboardGreeting'] = $validated['dashboard_greeting'] ?? ($config['content']['dashboardGreeting'] ?? 'Xin chào, :name 👋');
@@ -203,6 +254,19 @@ class ThemesAdminController extends Controller
         $this->resolver->clearCache();
 
         return redirect()->route('themes.index')->with('success', "Đã cập nhật chủ đề {$theme->name} thành công!");
+    }
+
+    private function colorRules(): array
+    {
+        $hex = ['nullable', 'regex:/^#(?:[a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/'];
+        $rules = [];
+        foreach (self::COLOR_INPUTS as $input => $key) {
+            $rules[$input] = $input === 'bg_tint'
+                ? ['nullable', 'regex:/^(?:transparent|#(?:[a-fA-F0-9]{6}|[a-fA-F0-9]{3}))$/']
+                : $hex;
+        }
+
+        return $rules;
     }
 
     public function toggleStatus(Request $request, Theme $theme): RedirectResponse
@@ -314,6 +378,18 @@ class ThemesAdminController extends Controller
     /**
      * Preview sandbox simulation.
      */
+    public function previewLogin(Request $request, Theme $theme): View
+    {
+        $validated = $request->validate(['preview_time' => 'nullable|date']);
+        $simTime = isset($validated['preview_time'])
+            ? Carbon::parse($validated['preview_time'], 'Asia/Ho_Chi_Minh')
+            : now('Asia/Ho_Chi_Minh');
+
+        return view('auth.login', [
+            'activeTheme' => $this->resolver->preview($theme, 'login', $simTime),
+        ]);
+    }
+
     public function previewRender(Request $request): JsonResponse
     {
         $request->validate([
@@ -334,7 +410,7 @@ class ThemesAdminController extends Controller
             'theme'       => $payload,
             'is_active'   => $theme->isCurrentlyActive($simTime),
             'status'      => $theme->status,
-            'preview_url' => route('login', ['preview_theme_id' => $theme->id, 'preview_time' => $simTime->format('Y-m-d H:i')]),
+            'preview_url' => route('themes.preview.login', ['theme' => $theme, 'preview_time' => $simTime->format('Y-m-d H:i')]),
         ]);
     }
 

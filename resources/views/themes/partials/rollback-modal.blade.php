@@ -10,7 +10,7 @@
                 </span>
                 <span>Rollback Khẩn Cấp</span>
             </h3>
-            <button type="button" onclick="closeModal('rollbackModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <button aria-label="Đóng" type="button" onclick="closeModal('rollbackModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>

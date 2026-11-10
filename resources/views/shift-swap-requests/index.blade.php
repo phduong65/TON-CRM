@@ -134,7 +134,7 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white">Từ chối yêu cầu <span id="rejectSwapCode"></span></h3>
-            <button onclick="closeModal('rejectSwapModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('rejectSwapModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -161,7 +161,7 @@
         <h3 class="text-sm font-black text-slate-850 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
             <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
         </h3>
-        <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+        <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
             <i class="bi bi-x-lg text-sm"></i>
         </button>
     </div>

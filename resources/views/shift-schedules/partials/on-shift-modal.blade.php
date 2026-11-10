@@ -20,7 +20,7 @@
                     class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
                     <i class="bi bi-record-circle-fill text-xs animate-pulse"></i> 0 đang làm việc
                 </span>
-                <button onclick="closeModal('onShiftModal')"
+                <button aria-label="Đóng" onclick="closeModal('onShiftModal')"
                     class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                     <i class="bi bi-x-lg text-sm"></i>
                 </button>

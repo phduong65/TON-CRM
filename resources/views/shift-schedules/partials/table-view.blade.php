@@ -79,38 +79,7 @@
                         @php
                             $key = $emp->id . '_' . $day->toDateString();
                             $cellSchedules = $schedules->get($key, collect());
-                            $cellData = $cellSchedules->map(fn($s) => [
-                                'id' => $s->id,
-                                'shift_id' => $s->shift_id,
-                                'is_flexible' => $s->isFlexible(),
-                                'shift_name' => $s->shift?->name ?? 'Ca linh hoạt',
-                                'shift_code' => $s->shift?->code,
-                                'start_time' => substr($s->effectiveShift()?->start_time ?? '', 0, 5),
-                                'end_time' => substr($s->effectiveShift()?->end_time ?? '', 0, 5),
-                                'leave_adjusted' => (bool) ($s->adjusted_start_time || $s->adjusted_end_time),
-                                'is_wfh' => $s->shift ? (bool) $s->shift->isWfh() : (bool) $s->custom_is_wfh,
-                                'custom_start_time' => $s->custom_start_time ? substr($s->custom_start_time, 0, 5) : null,
-                                'custom_end_time' => $s->custom_end_time ? substr($s->custom_end_time, 0, 5) : null,
-                                'custom_break_minutes' => $s->custom_break_minutes,
-                                'custom_is_overnight' => (bool) $s->custom_is_overnight,
-                                'custom_is_wfh' => (bool) $s->custom_is_wfh,
-                                'assignment_type' => $s->assignment_type,
-                                'batch_id' => $s->batch_id,
-                                'note' => $s->note,
-                                'assigned_by' => $s->assignedBy?->name,
-                                'created_at' => $s->created_at?->format('d/m/Y H:i'),
-                                'attendance' => $s->attendanceLog ? [
-                                    'id' => $s->attendanceLog->id,
-                                    'check_in_at' => $s->attendanceLog->check_in_at?->format('H:i:s'),
-                                    'check_out_at' => $s->attendanceLog->check_out_at?->format('H:i:s'),
-                                    'late_minutes' => $s->attendanceLog->late_minutes,
-                                    'early_minutes' => $s->attendanceLog->early_minutes,
-                                    'check_in_method' => $s->attendanceLog->check_in_method,
-                                    'check_out_method' => $s->attendanceLog->check_out_method,
-                                    'device_changed' => $s->attendanceLog->deviceChanged(),
-                                    'overtime_hours' => (float) $s->attendanceLog->overtime_hours,
-                                ] : null,
-                            ])->values();
+                            $cellKey = $cellSchedules->isEmpty() ? null : \App\Support\ShiftDayCellPresenter::register($cellSchedules, $myEmployee && $emp->id === $myEmployee->id);
                             $isOwnEmployeeCell = $myEmployee && $emp->id === $myEmployee->id;
                             $overtimeOnlyLog = $overtimeOnlyLogs->get($key, collect())->first();
                             $canCreateSchedule = auth()->user()->can('create-shift-schedules');
@@ -151,7 +120,7 @@
                                     $shiftDisplayName = $s->shift?->name ?? 'Ca linh hoạt';
                                 @endphp
                                 <button type="button"
-                                    onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, {{ Illuminate\Support\Js::from($cellData) }}, { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
+                                    onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, shiftDayCells('{{ $cellKey }}'), { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
                                     class="sched-mini-card {{ $isWfh ? 'is-wfh' : '' }} {{ $isOvernight ? 'is-overnight' : '' }} group"
                                     title="{{ $shiftDisplayName }} ({{ $startTime }} – {{ $endTime }})">
                                     <div class="flex items-center justify-between gap-1 w-full">
@@ -172,7 +141,7 @@
                             @else
                                 {{-- 2 ca trở lên (ca gãy / nhiều ca trong ngày) --}}
                                 <button type="button"
-                                    onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, {{ Illuminate\Support\Js::from($cellData) }}, { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
+                                    onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, shiftDayCells('{{ $cellKey }}'), { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
                                     class="sched-mini-card is-multi group"
                                     title="{{ $cellSchedules->count() }} ca trong ngày">
                                     @foreach($cellSchedules as $subIndex => $s)

@@ -41,7 +41,7 @@
                            class="bg-transparent border-0 text-xs text-slate-700 dark:text-slate-300 focus:outline-none p-0">
                 </div>
 
-                <button type="button" onclick="closePreviewModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                <button type="button" aria-label="Đóng" onclick="closePreviewModal()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
                     <i class="bi bi-x-lg text-sm"></i>
                 </button>
             </div>
@@ -125,7 +125,7 @@
         if (!currentPreviewThemeId) return;
 
         const simTime = document.getElementById('previewSimulatedTime').value;
-        const url = `/login?preview_theme_id=${currentPreviewThemeId}&preview_time=${encodeURIComponent(simTime)}`;
+        const url = `/themes/${currentPreviewThemeId}/preview-login?preview_time=${encodeURIComponent(simTime)}`;
         document.getElementById('previewIframe').src = url;
     }
 </script>

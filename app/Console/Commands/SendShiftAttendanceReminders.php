@@ -27,6 +27,7 @@ class SendShiftAttendanceReminders extends Command
         $schedules = ShiftSchedule::with(['shift', 'employee.user', 'attendanceLog'])
             ->whereIn('work_date', [$now->copy()->subDay()->toDateString(), $now->toDateString()])
             ->where('status', 'scheduled')
+            ->whereHas('employee', fn($q) => $q->where('is_active', true))
             ->get();
 
         $sent = 0;
@@ -56,8 +57,10 @@ class SendShiftAttendanceReminders extends Command
                 $sent++;
             }
 
+            // Chỉ báo "thiếu check-in" khi đã có check-out mà thiếu check-in; ca không chấm công
+            // lần nào thì không báo.
             if ($startAt && !$schedule->checkin_late_alert_sent_at
-                && !($log && $log->check_in_at)
+                && $log && $log->check_out_at && !$log->check_in_at
                 && $now->greaterThanOrEqualTo($startAt->copy()->addMinutes(self::LATE_ALERT_MINUTES_AFTER))
             ) {
                 $notifications->notifyShiftCheckinMissing($schedule);

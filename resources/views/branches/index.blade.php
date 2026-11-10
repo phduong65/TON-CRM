@@ -43,7 +43,7 @@
                             <i class="bi bi-funnel text-xs"></i> Lọc
                         </button>
                         @if($branchFilterActive)
-                        <a href="{{ route('branches.index') }}" class="btn-secondary h-9 w-9 inline-flex items-center justify-center shrink-0">
+                        <a aria-label="Xóa bộ lọc" href="{{ route('branches.index') }}" class="btn-secondary h-9 w-9 inline-flex items-center justify-center shrink-0">
                             <i class="bi bi-x text-sm"></i>
                         </a>
                         @endif
@@ -54,7 +54,7 @@
                         <i class="bi bi-funnel text-xs"></i> Lọc
                     </button>
                     @if($branchFilterActive)
-                    <a href="{{ route('branches.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm">
+                    <a aria-label="Xóa bộ lọc" href="{{ route('branches.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm">
                         <i class="bi bi-x text-sm"></i>
                     </a>
                     @endif
@@ -128,6 +128,7 @@
         @endif
     </div>
 
+    <x-bulk-delete module="branches" />
 @endsection
 
 @push('modals')

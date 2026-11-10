@@ -44,7 +44,7 @@
                             </td>
                             <td class="table-td text-sm text-slate-500">{{ $penalty->created_at->format('d/m/Y') }}</td>
                             <td class="table-td text-center">
-                                <a href="{{ route('penalties.show', $penalty) }}" class="btn-ghost btn-sm">
+                                <a aria-label="Xem phiếu phạt" href="{{ route('penalties.show', $penalty) }}" class="btn-ghost btn-sm">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>
@@ -52,7 +52,7 @@
                         @empty
                         <tr>
                             <td colspan="7" class="table-td text-center py-8 text-slate-400">
-                                <i class="ph-check-circle text-3xl mb-2 block"></i>
+                                <i class="bi bi-check-circle text-3xl mb-2 block"></i>
                                 <p>Nhân viên này chưa có vi phạm nào</p>
                             </td>
                         </tr>

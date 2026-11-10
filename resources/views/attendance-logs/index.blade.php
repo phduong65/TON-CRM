@@ -16,7 +16,7 @@
 @section('page-actions')
     <button type="button" onclick="openModal('createAttendanceLogModal')" class="btn-primary h-9 text-xs font-black gap-1.5">
         <i class="bi bi-person-check"></i>
-        <span>Chấm công hộ</span>
+        <span>Chấm công</span>
     </button>
 @endsection
 @endcan
@@ -220,6 +220,7 @@
         </div>
         @endif
     </div>
+    <x-bulk-delete module="attendance-logs" />
 @endsection
 
 @can('create-attendance-logs')
@@ -229,9 +230,9 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <i class="bi bi-person-check text-pcrm-600"></i> Chấm công hộ
+                <i class="bi bi-person-check text-pcrm-600"></i> Chấm công
             </h3>
-            <button onclick="closeModal('createAttendanceLogModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('createAttendanceLogModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -318,7 +319,7 @@ function loadEmployeeShiftsForManualLog() {
         if (schedules.length === 0) {
             hint.textContent = 'Nhân viên không có ca xếp cho ngày này — sẽ tạo chấm công ngoài lịch.';
         } else if (schedules.length > 1) {
-            hint.textContent = 'Nhân viên có nhiều ca vào ngày này — vui lòng chọn đúng ca cần chấm công hộ.';
+            hint.textContent = 'Nhân viên có nhiều ca vào ngày này — vui lòng chọn đúng ca cần chấm công.';
             select.value = '';
         } else {
             select.value = schedules[0].id;
@@ -366,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-pencil-square text-amber-500"></i> Sửa giờ chấm công
             </h3>
-            <button onclick="closeModal('editAttendanceLogModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('editAttendanceLogModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -456,7 +457,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <button onclick="closeModal('deleteAttendanceLogModal')" class="btn-secondary flex-1">Hủy</button>
             <form id="deleteAttendanceLogForm" method="POST" class="flex-1">
                 @csrf @method('DELETE')
-                <button type="submit" class="w-full px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors">
+                <button type="submit" class="btn-danger w-full justify-center">
                     Xoá vĩnh viễn
                 </button>
             </form>
@@ -527,7 +528,7 @@ document.addEventListener('click', function(e) {
             <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
                 <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
             </h3>
-            <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -569,9 +570,9 @@ document.addEventListener('click', function(e) {
                 <div>
                     <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Chọn nhanh</label>
                     <div class="grid grid-cols-3 gap-1">
-                        <button type="button" onclick="setAttendanceQuickRange('today')" class="py-2 px-1 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-200 text-slate-750 hover:bg-slate-100 shadow-sm">Hôm nay</button>
-                        <button type="button" onclick="setAttendanceQuickRange('week')" class="py-2 px-1 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-200 text-slate-750 hover:bg-slate-100 shadow-sm">Tuần này</button>
-                        <button type="button" onclick="setAttendanceQuickRange('month')" class="py-2 px-1 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-200 text-slate-750 hover:bg-slate-100 shadow-sm">Tháng này</button>
+                        <button type="button" onclick="setAttendanceQuickRange('today')" class="py-2 px-1 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-600 shadow-sm">Hôm nay</button>
+                        <button type="button" onclick="setAttendanceQuickRange('week')" class="py-2 px-1 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-600 shadow-sm">Tuần này</button>
+                        <button type="button" onclick="setAttendanceQuickRange('month')" class="py-2 px-1 text-[10px] font-bold rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-600 shadow-sm">Tháng này</button>
                     </div>
                 </div>
             </div>

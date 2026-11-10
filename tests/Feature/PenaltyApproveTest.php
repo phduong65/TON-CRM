@@ -67,6 +67,91 @@ class PenaltyApproveTest extends TestCase
         ]);
     }
 
+    // ── Bulk approve ──────────────────────────────────────────────────────────
+
+    public function test_bulk_approve_approves_pending_and_skips_others_once(): void
+    {
+        $a = $this->makePendingPenalty(10);
+        $b = $this->makePendingPenalty(5);
+        $done = $this->makePendingPenalty(5);
+        $done->update(['status' => 'rejected']);
+
+        $ids = [$a->id, $b->id, $done->id];
+        $this->actingAs($this->approver)->post(route('penalties.bulk-approve'), ['ids' => $ids])
+            ->assertSessionHas('success')->assertSessionHas('error');
+        // Gọi lại: không trừ điểm lần 2
+        $this->actingAs($this->approver)->post(route('penalties.bulk-approve'), ['ids' => $ids]);
+
+        $this->assertSame('approved', $a->fresh()->status);
+        $this->assertSame('approved', $b->fresh()->status);
+        $this->assertSame('rejected', $done->fresh()->status);
+        $this->assertEquals(-15, (int) \App\Models\EmployeeScore::where('employee_id', $this->employee->id)->sum('points'));
+    }
+
+    public function test_bulk_approve_requires_permission(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post(route('penalties.bulk-approve'), ['ids' => [1]])
+            ->assertStatus(403);
+    }
+
+    public function test_redzone_service_ignores_inactive_employees(): void
+    {
+        $inactive = Employee::create(['code' => 'EMP-OLD', 'name' => 'Đã nghỉ', 'is_active' => false]);
+        foreach ([$this->employee, $inactive] as $e) {
+            \App\Models\EmployeeScore::create([
+                'employee_id' => $e->id, 'points' => -40, 'reason' => 'x', 'type' => 'penalty',
+            ]);
+        }
+
+        $scores = app(\App\Services\RedzoneService::class)->redzoneScores();
+
+        $this->assertSame([$this->employee->id], $scores->keys()->all());
+        $this->assertSame(60, $scores[$this->employee->id]);
+    }
+
+    public function test_admin_can_delete_approved_penalty_and_score_is_restored(): void
+    {
+        $penalty = $this->makePendingPenalty(20);
+        $this->actingAs($this->approver)->post(route('penalties.approve', $penalty));
+        $this->assertSame(80, MonthlyEmployeeScore::where('employee_id', $this->employee->id)->first()->final_score);
+
+        $admin = User::factory()->create();
+        $admin->givePermissionTo(Permission::firstOrCreate(['name' => 'delete-penalties']));
+        $admin->givePermissionTo(Permission::firstOrCreate(['name' => 'delete-processed-penalties']));
+
+        $this->actingAs($admin)->delete(route('penalties.destroy', $penalty))->assertRedirect();
+
+        $this->assertDatabaseMissing('penalties', ['id' => $penalty->id]);
+        $this->assertSame(0, \App\Models\EmployeeScore::where('employee_id', $this->employee->id)->count());
+        $this->assertSame(100, MonthlyEmployeeScore::where('employee_id', $this->employee->id)->first()->final_score);
+    }
+
+    public function test_non_admin_cannot_delete_approved_penalty(): void
+    {
+        $penalty = $this->makePendingPenalty(20);
+        $this->actingAs($this->approver)->post(route('penalties.approve', $penalty));
+
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::firstOrCreate(['name' => 'delete-penalties']));
+
+        $this->actingAs($user)->delete(route('penalties.destroy', $penalty))->assertStatus(403);
+        $this->assertDatabaseHas('penalties', ['id' => $penalty->id]);
+    }
+
+    public function test_purge_command_deletes_only_records_before_cutoff(): void
+    {
+        $old = $this->makePendingPenalty(5);
+        $old->forceFill(['created_at' => '2026-10-15 10:00:00'])->save();
+        $new = $this->makePendingPenalty(5);
+        $new->forceFill(['created_at' => '2026-11-02 10:00:00'])->save();
+
+        $this->artisan('records:purge-before', ['--force' => true])->assertSuccessful();
+
+        $this->assertDatabaseMissing('penalties', ['id' => $old->id]);
+        $this->assertDatabaseHas('penalties', ['id' => $new->id]);
+    }
+
     // ── Approve workflow ──────────────────────────────────────────────────────
 
     public function test_pending_penalty_can_be_approved(): void

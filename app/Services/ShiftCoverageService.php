@@ -54,6 +54,8 @@ class ShiftCoverageService
             ->where('branch_id', $branchId)
             ->whereBetween('work_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->where('status', 'scheduled')
+            // Bỏ lịch ca của nhân viên đã nghỉ việc — không tính vào định biên
+            ->whereHas('employee', fn($eq) => $eq->where('is_active', true))
             ->where(function ($q) use ($teamIds) {
                 // Ưu tiên team_id snapshot trên shift_schedules, nếu null thì fallback theo employee.team_id
                 $q->whereIn('team_id', $teamIds)
@@ -93,7 +95,7 @@ class ShiftCoverageService
             $teamResults = [];
             foreach ($teams as $team) {
                 $teamReqs = $requirements->filter(function ($r) use ($team, $day) {
-                    return $r->team_id === $team->id && $r->isActiveOnDate($day);
+                    return (int) $r->team_id === (int) $team->id && $r->isActiveOnDate($day);
                 });
 
                 $teamEmpList = $employees->where('team_id', $team->id);

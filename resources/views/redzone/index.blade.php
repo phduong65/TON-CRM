@@ -69,16 +69,16 @@
                     <a href="{{ route('redzone.index', $baseQuery(['zone' => $k])) }}"
                        class="zone-stat is-{{ $k }} {{ $zone === $k ? 'is-active' : '' }}" @if ($zone === $k) aria-current="true" @endif>
                         <span class="flex items-center justify-between gap-2">
-                            <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                            <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-white">
                                 <span class="zone-dot is-{{ $k }}" aria-hidden="true"></span>{{ $z['label'] }}
                             </span>
-                            <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{{ $z['range'] }} điểm</span>
+                            <span class="text-xs text-white/75 tabular-nums">{{ $z['range'] }} điểm</span>
                         </span>
                         <span class="mt-2 flex items-baseline gap-2">
                             <span class="zone-stat-value tabular-nums">{{ $zoneCounts[$k] }}</span>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">người · {{ $pct }}%</span>
+                            <span class="text-xs text-white/75">người · {{ $pct }}%</span>
                         </span>
-                        <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ $z['desc'] }}</span>
+                        <span class="mt-1 block text-xs text-white/75">{{ $z['desc'] }}</span>
                     </a>
                 @endforeach
             </div>

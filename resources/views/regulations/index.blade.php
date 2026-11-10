@@ -43,9 +43,7 @@
                             <i class="bi bi-funnel text-xs"></i> Lọc
                         </button>
                         @if($regFilterActive)
-                        <a href="{{ route('regulations.index') }}" class="btn-secondary h-9 w-9 inline-flex items-center justify-center shrink-0">
-                            <i class="bi bi-x text-sm"></i>
-                        </a>
+                        <a aria-label="Xóa bộ lọc" href="{{ route('regulations.index') }}" class="btn-secondary h-9 w-9 inline-flex items-center justify-center shrink-0"><i class="bi bi-x text-sm"></i></a>
                         @endif
                     </div>
                 </div>
@@ -54,9 +52,7 @@
                         <i class="bi bi-funnel text-xs"></i> Lọc
                     </button>
                     @if($regFilterActive)
-                    <a href="{{ route('regulations.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm">
-                        <i class="bi bi-x text-sm"></i>
-                    </a>
+                    <a aria-label="Xóa bộ lọc" href="{{ route('regulations.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm"><i class="bi bi-x text-sm"></i></a>
                     @endif
                     <span class="text-xs text-slate-400 dark:text-slate-500 ml-2">{{ $regulations->total() }} kết quả</span>
                 </div>
@@ -144,6 +140,7 @@
         @endif
     </div>
 
+    <x-bulk-delete module="regulations" />
 @endsection
 
 @push('modals')

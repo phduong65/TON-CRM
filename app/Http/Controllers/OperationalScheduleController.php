@@ -67,8 +67,8 @@ class OperationalScheduleController extends Controller
         );
 
         // Số cảnh báo chấm công đang mở tại chi nhánh này
-        $openAlertsCount = AttendanceAlert::whereIn('status', ['open', 'seen'])
-            ->whereHas('employee', fn($eq) => $eq->where('branch_id', $selectedBranchId))
+        $openAlertsCount = AttendanceAlert::where('status', 'open')
+            ->whereHas('employee', fn($eq) => $eq->where('branch_id', $selectedBranchId)->where('is_active', true))
             ->count();
 
         $viewMode = $request->get('view', 'table');

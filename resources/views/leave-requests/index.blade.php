@@ -62,8 +62,11 @@
                             @endif
                             <td class="table-td text-sm">{{ $lr->typeLabel() }}</td>
                             <td class="table-td text-sm">
-                                {{ $lr->date_from->format('d/m/Y') }} – {{ $lr->date_to->format('d/m/Y') }}
-                                <span class="text-slate-400 whitespace-nowrap">({{ $lr->daysCount() }} ngày)</span>
+                                {{ $lr->periodLabel() }}
+                                <span class="text-slate-400 whitespace-nowrap">({{ $lr->daysLabel() }})</span>
+                                @if($lr->type === 'annual' && $lr->is_partial_day)
+                                    <span class="block text-xs text-slate-400">Trừ {{ rtrim(rtrim(number_format($lr->daysCount(), 2, '.', ''), '0'), '.') }} ngày phép năm</span>
+                                @endif
                                 @if($lr->is_partial_day)
                                     <span class="badge badge-neutral ml-1">
                                         <i class="bi bi-clock-history"></i> {{ $lr->partialDayLabel() }}
@@ -155,7 +158,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-calendar-plus text-pcrm-600"></i> Xin nghỉ phép
             </h3>
-            <button onclick="closeModal('createLeaveModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('createLeaveModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -216,6 +219,9 @@
                     <select id="createLeaveShiftSelect" name="shift_schedule_ids[]" multiple></select>
                     <p id="createLeaveNoShiftHint" class="hidden mt-1.5 text-xs text-amber-600 dark:text-amber-400">
                         <i class="bi bi-exclamation-triangle-fill mr-1"></i>Không tìm thấy ca đã xếp cho nhân viên này trong khoảng ngày đã chọn — vui lòng liên hệ quản lý xếp ca trước, hoặc chọn "Nghỉ cả ngày" thay vì "Chỉ nghỉ một phần".
+                    </p>
+                    <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                        <i class="bi bi-info-circle mr-1"></i>Mỗi ca tính theo giờ công chuẩn của ca đó; nghỉ 1 ca đủ 1 công = nghỉ 1 ngày. Muốn nghỉ tất cả các ca trong những ngày đã chọn, hãy chọn "Nghỉ cả ngày" thay vì chọn từng ca.
                     </p>
                     @error('shift_schedule_ids') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
@@ -282,7 +288,7 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white">Từ chối đơn <span id="rejectLeaveCode"></span></h3>
-            <button onclick="closeModal('rejectLeaveModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('rejectLeaveModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -309,7 +315,7 @@
         <h3 class="text-sm font-black text-slate-850 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
             <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
         </h3>
-        <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+        <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
             <i class="bi bi-x-lg text-sm"></i>
         </button>
     </div>

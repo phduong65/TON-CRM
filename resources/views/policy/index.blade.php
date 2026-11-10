@@ -8,8 +8,7 @@
     <title>Nội Quy Thưởng &amp; Phạt — {{ $companyName }}</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=be-vietnam-pro:400,500,600,700,800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.bunny.net/css?family=inter-tight:400,500,600,700,800&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css'])
 
@@ -32,7 +31,7 @@
     </style>
 </head>
 
-<body class="bg-slate-50 text-slate-800 antialiased" style="font-family:'Be Vietnam Pro',ui-sans-serif,system-ui,sans-serif;">
+<body class="bg-slate-50 text-slate-800 antialiased" style="font-family:'Inter Tight',ui-sans-serif,system-ui,sans-serif;">
 
     {{-- ========== TOP STRIP — thể thức văn bản hành chính ========== --}}
     <div class="no-print bg-slate-900 text-slate-300 text-xs">

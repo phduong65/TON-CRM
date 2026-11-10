@@ -12,7 +12,7 @@
         <div class="flex items-center gap-3 px-5 py-3 bg-emerald-400/20 dark:bg-emerald-500/10 border-b border-emerald-300 dark:border-emerald-600">
             <i class="bi bi-shield-check text-emerald-600 dark:text-emerald-400 text-lg"></i>
             <span class="font-semibold text-emerald-800 dark:text-emerald-300">Tài khoản đã được tạo thành công!</span>
-            <button onclick="document.getElementById('newAccountBanner').remove()"
+            <button aria-label="Đóng thông báo tài khoản" onclick="document.getElementById('newAccountBanner').remove()"
                     class="ml-auto w-7 h-7 flex items-center justify-center rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-200 dark:hover:bg-emerald-700 transition">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
@@ -384,7 +384,7 @@
                         </div>
                     @else
                         <div class="p-6 text-center text-sm text-slate-400">
-                            <i class="ph-check-circle text-2xl mb-2 block"></i>
+                            <i class="bi bi-check-circle text-2xl mb-2 block"></i>
                             <p>Chưa có vi phạm nào</p>
                         </div>
                     @endif
@@ -472,7 +472,7 @@
                         </div>
                     @else
                         <div class="p-6 text-center text-sm text-slate-400">
-                            <i class="ph-coins text-2xl mb-2 block"></i>
+                            <i class="bi bi-coin text-2xl mb-2 block"></i>
                             <p>Chưa có ghi nhận điểm</p>
                         </div>
                     @endif
@@ -500,7 +500,7 @@
                 <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <i class="bi bi-x-circle text-red-500"></i> Từ chối phiếu phạt <span id="rejectModalCode" class="font-mono text-pcrm-600"></span>
                 </h3>
-                <button type="button" onclick="closeRejectModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <button aria-label="Đóng" type="button" onclick="closeRejectModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                     <i class="bi bi-x-lg"></i>
                 </button>
             </div>

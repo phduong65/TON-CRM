@@ -18,6 +18,7 @@
         'label' => $e->name . ' (' . $e->code . ')',
         'branch_id' => $e->branch_id,
         'team_id' => $e->team_id,
+        'employment_type' => $e->employment_type,
     ]);
 @endphp
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateStreakCharacterRequest;
 use App\Models\Position;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,6 +12,19 @@ use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
+    public function settings()
+    {
+        return view('profile.settings', ['user' => auth()->user()]);
+    }
+
+    public function updateStreakCharacter(UpdateStreakCharacterRequest $request)
+    {
+        $request->user()->update(['streak_character' => $request->validated('character')]);
+
+        return redirect()->route('profile.settings')
+            ->with('success', 'Đã chọn nhân vật cho chuỗi chấm công.');
+    }
+
     public function show()
     {
         $user      = auth()->user();

@@ -22,7 +22,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-gear text-red-500"></i> Tạo phiếu xử phạt
             </h3>
-            <button onclick="closeModal('createPenaltyModal')"
+            <button aria-label="Đóng" onclick="closeModal('createPenaltyModal')"
                     class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
@@ -108,13 +108,13 @@
                                 onclick="cpSetType('individual')"
                                 class="flex-1 py-2 flex items-center justify-center gap-2 transition-colors
                                        bg-pcrm-600 text-white">
-                            <i class="ph-user"></i> Cá nhân
+                            <i class="bi bi-person"></i> Cá nhân
                         </button>
                         <button type="button" id="cp_type_btn_team"
                                 onclick="cpSetType('team')"
                                 class="flex-1 py-2 flex items-center justify-center gap-2 transition-colors
                                        text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">
-                            <i class="ph-users-three"></i> Cả nhóm
+                            <i class="bi bi-people"></i> Cả nhóm
                         </button>
                     </div>
                 </div>
@@ -193,7 +193,7 @@
                                         <input type="number" name="members[{{ $idx }}][points_deducted]"
                                                class="form-input w-24 text-sm" min="0" max="100"
                                                value="{{ $m['points_deducted'] ?? 0 }}" required>
-                                        <button type="button" onclick="this.closest('.cp-member-row').remove()"
+                                        <button aria-label="Xóa nhân viên khỏi phiếu phạt" type="button" onclick="this.closest('.cp-member-row').remove()"
                                                 class="w-9 h-9 flex items-center justify-center rounded-lg text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0">
                                             <i class="bi bi-trash text-sm"></i>
                                         </button>
@@ -226,7 +226,7 @@
                         <div class="flex items-center justify-between mb-2">
                             <label class="form-label mb-0 text-sm">Thành viên trong nhóm</label>
                             <span class="text-xs text-slate-400 dark:text-slate-500">
-                                <i class="ph-info"></i> Chọn ● để đặt người chịu TN chính
+                                <i class="bi bi-info-circle"></i> Chọn ● để đặt người chịu TN chính
                             </span>
                         </div>
                         <div class="rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -351,7 +351,7 @@
             <div class="flex items-center justify-end gap-2 sm:gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 dark:border-slate-700 shrink-0">
                 <button type="button" onclick="closeModal('createPenaltyModal')" class="btn-secondary">Hủy</button>
                 <button type="submit" class="btn-danger">
-                    <i class="bi bi-gavel"></i> Tạo phiếu phạt
+                    <i class="bi bi-hammer"></i> Tạo phiếu phạt
                 </button>
             </div>
         </form>

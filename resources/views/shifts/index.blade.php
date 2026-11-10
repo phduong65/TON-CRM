@@ -60,9 +60,7 @@
                         <i class="bi bi-funnel text-xs"></i> Lọc
                     </button>
                     @if($shiftFilterActive)
-                    <a href="{{ route('shifts.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm">
-                        <i class="bi bi-x text-sm"></i>
-                    </a>
+                    <a aria-label="Xóa bộ lọc" href="{{ route('shifts.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm"><i class="bi bi-x text-sm"></i></a>
                     @endif
                 </div>
             </form>
@@ -153,6 +151,7 @@
         </div>
         @endif
     </div>
+    <x-bulk-delete module="shifts" />
 @endsection
 
 @push('modals')

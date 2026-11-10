@@ -22,6 +22,7 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'settings' => 'required|array',
             'settings.*' => 'nullable|string|max:255',
+            'settings.overtime_full_time_enabled' => 'nullable|in:0,1',
         ]);
 
         foreach ($validated['settings'] as $key => $value) {

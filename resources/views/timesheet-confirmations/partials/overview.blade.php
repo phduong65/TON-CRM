@@ -1,6 +1,7 @@
 @php
     $confirmationMode = $confirmationMode ?? 'admin';
     $isEmployeeView = $confirmationMode === 'employee';
+    $showEmployeeMobileHeader = $isEmployeeView && ($isMobileView ?? $isMobileDevice ?? false);
     $isConfirmed = $confirmation && $confirmation->isConfirmed();
     $periodLabel = str_pad($month, 2, '0', STR_PAD_LEFT) . '/' . $year;
     $monthChangeUrl = $isEmployeeView
@@ -49,7 +50,16 @@
     ];
 @endphp
 
-<header class="mb-4 sm:mb-6">
+<header class="mb-4 sm:mb-6 {{ $showEmployeeMobileHeader ? 'rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800' : '' }}">
+    @if ($showEmployeeMobileHeader)
+        <div class="mb-4 border-b border-slate-100 pb-3 dark:border-slate-700">
+            <div class="flex items-center gap-2">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+                <h1 class="text-base font-bold text-slate-900 dark:text-white">Xác nhận công</h1>
+            </div>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Xác nhận bảng công của bạn theo kỳ</p>
+        </div>
+    @endif
     <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div class="flex min-w-0 items-center gap-3 sm:gap-4">
             <x-employee-avatar :employee="$employee" size="h-12 w-12 sm:h-14 sm:w-14" shape="rounded-xl sm:rounded-2xl"

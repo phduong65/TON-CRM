@@ -51,7 +51,7 @@ class AttendanceAlert extends Model
 
     public function scopeUnresolved(Builder $query): Builder
     {
-        return $query->whereIn('status', ['open', 'seen']);
+        return $query->where('status', 'open');
     }
 
     public function scopeForEmployee(Builder $query, int $employeeId): Builder
@@ -104,7 +104,7 @@ class AttendanceAlert extends Model
     {
         return match ($this->status) {
             'open'     => 'Chưa xem',
-            'seen'     => 'Đã xem (chờ xử lý)',
+            'seen'     => 'Đã xác nhận',
             'resolved' => 'Đã bổ sung log',
             'excused'  => 'Đã miễn cảnh báo',
             default    => $this->status,

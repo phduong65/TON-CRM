@@ -55,9 +55,7 @@
                         <i class="bi bi-funnel text-xs"></i> Lọc
                     </button>
                     @if($rtFilterActive)
-                    <a href="{{ route('reward-types.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm shrink-0">
-                        <i class="bi bi-x text-sm"></i>
-                    </a>
+                    <a aria-label="Xóa bộ lọc" href="{{ route('reward-types.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm shrink-0"><i class="bi bi-x text-sm"></i></a>
                     @endif
                     <span class="text-xs text-slate-400 dark:text-slate-500 ml-auto shrink-0">{{ $rewardTypes->total() }} kết quả</span>
                 </div>
@@ -148,6 +146,7 @@
         </div>
         @endif
     </div>
+    <x-bulk-delete module="reward-types" />
 @endsection
 
 @push('modals')

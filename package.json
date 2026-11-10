@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "icons:check": "python scripts/audit-bootstrap-icons.py --check",
         "dev": "vite"
     },
     "devDependencies": {
@@ -15,6 +16,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "bootstrap-icons": "^1.13.2",
         "firebase": "^12.15.0"
     }
 }

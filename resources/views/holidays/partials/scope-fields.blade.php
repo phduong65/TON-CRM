@@ -156,30 +156,30 @@
     <style>
         /* Holiday Scope Radio Cards */
         .holiday-scope-radio:has(input:checked) .scope-card {
-            border-color: var(--theme-accent, #2f55e7);
-            background-color: color-mix(in srgb, var(--theme-accent, #2f55e7) 8%, #ffffff);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent, #2f55e7) 20%, transparent);
+            border-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7));
+            background-color: color-mix(in srgb, var(--theme-accent, var(--hx-2F55E7, #2f55e7)) 8%, #ffffff);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent, var(--hx-2F55E7, #2f55e7)) 20%, transparent);
         }
         .dark .holiday-scope-radio:has(input:checked) .scope-card {
-            border-color: var(--theme-accent, #5c81f6);
-            background-color: color-mix(in srgb, var(--theme-accent, #5c81f6) 15%, #1e293b);
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent, #5c81f6) 25%, transparent);
+            border-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6));
+            background-color: color-mix(in srgb, var(--theme-accent, var(--hx-5C81F6, #5c81f6)) 15%, #1e293b);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent, var(--hx-5C81F6, #5c81f6)) 25%, transparent);
         }
         .holiday-scope-radio:has(input:checked) .scope-icon {
-            background-color: color-mix(in srgb, var(--theme-accent, #2f55e7) 15%, transparent);
-            color: var(--theme-accent, #2f55e7);
+            background-color: color-mix(in srgb, var(--theme-accent, var(--hx-2F55E7, #2f55e7)) 15%, transparent);
+            color: var(--theme-accent, var(--hx-2F55E7, #2f55e7));
         }
         .dark .holiday-scope-radio:has(input:checked) .scope-icon {
-            background-color: color-mix(in srgb, var(--theme-accent, #5c81f6) 20%, transparent);
-            color: #93c5fd;
+            background-color: color-mix(in srgb, var(--theme-accent, var(--hx-5C81F6, #5c81f6)) 20%, transparent);
+            color: var(--hx-93C5FD, #93c5fd);
         }
         .holiday-scope-radio:has(input:checked) .scope-radio-dot {
-            border-color: var(--theme-accent, #2f55e7);
-            background-color: var(--theme-accent, #2f55e7);
+            border-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7));
+            background-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7));
         }
         .dark .holiday-scope-radio:has(input:checked) .scope-radio-dot {
-            border-color: var(--theme-accent, #5c81f6);
-            background-color: var(--theme-accent, #5c81f6);
+            border-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6));
+            background-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6));
         }
         .holiday-scope-radio:has(input:checked) .scope-radio-dot::after {
             content: '';
@@ -192,22 +192,22 @@
 
         /* Team chip selectable card */
         .team-chip:has(input:checked) {
-            border-color: var(--theme-accent, #2f55e7) !important;
-            background-color: color-mix(in srgb, var(--theme-accent, #2f55e7) 8%, #ffffff) !important;
+            border-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7)) !important;
+            background-color: color-mix(in srgb, var(--theme-accent, var(--hx-2F55E7, #2f55e7)) 8%, #ffffff) !important;
             box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
         }
         .dark .team-chip:has(input:checked) {
-            border-color: var(--theme-accent, #5c81f6) !important;
-            background-color: color-mix(in srgb, var(--theme-accent, #5c81f6) 18%, #1e293b) !important;
+            border-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6)) !important;
+            background-color: color-mix(in srgb, var(--theme-accent, var(--hx-5C81F6, #5c81f6)) 18%, #1e293b) !important;
         }
         .team-chip:has(input:checked) .team-checkbox-indicator {
-            border-color: var(--theme-accent, #2f55e7) !important;
-            background-color: var(--theme-accent, #2f55e7) !important;
+            border-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7)) !important;
+            background-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7)) !important;
             color: #ffffff !important;
         }
         .dark .team-chip:has(input:checked) .team-checkbox-indicator {
-            border-color: var(--theme-accent, #5c81f6) !important;
-            background-color: var(--theme-accent, #5c81f6) !important;
+            border-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6)) !important;
+            background-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6)) !important;
         }
         .team-chip:has(input:checked) .team-checkbox-indicator i {
             display: block !important;
@@ -252,7 +252,7 @@
         }
 
         .holiday-toggle-input:checked + .holiday-toggle-track {
-            background-color: var(--theme-accent, #2f55e7);
+            background-color: var(--theme-accent, var(--hx-2F55E7, #2f55e7));
         }
 
         .holiday-toggle-input:checked + .holiday-toggle-track::before {
@@ -260,7 +260,7 @@
         }
 
         .holiday-toggle-input:focus-visible + .holiday-toggle-track {
-            outline: 2px solid var(--theme-accent, #2f55e7);
+            outline: 2px solid var(--theme-accent, var(--hx-2F55E7, #2f55e7));
             outline-offset: 2px;
         }
 
@@ -269,7 +269,7 @@
         }
 
         .dark .holiday-toggle-input:checked + .holiday-toggle-track {
-            background-color: var(--theme-accent, #5c81f6);
+            background-color: var(--theme-accent, var(--hx-5C81F6, #5c81f6));
         }
     </style>
     @endpush

@@ -14,7 +14,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-gear text-pcrm-500"></i> Cấu hình chung
+                        <i class="bi bi-gear text-pcrm-500"></i> Cấu hình chung
                     </h3>
                 </div>
                 <div class="card-body">
@@ -65,7 +65,7 @@
 
                         <div class="pt-4 border-t border-slate-200 dark:border-slate-700">
                             <button type="submit" class="btn-primary">
-                                <i class="ph-floppy-disk"></i>
+                                <i class="bi bi-floppy"></i>
                                 <span>Lưu cài đặt chung</span>
                             </button>
                         </div>
@@ -90,7 +90,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-map-pin text-pcrm-500"></i> Xác thực chấm công
+                        <i class="bi bi-geo-alt text-pcrm-500"></i> Xác thực chấm công
                     </h3>
                 </div>
                 <div class="card-body">
@@ -127,9 +127,37 @@
 
                         <div class="pt-2">
                             <button type="submit" class="btn-primary">
-                                <i class="ph-floppy-disk"></i>
+                                <i class="bi bi-floppy"></i>
                                 <span>Lưu cài đặt xác thực</span>
                             </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {{-- ── Xác nhận công ── --}}
+            {{-- ── Chính sách tăng ca ── --}}
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="bi bi-clock-history text-pcrm-500"></i> Chính sách tăng ca
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ route('settings.update') }}" class="space-y-4">
+                        @csrf
+                        <div class="flex items-start gap-3">
+                            <input type="hidden" name="settings[overtime_full_time_enabled]" value="0">
+                            <input type="checkbox" id="s_overtime_full_time_enabled" name="settings[overtime_full_time_enabled]" value="1"
+                                class="mt-1 rounded border-slate-300 dark:border-slate-600 text-pcrm-600"
+                                {{ old('settings.overtime_full_time_enabled', $settings->get('overtime_full_time_enabled')->value ?? '0') === '1' ? 'checked' : '' }}>
+                            <label for="s_overtime_full_time_enabled" class="text-sm">
+                                <span class="font-medium text-slate-900 dark:text-white">Cho phép nhân viên chính thức gửi yêu cầu tăng ca</span>
+                                <p class="text-xs text-slate-400">Khi tắt, chỉ nhân viên part-time được gửi yêu cầu tăng ca. Mặc định đang tắt.</p>
+                            </label>
+                        </div>
+                        <div class="pt-2">
+                            <button type="submit" class="btn-primary"><i class="bi bi-floppy"></i><span>Lưu chính sách tăng ca</span></button>
                         </div>
                     </form>
                 </div>
@@ -139,7 +167,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-calendar-check text-pcrm-500"></i> Xác nhận công
+                        <i class="bi bi-calendar-check text-pcrm-500"></i> Xác nhận công
                     </h3>
                 </div>
                 <div class="card-body">
@@ -159,7 +187,7 @@
 
                         <div class="pt-2">
                             <button type="submit" class="btn-primary">
-                                <i class="ph-floppy-disk"></i>
+                                <i class="bi bi-floppy"></i>
                                 <span>Lưu cài đặt</span>
                             </button>
                         </div>
@@ -171,7 +199,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-chart-bar text-pcrm-500"></i> Phân vùng điểm (Zone System)
+                        <i class="bi bi-bar-chart text-pcrm-500"></i> Phân vùng điểm (Zone System)
                     </h3>
                 </div>
                 <div class="card-body">
@@ -263,7 +291,7 @@
 
                         <div class="pt-2">
                             <button type="submit" class="btn-primary">
-                                <i class="ph-floppy-disk"></i>
+                                <i class="bi bi-floppy"></i>
                                 <span>Lưu cài đặt zone</span>
                             </button>
                         </div>
@@ -275,7 +303,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-calendar-check text-pcrm-500"></i> Reset điểm hàng tháng
+                        <i class="bi bi-calendar-check text-pcrm-500"></i> Reset điểm hàng tháng
                     </h3>
                 </div>
                 <div class="card-body space-y-3">
@@ -304,7 +332,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-bell-ringing text-pcrm-500"></i> Thông báo đẩy (Firebase Cloud Messaging)
+                        <i class="bi bi-bell text-pcrm-500"></i> Thông báo đẩy (Firebase Cloud Messaging)
                     </h3>
                 </div>
                 <div class="card-body space-y-3">
@@ -336,7 +364,7 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="ph-clock-countdown text-pcrm-500"></i> Cron Job (Scheduler)
+                        <i class="bi bi-clock-history text-pcrm-500"></i> Cron Job (Scheduler)
                     </h3>
                 </div>
                 <div class="card-body space-y-3">
@@ -407,25 +435,25 @@
                         <span class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Greenzone
                         </span>
-                        <i class="ph-arrow-right text-slate-400 text-xs"></i>
+                        <i class="bi bi-arrow-right text-slate-400 text-xs"></i>
                     </a>
                     <a href="{{ route('redzone.index') }}" class="flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg px-2 py-1 transition-colors">
                         <span class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span>Yellowzone
                         </span>
-                        <i class="ph-arrow-right text-slate-400 text-xs"></i>
+                        <i class="bi bi-arrow-right text-slate-400 text-xs"></i>
                     </a>
                     <a href="{{ route('redzone.index') }}" class="flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg px-2 py-1 transition-colors">
                         <span class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block"></span>Orangezone
                         </span>
-                        <i class="ph-arrow-right text-slate-400 text-xs"></i>
+                        <i class="bi bi-arrow-right text-slate-400 text-xs"></i>
                     </a>
                     <a href="{{ route('redzone.index') }}" class="flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg px-2 py-1 transition-colors">
                         <span class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                             <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>Redzone
                         </span>
-                        <i class="ph-arrow-right text-slate-400 text-xs"></i>
+                        <i class="bi bi-arrow-right text-slate-400 text-xs"></i>
                     </a>
                 </div>
             </div>
@@ -436,8 +464,8 @@
                     <form action="{{ route('theme.toggle') }}" method="POST">
                         @csrf
                         <button type="submit" class="btn-secondary w-full">
-                            <i class="ph-sun {{ auth()->user()->theme === 'dark' ? '' : 'hidden' }}"></i>
-                            <i class="ph-moon {{ auth()->user()->theme === 'dark' ? 'hidden' : '' }}"></i>
+                            <i class="bi bi-sun {{ auth()->user()->theme === 'dark' ? '' : 'hidden' }}"></i>
+                            <i class="bi bi-moon {{ auth()->user()->theme === 'dark' ? 'hidden' : '' }}"></i>
                             <span>Chuyển sang giao diện {{ auth()->user()->theme === 'dark' ? 'sáng' : 'tối' }}</span>
                         </button>
                     </form>

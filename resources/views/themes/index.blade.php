@@ -25,7 +25,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {{-- Card: Current Winning Theme --}}
         @php
-            $activeAccent = $activeLoginTheme['config']['colors']['accent'] ?? '#2F55E7';
+            $activeAccent = $activeLoginTheme['colors']['accent'] ?? '#2F55E7';
             $activeScopes = $activeLoginTheme['scope'] ?? ['login', 'dashboard_greeting', 'app_header'];
         @endphp
         <div class="lg:col-span-8 card p-5 sm:p-6 relative overflow-hidden bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 shadow-xs flex flex-col justify-between h-full">
@@ -257,9 +257,7 @@
                     <i class="bi bi-funnel text-xs"></i> Lọc
                 </button>
                 @if($isFilterActive)
-                    <a href="{{ route('themes.index') }}" class="btn-secondary h-9 px-2.5 text-xs inline-flex items-center gap-1 shrink-0" title="Xóa bộ lọc">
-                        <i class="bi bi-x text-sm"></i>
-                    </a>
+                    <a aria-label="Xóa bộ lọc" href="{{ route('themes.index') }}" class="btn-secondary h-9 px-2.5 text-xs inline-flex items-center gap-1 shrink-0" title="Xóa bộ lọc"><i class="bi bi-x text-sm"></i></a>
                 @endif
             </div>
 
@@ -471,6 +469,14 @@
 @include('themes.partials.preview-modal')
 @include('themes.partials.rollback-modal')
 @include('themes.partials.delete-modal')
+
+<script>
+    // Place dialogs on the body so the animated page container cannot trap them below the sticky header.
+    ['createThemeModal', 'editThemeModal', 'previewThemeModal', 'rollbackModal', 'deleteThemeModal'].forEach(function(id) {
+        const modal = document.getElementById(id);
+        if (modal) document.body.appendChild(modal);
+    });
+</script>
 
 @if($errors->any() && old('_modal'))
 <script>

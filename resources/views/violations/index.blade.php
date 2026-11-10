@@ -73,9 +73,7 @@
                             <i class="bi bi-funnel text-xs"></i> Lọc
                         </button>
                         @if($vFilterActive)
-                        <a href="{{ route('violations.index') }}" class="btn-secondary h-9 px-3 text-sm inline-flex items-center gap-1 shrink-0">
-                            <i class="bi bi-x text-sm"></i>
-                        </a>
+                        <a aria-label="Xóa bộ lọc" href="{{ route('violations.index') }}" class="btn-secondary h-9 px-3 text-sm inline-flex items-center gap-1 shrink-0"><i class="bi bi-x text-sm"></i></a>
                         @endif
                         <span class="text-xs text-slate-400 dark:text-slate-500 ml-auto shrink-0 pb-2">{{ $violations->total() }} kết quả</span>
                     </div>
@@ -204,6 +202,7 @@
         @endif
     </div>
 
+    <x-bulk-delete module="violations" />
 @endsection
 
 @push('modals')

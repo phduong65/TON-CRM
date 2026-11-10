@@ -58,14 +58,9 @@
                         onclick="runTests()"
                         class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors">
                     {{-- Play icon --}}
-                    <svg id="btnIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5v14l11-7z"/>
-                    </svg>
+                    <i id="btnIcon" class="bi bi-play-fill text-base" aria-hidden="true"></i>
                     {{-- Spinner --}}
-                    <svg id="spinner" class="spinner w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
-                    </svg>
+                    <i id="spinner" class="bi bi-arrow-repeat spinner text-base" aria-hidden="true"></i>
                     <span id="btnLabel">Run Tests</span>
                 </button>
             </div>
@@ -94,9 +89,7 @@
                 <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-4">
                     <div id="sumTotal" class="text-3xl font-bold text-[#e6edf3]">—</div>
                     <div class="flex items-center gap-1.5 mt-2">
-                        <svg class="w-3.5 h-3.5 text-[#7d8590]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                        </svg>
+                        <i class="bi bi-clipboard-data text-sm text-[#7d8590]" aria-hidden="true"></i>
                         <span class="text-[#7d8590] text-xs">Total</span>
                     </div>
                 </div>
@@ -104,9 +97,7 @@
                 <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-4">
                     <div id="sumPassed" class="text-3xl font-bold text-emerald-400">—</div>
                     <div class="flex items-center gap-1.5 mt-2">
-                        <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                        </svg>
+                        <i class="bi bi-check-lg text-sm text-emerald-700" aria-hidden="true"></i>
                         <span class="text-[#7d8590] text-xs">Passed</span>
                     </div>
                 </div>
@@ -114,9 +105,7 @@
                 <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-4">
                     <div id="sumFailed" class="text-3xl font-bold text-red-400">—</div>
                     <div class="flex items-center gap-1.5 mt-2">
-                        <svg class="w-3.5 h-3.5 text-red-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
+                        <i class="bi bi-x-lg text-sm text-red-800" aria-hidden="true"></i>
                         <span class="text-[#7d8590] text-xs">Failed</span>
                     </div>
                 </div>
@@ -124,9 +113,7 @@
                 <div class="bg-[#161b22] border border-[#30363d] rounded-xl p-4">
                     <div id="sumTime" class="text-3xl font-bold text-sky-400">—</div>
                     <div class="flex items-center gap-1.5 mt-2">
-                        <svg class="w-3.5 h-3.5 text-sky-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
+                        <i class="bi bi-clock-history text-sm text-sky-800" aria-hidden="true"></i>
                         <span class="text-[#7d8590] text-xs">Duration</span>
                     </div>
                 </div>
@@ -162,9 +149,7 @@
         {{-- Empty state --}}
         <div id="emptyState" class="py-20 text-center">
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#161b22] border border-[#30363d] mb-5">
-                <svg class="w-8 h-8 text-[#7d8590]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1 1 .3 2.7-1.1 2.7H3.9c-1.4 0-2.1-1.7-1.1-2.7L5 14.5"/>
-                </svg>
+                <i class="bi bi-clipboard-x text-3xl text-[#7d8590]" aria-hidden="true"></i>
             </div>
             <p class="text-[#e6edf3] text-sm font-medium">Chưa có kết quả nào</p>
             <p class="text-[#7d8590] text-xs mt-1">Nhấn <strong class="text-[#e6edf3]">Run Tests</strong> để chạy toàn bộ test suite</p>
@@ -240,12 +225,12 @@ async function runTests() {
         // Status banner
         if (data.success) {
             statusBanner.className = 'flex items-center gap-3 px-4 py-3 rounded-lg border text-sm font-semibold bg-emerald-950/60 border-emerald-800/60 text-emerald-300';
-            document.getElementById('statusIcon').innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+            document.getElementById('statusIcon').innerHTML = '<i class="bi bi-check-lg text-base" aria-hidden="true"></i>';
             document.getElementById('statusText').textContent = 'All tests passed';
             progressBar.className = 'h-full rounded-full transition-all duration-500 bg-emerald-500';
         } else {
             statusBanner.className = 'flex items-center gap-3 px-4 py-3 rounded-lg border text-sm font-semibold bg-red-950/60 border-red-800/60 text-red-300';
-            document.getElementById('statusIcon').innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+            document.getElementById('statusIcon').innerHTML = '<i class="bi bi-x-lg text-base" aria-hidden="true"></i>';
             document.getElementById('statusText').textContent = failCount + ' test' + (failCount !== 1 ? 's' : '') + ' failed';
             progressBar.className = 'h-full rounded-full transition-all duration-500 bg-red-500';
         }
@@ -269,7 +254,7 @@ async function runTests() {
         progressBar.style.width = '100%';
 
         statusBanner.className = 'flex items-center gap-3 px-4 py-3 rounded-lg border text-sm font-semibold bg-orange-950/60 border-orange-800/60 text-orange-300';
-        document.getElementById('statusIcon').innerHTML = '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>';
+        document.getElementById('statusIcon').innerHTML = '<i class="bi bi-exclamation-triangle text-base" aria-hidden="true"></i>';
         document.getElementById('statusText').textContent = 'Network error';
         document.getElementById('statusDuration').textContent = '';
         summarySection.classList.remove('hidden');

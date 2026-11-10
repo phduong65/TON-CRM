@@ -11,9 +11,11 @@ use App\Models\Penalty;
 use App\Models\Reward;
 use App\Models\Setting;
 use App\Models\ShiftSchedule;
+use App\Models\StaffRequest;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Violation;
+use App\Services\AttendanceStreakTreeService;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -69,33 +71,20 @@ class DashboardController extends Controller
 
         $serviceCharge = (float) Setting::getValue('service_charge', 0);
 
-        $redzoneThreshold = Setting::getValue('redzone_threshold', 50);
+        // Cùng nguồn với trang Redzone & badge sidebar: điểm THÁNG của nhân viên đang làm việc, vùng 'red'
+        $redzoneThreshold = (int) Setting::getValue('orangezone_min', 70);
+        $redzoneScores = app(\App\Services\RedzoneService::class)->redzoneScores();
+        $redzoneCount = $redzoneScores->count();
 
         $redzoneEmployees = Employee::query()
             ->where('is_active', true)
+            ->whereIn('id', $redzoneScores->keys()->all())
             ->with(['user', 'team', 'branch'])
-            ->addSelect([
-                'total_score' => DB::table('employee_scores')
-                    ->selectRaw('COALESCE(SUM(points), 0)')
-                    ->whereColumn('employee_id', 'employees.id'),
-            ])
-            // Lọc bằng subquery tương quan trong WHERE thay vì HAVING trên alias không-aggregate —
-            // HAVING không GROUP BY chỉ chạy trên MySQL, còn SQLite (test) báo lỗi "HAVING clause
-            // on a non-aggregate query". Cách này chạy đúng trên cả hai. Binding ? tránh SQL injection.
-            ->whereRaw(
-                '(select COALESCE(SUM(points), 0) from employee_scores where employee_scores.employee_id = employees.id) < ?',
-                [$redzoneThreshold]
-            )
-            ->orderBy('total_score')
-            ->limit(5)
-            ->get();
-
-        $redzoneCount = Employee::select('employees.id')
-            ->where('employees.is_active', true)
-            ->leftJoin('employee_scores', 'employees.id', '=', 'employee_scores.employee_id')
-            ->groupBy('employees.id')
-            ->havingRaw('COALESCE(SUM(employee_scores.points), 0) < ?', [$redzoneThreshold])
-            ->count();
+            ->get()
+            ->each(fn($e) => $e->total_score = $redzoneScores->get($e->id))
+            ->sortBy('total_score')
+            ->take(5)
+            ->values();
 
         $recentPenalties = Penalty::with(['employee.user', 'violation'])
             ->orderBy('created_at', 'desc')
@@ -454,7 +443,12 @@ class DashboardController extends Controller
             ? User::where('status', 'pending')->count()
             : 0;
 
+        $pendingStaffRequestsCount = auth()->user()->can('approve-staff-requests')
+            ? StaffRequest::where('status', 'pending')->count()
+            : 0;
+
         return view('dashboard.index', compact(
+            'pendingStaffRequestsCount',
             'isAdmin',
             'employee',
             'now',
@@ -522,9 +516,10 @@ class DashboardController extends Controller
     {
         $isAdmin = false;
         $employee = auth()->user()->employee()->with(['team', 'branch', 'position'])->first();
-        $redzoneThreshold = Setting::getValue('redzone_threshold', 50);
+        $redzoneThreshold = (int) Setting::getValue('orangezone_min', 70);
 
         $myTotalScore = 0;
+        $myMonthScore = (int) Setting::getValue('default_score_per_month', 100);
         $myPenaltiesCount = 0;
         $myRecentPenalties = collect();
         $myRank = null;
@@ -535,10 +530,18 @@ class DashboardController extends Controller
         $unscheduledLog = null;
         $myMonthlySchedules = collect();
         $myMonthlyLogs = collect();
+        $myWeekSchedules = collect();
+        $attendanceTree = null;
 
         if ($employee) {
+            $attendanceTree = app(AttendanceStreakTreeService::class)->forEmployee($employee->id, character: auth()->user()->streak_character ?? 'penguin');
             $myTotalScore = (int) $employee->scores()->sum('points');
-            $isInRedzone = $myTotalScore < $redzoneThreshold;
+            // Cùng quy tắc trang Redzone: điểm THÁNG (mặc định − điểm trừ đã duyệt trong tháng)
+            $myMonthScore = max(0, (int) Setting::getValue('default_score_per_month', 100) - (int) abs(
+                $employee->scores()->where('type', 'penalty')->where('points', '<', 0)
+                    ->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('points')
+            ));
+            $isInRedzone = \App\Models\MonthlyEmployeeScore::computeZone($myMonthScore) === 'red';
 
             $myPenaltiesCount = Penalty::where('employee_id', $employee->id)
                 ->whereMonth('created_at', now()->month)
@@ -594,6 +597,15 @@ class DashboardController extends Controller
                 ->whereYear('work_date', now()->year)
                 ->get()
                 ->keyBy(fn($l) => \Carbon\Carbon::parse($l->work_date)->day);
+
+            $weekStart = now('Asia/Ho_Chi_Minh')->startOfWeek();
+            $myWeekSchedules = ShiftSchedule::where('employee_id', $employee->id)
+                ->where('status', 'scheduled')
+                ->whereBetween('work_date', [$weekStart->toDateString(), $weekStart->copy()->addDays(6)->toDateString()])
+                ->with(['shift', 'attendanceLog'])
+                ->orderBy('work_date')
+                ->get()
+                ->groupBy(fn($schedule) => $schedule->work_date->toDateString());
         }
 
         $recentNotifications = Notification::where('user_id', auth()->id())
@@ -604,6 +616,23 @@ class DashboardController extends Controller
             ->whereNull('read_at')
             ->count();
 
+        $attentionQuery = Notification::where('user_id', auth()->id())
+            ->whereNull('read_at')
+            ->where(function ($query) {
+                $query->where(function ($items) {
+                    $items->whereIn('type', [
+                        'penalty_created', 'reward_created', 'report_created',
+                        'leave_created', 'swap_created', 'staff_request_created',
+                        'account_registered', 'attendance_ip_mismatch', 'redzone_alert',
+                    ])->where('created_at', '>=', now()->subDays(30));
+                })->orWhere(function ($items) {
+                    $items->whereIn('type', ['shift_checkin_missing', 'shift_checkout_missing'])
+                        ->where('created_at', '>=', now()->subDays(2));
+                });
+            });
+        $attentionNotificationsCount = (clone $attentionQuery)->count();
+        $attentionNotifications = $attentionQuery->orderBy('created_at', 'desc')->limit(6)->get();
+
         return view('dashboard.index', compact(
             'isAdmin',
             'employee',
@@ -613,14 +642,19 @@ class DashboardController extends Controller
             'myRank',
             'totalEmployees',
             'isInRedzone',
+            'myMonthScore',
             'redzoneThreshold',
             'recentNotifications',
             'unreadNotificationsCount',
+            'attentionNotifications',
+            'attentionNotificationsCount',
             'canCheckinAttendance',
             'todayShiftSchedules',
             'unscheduledLog',
             'myMonthlySchedules',
             'myMonthlyLogs',
+            'myWeekSchedules',
+            'attendanceTree',
         ));
     }
 
@@ -634,13 +668,7 @@ class DashboardController extends Controller
         }
 
         try {
-            $redzoneCount = Employee::whereHas('scores', function ($q) {
-                $q->selectRaw('SUM(points) as total')->having(
-                    'total',
-                    '<',
-                    Setting::getValue('redzone_threshold', 50)
-                );
-            })->count();
+            $redzoneCount = app(\App\Services\RedzoneService::class)->redzoneCount();
         } catch (\Exception $e) {
             $redzoneCount = 0;
         }

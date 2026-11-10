@@ -6,655 +6,327 @@
 @section('breadcrumb', 'Phân tích / Xếp hạng')
 
 @php
-    // ── Zone color helpers ────────────────────────────────────────────────────
-    $zoneBadgeCss = fn(string $z) => match ($z) {
-        'green' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-        'yellow' => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
-        'orange' => 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
-        'red' => 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-        default => 'bg-slate-100 text-slate-500',
-    };
-    $zoneScoreColor = fn(string $z) => match ($z) {
-        'green' => 'text-emerald-600 dark:text-emerald-400',
-        'yellow' => 'text-yellow-600 dark:text-yellow-400',
-        'orange' => 'text-orange-600 dark:text-orange-400',
-        'red' => 'text-red-600 dark:text-red-400',
-        default => 'text-slate-800 dark:text-white',
-    };
-    $zoneAvatarCss = fn(string $z) => match ($z) {
-        'green'
-            => 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-300 dark:ring-emerald-700',
-        'yellow'
-            => 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300 ring-2 ring-yellow-300 dark:ring-yellow-700',
-        'orange'
-            => 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 ring-2 ring-orange-300 dark:ring-orange-700',
-        'red'
-            => 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 ring-2 ring-rose-300 dark:ring-rose-700',
-        default => 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300',
-    };
-    $zoneBarCls = fn(string $z) => match ($z) {
-        'green' => 'bg-emerald-500',
-        'yellow' => 'bg-yellow-500',
-        'orange' => 'bg-orange-500',
-        'red' => 'bg-rose-500',
-        default => 'bg-slate-400',
-    };
-    $zoneMobileBg = fn(string $z) => match ($z) {
-        'green' => 'max-sm:!bg-emerald-50 max-sm:dark:!bg-emerald-950/30',
-        'yellow' => 'max-sm:!bg-amber-50 max-sm:dark:!bg-amber-950/30',
-        'orange' => 'max-sm:!bg-orange-50 max-sm:dark:!bg-orange-950/30',
-        'red' => 'max-sm:!bg-rose-50 max-sm:dark:!bg-rose-950/30',
-        default => '',
-    };
-    $zoneEmoji = fn(string $z) => match ($z) {
-        'green' => '🟢',
-        'yellow' => '🟡',
-        'orange' => '🟠',
-        'red' => '🔴',
-        default => '⚪',
-    };
+    $isAdmin = auth()->user()->hasRole(['admin', 'manager', 'director']);
+    $myId = auth()->user()->employee?->id;
+    $fmt = fn($n) => rtrim(rtrim(number_format((float) $n, 1, '.', ''), '0'), '.');
+    $empSub = fn($e) => trim(($e->branch->name ?? '') . ($e->team ? ' · ' . $e->team->name : ''), ' ·') ?: null;
 
-    // ── Rank-based helpers (rank 1/2/3 get medal styling) ────────────────────
-    $rankMedal = fn(int $rank) => match ($rank) {
-        1 => '🥇',
-        2 => '🥈',
-        3 => '🥉',
-        default => null,
-    };
-    $rankLabel = [1 => 'Hạng nhất', 2 => 'Hạng nhì', 3 => 'Hạng ba'];
-    $rankScoreClass = fn(int $rank, string $z) => match ($rank) {
-        1 => 'text-amber-600 dark:text-amber-400',
-        2 => 'text-slate-500 dark:text-slate-300',
-        3 => 'text-orange-600 dark:text-orange-400',
-        default => $zoneScoreColor($z),
-    };
-    $rankAvatarClass = fn(int $rank, string $z) => match ($rank) {
-        1
-            => 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 ring-2 ring-amber-300 dark:ring-amber-700',
-        2
-            => 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 ring-2 ring-slate-300 dark:ring-slate-600',
-        3
-            => 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 ring-2 ring-orange-300 dark:ring-orange-700',
-        default => $zoneAvatarCss($z),
-    };
-    $teamAvatarRankClass = fn(int $rank) => match ($rank) {
-        1
-            => 'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 ring-2 ring-amber-300 dark:ring-amber-700',
-        2
-            => 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 ring-2 ring-slate-300 dark:ring-slate-600',
-        3
-            => 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 ring-2 ring-orange-300 dark:ring-orange-700',
-        default => 'bg-pcrm-100 dark:bg-pcrm-900/30 text-pcrm-700 dark:text-pcrm-300',
-    };
+    // Chuẩn hoá mọi bảng xếp hạng về cùng 1 dạng để partial podium/list dùng chung
+    $mapEmp = fn($emp, $score, $surplus, $unit, $sub = null) => [
+        'id' => $emp->id,
+        'rank' => (int) $emp->rank,
+        'name' => $emp->name,
+        'sub' => $sub ?? $empSub($emp),
+        'score' => $fmt($score),
+        'surplus' => (float) $surplus > 0 ? $fmt($surplus) : 0,
+        'unit' => $unit,
+        'zone' => $emp->zone ?: 'green',
+        'url' => route('employees.show', $emp),
+        'employee' => $emp,
+    ];
+
+    $boards = [
+        'alltime' => $employees->map(fn($e) => $mapEmp($e, $e->alltime_score ?? 0, $e->alltime_surplus ?? 0, 'đ'))->all(),
+        'teams' => $teams->values()->map(fn($t, $i) => [
+            'id' => null,
+            'rank' => $i + 1,
+            'name' => $t->name,
+            'sub' => ($t->branch->name ?? '—') . ' · ' . ($t->employees_count ?? 0) . ' TV',
+            'score' => $fmt($t->average_score ?? 0),
+            'surplus' => 0,
+            'unit' => 'TB',
+            'zone' => null,
+            'url' => null,
+            'employee' => null,
+        ])->all(),
+        'monthly' => $monthlyRanking->map(fn($e) => $mapEmp($e, $e->display_score, $e->surplus_points ?? 0, 'đ'))->all(),
+        'yearly' => $yearlyRanking->map(fn($e) => $mapEmp($e, $e->display_score, $e->surplus_points ?? 0, 'TB',
+            $e->months_logged . ' tháng' . ($e->months_in_red > 0 ? ' · ' . $e->months_in_red . ' tháng redzone' : '')))->all(),
+    ];
+
+    $monthLabel = str_pad($evalMonth, 2, '0', STR_PAD_LEFT) . '/' . $evalYear;
+    $tabs = [
+        'alltime' => ['icon' => 'bi-infinity', 'label' => 'Tổng', 'title' => 'Điểm tích luỹ', 'desc' => 'Trung bình điểm các tháng · Zone theo tháng hiện tại', 'champ' => 'Quán quân', 'empty' => 'Chưa có dữ liệu xếp hạng'],
+        'monthly' => ['icon' => 'bi-calendar-month', 'label' => 'Tháng', 'title' => 'Tháng ' . $monthLabel, 'desc' => 'Điểm cuối kỳ của tháng', 'champ' => 'NV xuất sắc tháng', 'empty' => 'Chưa có dữ liệu điểm tháng ' . $monthLabel],
+        'yearly' => ['icon' => 'bi-calendar2-check', 'label' => 'Năm', 'title' => 'Năm ' . $evalYearOnly, 'desc' => 'Điểm trung bình/tháng trong năm', 'champ' => 'NV xuất sắc năm', 'empty' => 'Chưa có dữ liệu điểm năm ' . $evalYearOnly],
+        'teams' => ['icon' => 'bi-people-fill', 'label' => 'Đội nhóm', 'title' => 'Đội nhóm', 'desc' => 'Theo điểm trung bình thành viên', 'champ' => 'Đội vô địch', 'empty' => 'Chưa có dữ liệu đội nhóm'],
+    ];
 @endphp
 
+@push('styles')
+    <style>
+        /* ── Hero ─────────────────────────────────────────── */
+        .rk-hero { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 1.25rem 1rem 1rem;
+            background: radial-gradient(120% 140% at 50% 0%, #fde68a 0%, #f59e0b 35%, #b45309 70%, #78350f 100%);
+            color: #fff; box-shadow: 0 18px 40px -22px rgb(180 83 9 / .7); }
+        .dark .rk-hero { background: radial-gradient(120% 140% at 50% 0%, #92400e 0%, #451a03 55%, #1c1917 100%); }
+        .rk-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+            background: repeating-conic-gradient(from 0deg at 50% 0%, #fff 0deg 6deg, transparent 6deg 18deg); }
+        .rk-hero > * { position: relative; }
+        .rk-hero h1 { font-size: 1.375rem; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; text-shadow: 0 2px 10px rgb(0 0 0 / .25); }
+        .rk-hero p { font-size: .75rem; opacity: .85; }
+        .rk-hero-trophy { font-size: 2.25rem; line-height: 1; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .3)); animation: rk-float 3s ease-in-out infinite; }
+
+        /* ── Tabs (segmented) ─────────────────────────────── */
+        .rk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin-top: 1rem;
+            padding: .25rem; border-radius: 9999px; background: rgb(0 0 0 / .22); backdrop-filter: blur(6px); }
+        .rk-tab { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.25rem;
+            padding: .4rem .25rem; border-radius: 9999px; font-size: .75rem; font-weight: 700; color: rgb(255 255 255 / .85);
+            white-space: nowrap; transition: background .2s, color .2s; }
+        .rk-tab:hover { color: #fff; }
+        .rk-tab[aria-selected="true"] { background: #fff; color: #92400e; box-shadow: 0 4px 12px -4px rgb(0 0 0 / .35); }
+        .dark .rk-tab[aria-selected="true"] { background: #fbbf24; color: #1c1917; }
+
+        /* ── Podium ───────────────────────────────────────── */
+        .rk-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .5rem;
+            max-width: 46rem; margin: 1.75rem auto 0; }
+        .rk-podium:has(> :only-child) { grid-template-columns: minmax(0, 12rem); justify-content: center; }
+        .rk-podium-col { display: flex; flex-direction: column; align-items: center; min-width: 0; animation: rk-rise .6s cubic-bezier(.2,.9,.3,1.2) both; }
+        .rk-podium-person { display: flex; flex-direction: column; align-items: center; text-align: center; width: 100%;
+            min-width: 0; padding: 0 .125rem .5rem; text-decoration: none; position: relative; }
+        .rk-crown { font-size: 1.75rem; line-height: 1; margin-bottom: -.35rem; position: relative; z-index: 2;
+            filter: drop-shadow(0 3px 4px rgb(0 0 0 / .25)); animation: rk-float 2.6s ease-in-out infinite; }
+        .rk-avatar-ring { position: relative; display: inline-flex; padding: 3px; border-radius: 9999px;
+            background: var(--rk-ring); box-shadow: 0 8px 22px -8px var(--rk-glow); }
+        .rk-avatar { width: 3.5rem; height: 3.5rem; border: 3px solid #fff; }
+        .dark .rk-avatar { border-color: var(--color-slate-900); }
+        .rk-gold .rk-avatar { width: 4.5rem; height: 4.5rem; }
+        .rk-avatar-text { font-size: 1.05rem; }
+        .rk-avatar-fallback { background: var(--rk-soft); color: var(--rk-ink); }
+        .rk-medal-badge { position: absolute; bottom: -.35rem; left: 50%; transform: translateX(-50%);
+            min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border-radius: 9999px; display: grid; place-items: center;
+            font-size: .75rem; font-weight: 900; color: #fff; background: var(--rk-ring); border: 2px solid #fff; }
+        .dark .rk-medal-badge { border-color: var(--color-slate-900); }
+        .rk-podium-name { margin-top: .6rem; max-width: 100%; font-size: .8125rem; font-weight: 800; line-height: 1.2;
+            color: var(--color-slate-800); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+        .dark .rk-podium-name { color: #fff; }
+        .rk-podium-sub { max-width: 100%; font-size: .6875rem; color: var(--color-slate-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rk-podium-score { margin-top: .25rem; font-size: 1.125rem; font-weight: 900; color: var(--rk-ink); font-variant-numeric: tabular-nums; }
+        .rk-podium-score small { font-size: .625rem; font-weight: 600; margin-left: 2px; opacity: .7; }
+        .rk-podium-surplus { font-size: .625rem; font-weight: 700; color: #10b981; }
+        .rk-pedestal { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem;
+            padding-top: .5rem; border-radius: .875rem .875rem .25rem .25rem; background: var(--rk-ped); color: #fff;
+            box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), 0 14px 26px -16px var(--rk-glow); }
+        .rk-pedestal-icon { font-size: 1.25rem; line-height: 1; }
+        .rk-pedestal-num { font-size: 2rem; font-weight: 900; line-height: 1; text-shadow: 0 2px 6px rgb(0 0 0 / .25); }
+        .rk-pedestal-label { font-size: .5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+            padding: .15rem .5rem; margin-top: .2rem; border-radius: 9999px; background: rgb(0 0 0 / .18); text-align: center; }
+        .rk-gold   { --rk-ring: linear-gradient(135deg,#fde68a,#f59e0b,#b45309); --rk-ped: linear-gradient(180deg,#fbbf24,#d97706); --rk-glow: rgb(217 119 6 / .7); --rk-soft:#fef3c7; --rk-ink:#b45309; }
+        .rk-silver { --rk-ring: linear-gradient(135deg,#f1f5f9,#94a3b8,#475569); --rk-ped: linear-gradient(180deg,#cbd5e1,#64748b); --rk-glow: rgb(71 85 105 / .6); --rk-soft:#e2e8f0; --rk-ink:#475569; }
+        .rk-bronze { --rk-ring: linear-gradient(135deg,#fed7aa,#ea580c,#7c2d12); --rk-ped: linear-gradient(180deg,#fb923c,#c2410c); --rk-glow: rgb(194 65 12 / .6); --rk-soft:#ffedd5; --rk-ink:#c2410c; }
+        .dark .rk-silver { --rk-ink:#cbd5e1; --rk-soft:#334155; } .dark .rk-gold { --rk-ink:#fbbf24; --rk-soft:#451a03; } .dark .rk-bronze { --rk-ink:#fb923c; --rk-soft:#431407; }
+        .rk-gold .rk-pedestal { height: 7.5rem; } .rk-silver .rk-pedestal { height: 5.5rem; } .rk-bronze .rk-pedestal { height: 4.25rem; }
+        .rk-gold .rk-podium-person { padding-bottom: .75rem; }
+
+        /* ── List ─────────────────────────────────────────── */
+        .rk-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+        .rk-row-wrap { animation: rk-fade .35s ease both; }
+        .rk-row { display: flex; align-items: center; gap: .75rem; padding: .625rem .75rem; border-radius: 1rem; min-width: 0;
+            background: var(--color-white); border: 1px solid var(--color-slate-200); position: relative; overflow: hidden;
+            transition: transform .15s, box-shadow .15s; text-decoration: none; }
+        .rk-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--rk-zone, transparent); }
+        .rk-row:hover { transform: translateY(-1px); box-shadow: 0 10px 22px -14px rgb(0 0 0 / .35); }
+        .dark .rk-row { background: var(--color-slate-800); border-color: var(--color-slate-700); }
+        .rk-row-me { border-color: #f59e0b; background: linear-gradient(90deg, #fffbeb, #fff); box-shadow: 0 0 0 2px rgb(245 158 11 / .25); }
+        .dark .rk-row-me { background: linear-gradient(90deg, rgb(120 53 15 / .35), var(--color-slate-800)); border-color: #b45309; }
+        .rk-row-rank { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: .625rem; display: grid; place-items: center;
+            font-size: .8125rem; font-weight: 900; color: var(--color-slate-500); background: var(--color-slate-100); font-variant-numeric: tabular-nums; }
+        .dark .rk-row-rank { background: var(--color-slate-700); color: var(--color-slate-300); }
+        .rk-zone-green { --rk-zone: #10b981; } .rk-zone-yellow { --rk-zone: #eab308; } .rk-zone-orange { --rk-zone: #f97316; } .rk-zone-red { --rk-zone: #f43f5e; }
+        .rk-zone-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: var(--rk-zone); flex: 0 0 auto; box-shadow: 0 0 0 3px color-mix(in srgb, var(--rk-zone) 20%, transparent); }
+        .rk-me-tag { flex: 0 0 auto; font-size: .625rem; font-weight: 800; padding: .05rem .4rem; border-radius: 9999px; background: #f59e0b; color: #fff; }
+
+        /* ── Me card / misc ───────────────────────────────── */
+        .rk-me-card { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: 1rem;
+            background: linear-gradient(90deg, #fffbeb, #fef3c7); border: 1px solid #fde68a; }
+        .dark .rk-me-card { background: linear-gradient(90deg, rgb(120 53 15 / .35), rgb(69 26 3 / .4)); border-color: #78350f; }
+        .rk-filter { display: flex; align-items: center; gap: .5rem; justify-content: center; margin-top: .75rem; }
+        .rk-filter.hidden { display: none; }
+        .rk-filter select { min-width: 7rem; border-radius: 9999px; border: 0; padding: .4rem 2rem .4rem .9rem; font-size: .8125rem; font-weight: 700;
+            background-color: rgb(255 255 255 / .95); color: #78350f; }
+        .dark .rk-filter select { background-color: rgb(0 0 0 / .35); color: #fde68a; }
+        .rk-panel-head h2 { font-size: 1rem; font-weight: 800; }
+
+        @keyframes rk-rise { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+        @keyframes rk-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes rk-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) {
+            .rk-podium-col, .rk-row-wrap, .rk-crown, .rk-hero-trophy { animation: none !important; }
+        }
+
+        /* ── Desktop (MacBook Air & lớn hơn) ─────────────── */
+        @media (min-width: 640px) {
+            .rk-hero { padding: 1.75rem 1.75rem 1.5rem; border-radius: 1.5rem; }
+            .rk-hero h1 { font-size: 1.875rem; }
+            .rk-hero p { font-size: .875rem; }
+            .rk-hero-trophy { font-size: 3rem; }
+            .rk-tabs { max-width: 32rem; margin-left: auto; margin-right: auto; }
+            .rk-tab { font-size: .8125rem; min-height: 2.5rem; }
+            .rk-podium { gap: 1rem; margin-top: 2.25rem; }
+            .rk-avatar { width: 4.5rem; height: 4.5rem; }
+            .rk-gold .rk-avatar { width: 6rem; height: 6rem; }
+            .rk-avatar-text { font-size: 1.5rem; }
+            .rk-crown { font-size: 2.5rem; }
+            .rk-podium-name { font-size: 1rem; }
+            .rk-podium-sub { font-size: .75rem; }
+            .rk-podium-score { font-size: 1.5rem; }
+            .rk-gold .rk-pedestal { height: 9.5rem; } .rk-silver .rk-pedestal { height: 7rem; } .rk-bronze .rk-pedestal { height: 5.5rem; }
+            .rk-pedestal-num { font-size: 2.75rem; }
+            .rk-pedestal-icon { font-size: 1.5rem; }
+            .rk-pedestal-label { font-size: .6875rem; }
+        }
+        @media (min-width: 1024px) {
+            .rk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .75rem; }
+        }
+    </style>
+@endpush
+
 @section('content')
-    @php $isAdmin = auth()->user()->hasRole(['admin', 'manager', 'director']); @endphp
-    <div class="flex items-center justify-between gap-2 mb-6">
-        <div class="inline-flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <span
-                class="hidden sm:inline-flex flex-shrink-0 items-center justify-center w-9 h-9 rounded-xl bg-pcrm-100 dark:bg-pcrm-900/50 text-pcrm-700 dark:text-pcrm-400">
-                <i class="bi bi-trophy-fill text-lg"></i>
-            </span>
-            <h3 class="page-title !text-base sm:!text-2xl truncate">Bảng xếp hạng</h3>
-        </div>
-        <div class="flex gap-1 sm:gap-2 flex-shrink-0" role="tablist">
-            <button type="button" class="btn-secondary ranking-tab-btn" onclick="showRankTab('alltime')" id="rtab-alltime"
-                role="tab" title="Tất cả thời gian">
-                <i class="bi bi-list-ol"></i><span class="hidden sm:inline">Tất cả thời gian</span>
-            </button>
-            <button type="button" class="btn btn-primary ranking-tab-btn" onclick="showRankTab('teams')" id="rtab-teams"
-                role="tab" title="Đội nhóm">
-                <i class="bi bi-people"></i><span class="hidden sm:inline">Đội nhóm</span>
-            </button>
-            <button type="button" class="btn btn-primary ranking-tab-btn" onclick="showRankTab('monthly')"
-                id="rtab-monthly" role="tab" title="Tháng">
-                <i class="bi bi-calendar-month"></i><span class="hidden sm:inline">Tháng</span>
-            </button>
-            <button type="button" class="btn btn-primary ranking-tab-btn" onclick="showRankTab('yearly')" id="rtab-yearly"
-                role="tab" title="Năm">
-                <i class="bi bi-calendar2-check"></i><span class="hidden sm:inline">Năm</span>
-            </button>
-        </div>
-    </div>
-
-    {{-- ══ Zone legend ════════════════════════════════════════════════════════ --}}
-    <div class="hidden sm:flex flex-wrap items-center gap-3 mb-5 px-1">
-        <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Zone:</span>
-        <span
-            class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">🟢
-            An toàn</span>
-        <span
-            class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300">🟡
-            Cần cố gắng</span>
-        <span
-            class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">🟠
-            Cảnh báo</span>
-        <span
-            class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">🔴
-            Redzone</span>
-        @if($isAdmin)
-        <span class="hidden sm:inline ml-auto text-xs text-slate-400"><span class="font-semibold text-emerald-500">HS</span> = Hiệu số (điểm
-            thưởng vượt 100)</span>
-        @endif
-    </div>
-
-    {{-- ══ TAB: ALL-TIME ══════════════════════════════════════════════════════ --}}
-    <div id="ranking-panel-alltime" class="ranking-panel">
-        <div class="card">
-            <div class="card-header flex items-center justify-between">
-                <div>
-                    <h3 class="font-semibold text-slate-900 dark:text-white">Xếp hạng điểm tích luỹ</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Zone hiển thị theo tháng hiện tại · HS = Hiệu số cộng dồn</p>
-                </div>
-                <span class="text-xs font-medium text-slate-400 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full">
-                    {{ $employees->count() }} nhân viên
-                </span>
+    {{-- ══ Hero + tabs ═══════════════════════════════════════════════════════ --}}
+    <section class="rk-hero mb-4 sm:mb-6">
+        <div class="flex items-center justify-center gap-3 text-center">
+            <span class="rk-hero-trophy select-none" aria-hidden="true">🏆</span>
+            <div class="text-left">
+                <h1>Bục vinh danh</h1>
+                <p>Vinh danh những cá nhân & đội nhóm xuất sắc nhất</p>
             </div>
-            <div class="card-body sm:max-h-[90vh] sm:overflow-y-auto">
-                @if ($employees->isEmpty())
-                    <div class="py-14 text-center">
-                        <div
-                            class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                            <i class="bi bi-trophy text-2xl text-slate-400"></i>
+        </div>
+
+        <div class="rk-tabs" role="tablist">
+            @foreach ($tabs as $key => $tab)
+                <button type="button" class="rk-tab" role="tab" id="rtab-{{ $key }}" aria-controls="ranking-panel-{{ $key }}"
+                    aria-selected="false" onclick="showRankTab('{{ $key }}')">
+                    <i class="bi {{ $tab['icon'] }}"></i><span>{{ $tab['label'] }}</span>
+                </button>
+            @endforeach
+        </div>
+
+        {{-- Bộ lọc kỳ — chỉ hiện ở tab tương ứng --}}
+        <form method="GET" action="{{ route('rankings.index') }}" class="rk-filter hidden" data-filter-for="monthly"
+            onsubmit="setTab('monthly')">
+            <input type="hidden" name="eval_year_only" value="{{ $evalYearOnly }}">
+            <input type="hidden" name="eval_year" id="eval_year_hidden" value="{{ $evalYear }}">
+            <label for="rk-month" class="text-xs font-semibold opacity-90">Tháng</label>
+            <select id="rk-month" name="eval_month" class="form-select"
+                onchange="syncMonthYear(this); setTab('monthly'); this.form.submit()">
+                @foreach ($monthOptions as $opt)
+                    <option value="{{ $opt['month'] }}" data-year="{{ $opt['year'] }}"
+                        {{ $opt['month'] == $evalMonth && $opt['year'] == $evalYear ? 'selected' : '' }}>{{ $opt['label'] }}</option>
+                @endforeach
+            </select>
+            <noscript><button type="submit" class="btn-secondary btn-sm">Xem</button></noscript>
+        </form>
+        <form method="GET" action="{{ route('rankings.index') }}" class="rk-filter hidden" data-filter-for="yearly"
+            onsubmit="setTab('yearly')">
+            <input type="hidden" name="eval_month" value="{{ $evalMonth }}">
+            <input type="hidden" name="eval_year" value="{{ $evalYear }}">
+            <label for="rk-year" class="text-xs font-semibold opacity-90">Năm</label>
+            <select id="rk-year" name="eval_year_only" class="form-select" onchange="setTab('yearly'); this.form.submit()">
+                @foreach ($yearOptions as $y)
+                    <option value="{{ $y }}" {{ $y == $evalYearOnly ? 'selected' : '' }}>{{ $y }}</option>
+                @endforeach
+            </select>
+            <noscript><button type="submit" class="btn-secondary btn-sm">Xem</button></noscript>
+        </form>
+    </section>
+
+    {{-- ══ Panels ═════════════════════════════════════════════════════════════ --}}
+    @foreach ($tabs as $key => $tab)
+        @php
+            $items = $boards[$key];
+            $me = $myId ? collect($items)->firstWhere('id', $myId) : null;
+        @endphp
+        <section id="ranking-panel-{{ $key }}" class="ranking-panel hidden" role="tabpanel" aria-labelledby="rtab-{{ $key }}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="rk-panel-head flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 class="text-slate-900 dark:text-white truncate">{{ $tab['title'] }}</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">{{ $tab['desc'] }}</p>
                         </div>
-                        <p class="text-sm text-slate-500 dark:text-slate-400">Chưa có dữ liệu xếp hạng</p>
+                        <span class="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-full">
+                            {{ count($items) }} {{ $key === 'teams' ? 'đội' : 'NV' }}
+                        </span>
                     </div>
-                @else
-                    <div class="ranking-scroll-list grid grid-cols-1 sm:grid-cols-1 gap-3">
-                        @foreach ($employees as $index => $emp)
-                            @php
-                                $zone = $emp->zone ?: 'green';
-                                $rank = $emp->rank;
-                                $isTop = $rank <= 3;
-                                $atscore = $emp->alltime_score ?? 0;
-                                $surplus = $emp->alltime_surplus ?? 0;
-                                $delay = min(0.04 + $index * 0.03, 0.55);
-                            @endphp
-                            <a href="{{ route('employees.show', $emp) }}"
-                                class="leaderboard-card {{ $isTop ? 'leaderboard-card-top' : $zoneMobileBg($zone) }}"
-                                style="animation-delay:{{ $delay }}s">
 
-                                {{-- Rank --}}
-                                <div class="leaderboard-card-rank leaderboard-medal w-8 text-center flex-shrink-0">
-                                    @if ($rankMedal($rank))
-                                        <span class="text-xl select-none">{{ $rankMedal($rank) }}</span>
-                                    @else
-                                        <span
-                                            class="text-sm font-bold text-slate-400 dark:text-slate-500">{{ $rank }}</span>
+                    @include('rankings.partials.podium', ['items' => $items, 'isAdmin' => $isAdmin, 'champLabel' => $tab['champ']])
+
+                    @if ($me)
+                        <div class="rk-me-card mt-5">
+                            <span class="text-2xl select-none" aria-hidden="true">{{ $me['rank'] <= 3 ? '🎉' : '🎯' }}</span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-semibold text-amber-700 dark:text-amber-300">Vị trí của bạn</p>
+                                <p class="text-sm font-bold text-slate-800 dark:text-white">
+                                    Hạng {{ $me['rank'] }} / {{ count($items) }}
+                                    @if ($me['rank'] <= 3)
+                                        <span class="font-normal text-slate-500 dark:text-slate-300">— bạn đang trong top 3!</span>
                                     @endif
-                                </div>
-
-                                {{-- Avatar --}}
-                                <x-employee-avatar :employee="$emp" size="w-10 h-10" :initials="2"
-                                    :fallback="$rankAvatarClass($rank, $zone)" />
-
-                                {{-- Info --}}
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span
-                                            class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{{ $emp->name }}</span>
-                                        <span
-                                            class="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 {{ $zoneBadgeCss($zone) }}">
-                                            {{ $zoneEmoji($zone) }}
-                                            {{ \App\Models\MonthlyEmployeeScore::zoneLabel($zone) }}
-                                        </span>
-                                    </div>
-                                    <p class="hidden sm:block text-xs text-slate-400 truncate mt-0.5">
-                                        {{ $emp->branch->name ?? '—' }}@if ($emp->team)
-                                            <span class="opacity-40 mx-1">·</span>{{ $emp->team->name }}
-                                        @endif
-                                    </p>
-                                    @if ($isTop)
-                                        <p
-                                            class="text-[10px] font-bold uppercase tracking-wider mt-0.5 {{ $rankScoreClass($rank, $zone) }}">
-                                            {{ $rankLabel[$rank] ?? '' }}</p>
-                                    @else
-                                        <p class="hidden sm:block text-[10px] text-slate-400 mt-0.5">{{ $emp->code }}</p>
-                                    @endif
-                                </div>
-
-                                {{-- Score + surplus (admin only) --}}
-                                @if($isAdmin)
-                                <div class="leaderboard-card-score flex-shrink-0 text-right">
-                                    <p class="font-extrabold text-base {{ $rankScoreClass($rank, $zone) }}">
-                                        {{ number_format($atscore) }}
-                                        <span class="text-xs font-normal text-slate-400">pts</span>
-                                    </p>
-                                    @if ($surplus > 0)
-                                        <p class="text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
-                                            +{{ number_format($surplus) }} HS</p>
-                                    @endif
-                                </div>
-                                @endif
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    {{-- ══ TAB: TEAMS ═════════════════════════════════════════════════════════ --}}
-    <div id="ranking-panel-teams" class="ranking-panel hidden">
-        <div class="card">
-            <div class="card-header">
-                <h3 class="font-semibold text-slate-900 dark:text-white">Xếp hạng đội nhóm</h3>
-                <p class="text-xs text-slate-400 mt-0.5">Theo điểm trung bình thành viên</p>
-            </div>
-            <div class="card-body">
-                @if (isset($teams) && $teams->isNotEmpty())
-                    <div class="grid grid-cols-1 sm:grid-cols-1 gap-3">
-                        @foreach ($teams as $index => $team)
-                            @php
-                                $trank = $index + 1;
-                                $isTop = $trank <= 3;
-                            @endphp
-                            <div class="leaderboard-card {{ $isTop ? 'leaderboard-card-top' : '' }}"
-                                style="animation-delay:{{ 0.04 + $index * 0.04 }}s">
-
-                                {{-- Rank --}}
-                                <div class="leaderboard-card-rank leaderboard-medal w-8 text-center flex-shrink-0">
-                                    @if ($rankMedal($trank))
-                                        <span class="text-xl select-none">{{ $rankMedal($trank) }}</span>
-                                    @else
-                                        <span
-                                            class="text-sm font-bold text-slate-400 dark:text-slate-500">{{ $trank }}</span>
-                                    @endif
-                                </div>
-
-                                {{-- Team avatar --}}
-                                <div
-                                    class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-xs font-bold {{ $teamAvatarRankClass($trank) }}">
-                                    <i class="bi bi-people-fill text-sm"></i>
-                                </div>
-
-                                {{-- Info --}}
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                        {{ $team->name }}</p>
-                                    <p class="hidden sm:block text-xs text-slate-400 truncate mt-0.5">
-                                        {{ $team->branch->name ?? '—' }}
-                                        <span class="opacity-40 mx-1">·</span>{{ $team->employees_count ?? 0 }} thành viên
-                                    </p>
-                                    @if ($isTop)
-                                        <p
-                                            class="text-[10px] font-bold uppercase tracking-wider mt-0.5 {{ $rankScoreClass($trank, 'green') }}">
-                                            {{ $rankLabel[$trank] ?? '' }}</p>
-                                    @endif
-                                </div>
-
-                                {{-- Score (admin only) --}}
-                                @if($isAdmin)
-                                <div class="leaderboard-card-score flex-shrink-0">
-                                    <p class="font-extrabold text-base {{ $rankScoreClass($trank, 'green') }}">
-                                        {{ number_format($team->average_score, 1) }}
-                                        <span class="text-xs font-normal text-slate-400">TB</span>
-                                    </p>
-                                </div>
-                                @endif
+                                </p>
                             </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="py-14 text-center">
-                        <div
-                            class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                            <i class="bi bi-people text-2xl text-slate-400"></i>
-                        </div>
-                        <p class="text-sm text-slate-500 dark:text-slate-400">Chưa có dữ liệu đội nhóm</p>
-                    </div>
-                @endif
-            </div>
-        </div>
-    </div>
-
-    {{-- ══ TAB: MONTHLY ═══════════════════════════════════════════════════════ --}}
-    <div id="ranking-panel-monthly" class="ranking-panel hidden">
-        <div class="card mb-4">
-            <div class="card-body py-3">
-                <form method="GET" action="{{ route('rankings.index') }}" class="flex flex-wrap items-end gap-4">
-                    <input type="hidden" name="eval_year_only" value="{{ $evalYearOnly }}">
-                    <div>
-                        <label class="form-label text-xs mb-1">Chọn tháng</label>
-                        <select name="eval_month" class="form-input form-select text-sm w-32" onchange="syncMonthYear(this)">
-                            @foreach ($monthOptions as $opt)
-                                <option value="{{ $opt['month'] }}" data-year="{{ $opt['year'] }}"
-                                    {{ $opt['month'] == $evalMonth && $opt['year'] == $evalYear ? 'selected' : '' }}>
-                                    {{ $opt['label'] }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <input type="hidden" name="eval_year" id="eval_year_hidden" value="{{ $evalYear }}">
-                    </div>
-                    <button type="submit" onclick="setTab('monthly')" class="btn-primary text-sm">
-                        <i class="bi bi-search"></i> Xem
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        @if ($employeeOfMonth)
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
-                {{-- Spotlight --}}
-                <div class="lg:col-span-1">
-                    <div
-                        class="card bg-gradient-to-br from-amber-50 to-yellow-100 dark:from-amber-950/40 dark:to-yellow-950/20 border border-amber-200 dark:border-amber-800">
-                        <div class="card-body text-center py-5 lg:py-8">
-                            <div class="text-4xl lg:text-6xl mb-2 lg:mb-3 select-none">🏆</div>
-                            <div
-                                class="text-[10px] lg:text-[11px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-2 lg:mb-3">
-                                Nhân viên xuất sắc tháng
-                                {{ str_pad($evalMonth, 2, '0', STR_PAD_LEFT) }}/{{ $evalYear }}
-                            </div>
-                            <x-employee-avatar :employee="$employeeOfMonth" size="w-12 h-12 lg:w-16 lg:h-16" :initials="2"
-                                text="text-xl lg:text-2xl" fallback="bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200"
-                                class="font-black mx-auto mb-2 lg:mb-3" />
-                            <h3 class="text-base lg:text-xl font-black text-slate-900 dark:text-white mb-0.5">
-                                {{ $employeeOfMonth->name }}</h3>
-                            <p class="text-xs lg:text-sm text-slate-500 dark:text-slate-400 mb-3 lg:mb-4">
-                                {{ $employeeOfMonth->branch->name ?? '—' }} · {{ $employeeOfMonth->team->name ?? '—' }}
-                            </p>
-                            @php $mzone = $employeeOfMonth->zone; @endphp
-                            @if($isAdmin)
-                            <div
-                                class="inline-flex items-center gap-2 bg-white/70 dark:bg-slate-800/50 rounded-full px-3 lg:px-4 py-1.5 lg:py-2 mb-1">
-                                <span
-                                    class="text-xl lg:text-2xl font-extrabold {{ $zoneScoreColor($mzone) }}">{{ $employeeOfMonth->display_score }}</span>
-                                <span class="text-xs text-slate-500">điểm</span>
-                                @if (($employeeOfMonth->surplus_points ?? 0) > 0)
-                                    <span
-                                        class="text-sm font-bold text-emerald-500 dark:text-emerald-400">+{{ $employeeOfMonth->surplus_points }}
-                                        HS</span>
-                                @endif
-                            </div>
+                            @if ($me['rank'] > 3)
+                                <button type="button" class="btn-secondary btn-sm shrink-0" onclick="scrollToMe('{{ $key }}')">
+                                    <i class="bi bi-geo-alt"></i> Xem
+                                </button>
                             @endif
-                            <div class="mb-3">
-                                <span class="text-xs px-2 py-0.5 rounded-full font-semibold {{ $zoneBadgeCss($mzone) }}">
-                                    {{ $zoneEmoji($mzone) }} {{ \App\Models\MonthlyEmployeeScore::zoneLabel($mzone) }}
+                        </div>
+                    @endif
+
+                    @if (count($items) > 3)
+                        <div class="flex items-center gap-3 mt-6 mb-3">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Bảng xếp hạng</span>
+                            <span class="flex-1 h-px bg-slate-200 dark:bg-slate-700"></span>
+                            @if ($key !== 'teams')
+                                <span class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+                                    <span class="rk-zone-green rk-zone-dot"></span>An toàn
+                                    <span class="rk-zone-yellow rk-zone-dot"></span>Cố gắng
+                                    <span class="rk-zone-orange rk-zone-dot"></span>Cảnh báo
+                                    <span class="rk-zone-red rk-zone-dot"></span>Redzone
                                 </span>
-                            </div>
-                            <div>
-                                <a href="{{ route('employees.show', $employeeOfMonth) }}"
-                                    class="btn-secondary btn-sm text-xs">
-                                    <i class="bi bi-eye"></i> Xem hồ sơ
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Monthly leaderboard --}}
-                <div class="lg:col-span-2">
-                    <div class="card h-full">
-                        <div class="card-header">
-                            <h3 class="font-semibold text-slate-900 dark:text-white">
-                                Top nhân viên tháng {{ str_pad($evalMonth, 2, '0', STR_PAD_LEFT) }}/{{ $evalYear }}
-                            </h3>
-                        </div>
-                        <div class="card-body sm:max-h-[90vh] sm:overflow-y-auto">
-                            <div class="ranking-scroll-list-sm grid grid-cols-1 sm:grid-cols-1 gap-3">
-                                @forelse($monthlyRanking as $i => $emp)
-                                    @php
-                                        $z = $emp->zone ?? 'green';
-                                        $rank = $emp->rank;
-                                        $isTop = $rank <= 3;
-                                        $surplus = $emp->surplus_points ?? 0;
-                                        $delay = min(0.05 + $i * 0.04, 0.5);
-                                    @endphp
-                                    <div class="leaderboard-card {{ $isTop ? 'leaderboard-card-top' : $zoneMobileBg($z) }}"
-                                        style="animation-delay:{{ $delay }}s">
-
-                                        <div class="leaderboard-card-rank leaderboard-medal w-7 text-center flex-shrink-0">
-                                            @if ($rankMedal($rank))
-                                                <span class="text-lg select-none">{{ $rankMedal($rank) }}</span>
-                                            @else
-                                                <span class="text-sm font-bold text-slate-400">{{ $rank }}</span>
-                                            @endif
-                                        </div>
-
-                                        <x-employee-avatar :employee="$emp" size="w-9 h-9" :initials="2"
-                                            :fallback="$rankAvatarClass($rank, $z)" />
-
-                                        <div class="flex-1 min-w-0">
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                <a href="{{ route('employees.show', $emp) }}"
-                                                    class="text-sm font-semibold hover:underline truncate {{ $rankScoreClass($rank, $z) }}">
-                                                    {{ $emp->name }}
-                                                </a>
-                                                <span
-                                                    class="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 {{ $zoneBadgeCss($z) }}">
-                                                    {{ $zoneEmoji($z) }}
-                                                    {{ \App\Models\MonthlyEmployeeScore::zoneLabel($z) }}
-                                                </span>
-                                            </div>
-                                            <p class="hidden sm:block text-[10px] text-slate-400 mt-0.5">{{ $emp->code }}</p>
-                                        </div>
-
-                                        @if($isAdmin)
-                                        <div class="leaderboard-card-score flex-shrink-0 text-right">
-                                            <p class="font-extrabold text-base {{ $rankScoreClass($rank, $z) }}">
-                                                {{ $emp->display_score }}
-                                            </p>
-                                            @if ($surplus > 0)
-                                                <p
-                                                    class="text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
-                                                    +{{ $surplus }} HS</p>
-                                            @endif
-                                        </div>
-                                        @endif
-                                    </div>
-                                @empty
-                                    <div class="py-10 text-center text-slate-400">
-                                        <p class="text-sm">Chưa có dữ liệu tháng này</p>
-                                    </div>
-                                @endforelse
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @else
-            <div class="card">
-                <div class="card-body text-center py-12 text-slate-400">
-                    <div
-                        class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                        <i class="bi bi-trophy text-2xl text-slate-400"></i>
-                    </div>
-                    <p class="text-sm">Chưa có dữ liệu điểm tháng
-                        {{ str_pad($evalMonth, 2, '0', STR_PAD_LEFT) }}/{{ $evalYear }}</p>
-                    <p class="text-xs mt-1 text-slate-300 dark:text-slate-600">Chạy <code
-                            class="bg-slate-100 dark:bg-slate-700 px-1 rounded">php artisan scores:reset-monthly</code> để
-                        khởi tạo.</p>
-                </div>
-            </div>
-        @endif
-    </div>
-
-    {{-- ══ TAB: YEARLY ════════════════════════════════════════════════════════ --}}
-    <div id="ranking-panel-yearly" class="ranking-panel hidden">
-        <div class="card mb-4">
-            <div class="card-body py-3">
-                <form method="GET" action="{{ route('rankings.index') }}" class="flex flex-wrap items-end gap-4">
-                    <input type="hidden" name="eval_month" value="{{ $evalMonth }}">
-                    <input type="hidden" name="eval_year" value="{{ $evalYear }}">
-                    <div>
-                        <label class="form-label text-xs mb-1">Chọn năm</label>
-                        <select name="eval_year_only" class="form-input form-select text-sm w-28">
-                            @foreach ($yearOptions as $y)
-                                <option value="{{ $y }}" {{ $y == $evalYearOnly ? 'selected' : '' }}>
-                                    {{ $y }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <button type="submit" onclick="setTab('yearly')" class="btn-primary text-sm">
-                        <i class="bi bi-search"></i> Xem
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        @if ($employeeOfYear)
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {{-- Yearly spotlight --}}
-                <div class="lg:col-span-1">
-                    <div
-                        class="card bg-gradient-to-br from-pcrm-50 to-indigo-100 dark:from-pcrm-950/40 dark:to-indigo-950/20 border border-pcrm-200 dark:border-pcrm-800">
-                        <div class="card-body text-center py-5 lg:py-8">
-                            <div class="text-4xl lg:text-6xl mb-2 lg:mb-3 select-none">🥇</div>
-                            <div
-                                class="text-[10px] lg:text-[11px] font-bold uppercase tracking-widest text-pcrm-600 dark:text-pcrm-400 mb-2 lg:mb-3">
-                                Nhân viên xuất sắc năm {{ $evalYearOnly }}
-                            </div>
-                            <x-employee-avatar :employee="$employeeOfYear" size="w-12 h-12 lg:w-16 lg:h-16" :initials="2"
-                                text="text-xl lg:text-2xl" fallback="bg-pcrm-200 dark:bg-pcrm-800 text-pcrm-800 dark:text-pcrm-200"
-                                class="font-black mx-auto mb-2 lg:mb-3" />
-                            <h3 class="text-base lg:text-xl font-black text-slate-900 dark:text-white mb-0.5">
-                                {{ $employeeOfYear->name }}</h3>
-                            <p class="text-xs lg:text-sm text-slate-500 dark:text-slate-400 mb-3 lg:mb-4">
-                                {{ $employeeOfYear->branch->name ?? '—' }} · {{ $employeeOfYear->team->name ?? '—' }}
-                            </p>
-                            @php $yzone = $employeeOfYear->zone; @endphp
-                            @if($isAdmin)
-                            <div
-                                class="inline-flex items-center gap-2 bg-white/70 dark:bg-slate-800/50 rounded-full px-3 lg:px-4 py-1.5 lg:py-2 mb-1">
-                                <span
-                                    class="text-xl lg:text-2xl font-extrabold {{ $zoneScoreColor($yzone) }}">{{ $employeeOfYear->display_score }}</span>
-                                <span class="text-xs text-slate-500">điểm TB</span>
-                                @if (($employeeOfYear->surplus_points ?? 0) > 0)
-                                    <span
-                                        class="text-sm font-bold text-emerald-500 dark:text-emerald-400">+{{ $employeeOfYear->surplus_points }}
-                                        HS</span>
-                                @endif
-                            </div>
                             @endif
-                            <div class="text-xs text-slate-400 mb-3">
-                                {{ $employeeOfYear->months_logged }} tháng ghi nhận
-                                @if ($employeeOfYear->months_in_red > 0)
-                                    · <span class="text-red-500">{{ $employeeOfYear->months_in_red }} 🔴 redzone</span>
-                                @endif
-                            </div>
-                            <a href="{{ route('employees.show', $employeeOfYear) }}"
-                                class="btn-secondary btn-sm text-xs">
-                                <i class="bi bi-eye"></i> Xem hồ sơ
-                            </a>
                         </div>
-                    </div>
-                </div>
+                    @endif
 
-                {{-- Yearly leaderboard --}}
-                <div class="lg:col-span-2">
-                    <div class="card h-full">
-                        <div class="card-header">
-                            <h3 class="font-semibold text-slate-900 dark:text-white">
-                                Bảng xếp hạng năm {{ $evalYearOnly }} (điểm trung bình/tháng)
-                            </h3>
-                        </div>
-                        <div class="card-body sm:max-h-[90vh] sm:overflow-y-auto">
-                            <div class="ranking-scroll-list-sm grid grid-cols-1 sm:grid-cols-1 gap-3">
-                                @forelse($yearlyRanking as $i => $emp)
-                                    @php
-                                        $z = $emp->zone ?? 'green';
-                                        $rank = $emp->rank;
-                                        $isTop = $rank <= 3;
-                                        $surplus = $emp->surplus_points ?? 0;
-                                        $delay = min(0.05 + $i * 0.04, 0.5);
-                                    @endphp
-                                    <div class="leaderboard-card {{ $isTop ? 'leaderboard-card-top' : $zoneMobileBg($z) }}"
-                                        style="animation-delay:{{ $delay }}s">
+                    @include('rankings.partials.list', ['items' => $items, 'isAdmin' => $isAdmin, 'myId' => $myId,
+                        'panel' => $key, 'emptyText' => $tab['empty']])
 
-                                        <div class="leaderboard-card-rank leaderboard-medal w-7 text-center flex-shrink-0">
-                                            @if ($rankMedal($rank))
-                                                <span class="text-lg select-none">{{ $rankMedal($rank) }}</span>
-                                            @else
-                                                <span class="text-sm font-bold text-slate-400">{{ $rank }}</span>
-                                            @endif
-                                        </div>
-
-                                        <x-employee-avatar :employee="$emp" size="w-9 h-9" :initials="2"
-                                            :fallback="$rankAvatarClass($rank, $z)" />
-
-                                        <div class="flex-1 min-w-0">
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                <a href="{{ route('employees.show', $emp) }}"
-                                                    class="text-sm font-semibold hover:underline truncate {{ $rankScoreClass($rank, $z) }}">
-                                                    {{ $emp->name }}
-                                                </a>
-                                                <span
-                                                    class="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 {{ $zoneBadgeCss($z) }}">
-                                                    {{ $zoneEmoji($z) }}
-                                                    {{ \App\Models\MonthlyEmployeeScore::zoneLabel($z) }}
-                                                </span>
-                                            </div>
-                                            <p class="hidden sm:block text-[10px] text-slate-400 mt-0.5">
-                                                {{ $emp->months_logged }} tháng
-                                                @if ($emp->months_in_red > 0)
-                                                    · <span class="text-red-400">{{ $emp->months_in_red }} 🔴</span>
-                                                @endif
-                                            </p>
-                                        </div>
-
-                                        @if($isAdmin)
-                                        <div class="leaderboard-card-score flex-shrink-0 text-right">
-                                            <p class="font-extrabold text-base {{ $rankScoreClass($rank, $z) }}">
-                                                {{ $emp->display_score }}
-                                                <span class="text-xs font-normal text-slate-400">TB</span>
-                                            </p>
-                                            @if ($surplus > 0)
-                                                <p
-                                                    class="text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
-                                                    +{{ $surplus }} HS</p>
-                                            @endif
-                                        </div>
-                                        @endif
-                                    </div>
-                                @empty
-                                    <div class="py-10 text-center text-slate-400">
-                                        <p class="text-sm">Chưa có dữ liệu năm {{ $evalYearOnly }}</p>
-                                    </div>
-                                @endforelse
-                            </div>
-                        </div>
-                    </div>
+                    @if ($isAdmin && $key !== 'teams' && count($items))
+                        <p class="text-[11px] text-slate-400 mt-4"><span class="font-semibold text-emerald-500">HS</span> = Hiệu số (điểm thưởng vượt mức tối đa)</p>
+                    @endif
                 </div>
             </div>
-        @else
-            <div class="card">
-                <div class="card-body text-center py-12 text-slate-400">
-                    <div
-                        class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                        <i class="bi bi-trophy text-2xl text-slate-400"></i>
-                    </div>
-                    <p class="text-sm">Chưa có dữ liệu điểm năm {{ $evalYearOnly }}</p>
-                </div>
-            </div>
-        @endif
-    </div>
+        </section>
+    @endforeach
 
     <script>
-        const rankTabs = ['alltime', 'teams', 'monthly', 'yearly'];
+        const rankTabs = @json(array_keys($tabs));
 
         function showRankTab(tab) {
+            if (!rankTabs.includes(tab)) tab = 'alltime';
             rankTabs.forEach(t => {
-                document.getElementById('ranking-panel-' + t).classList.add('hidden');
-                document.getElementById('rtab-' + t).classList.replace('btn-primary', 'btn-secondary');
+                document.getElementById('ranking-panel-' + t).classList.toggle('hidden', t !== tab);
+                document.getElementById('rtab-' + t).setAttribute('aria-selected', t === tab ? 'true' : 'false');
             });
-            document.getElementById('ranking-panel-' + tab).classList.remove('hidden');
-            document.getElementById('rtab-' + tab).classList.replace('btn-secondary', 'btn-primary');
+            document.querySelectorAll('[data-filter-for]').forEach(f => f.classList.toggle('hidden', f.dataset.filterFor !== tab));
+            try { history.replaceState(null, '', '#' + tab); } catch (e) {}
         }
 
         function setTab(tab) {
-            sessionStorage.setItem('rankingTab', tab);
+            try { sessionStorage.setItem('rankingTab', tab); } catch (e) {}
         }
 
         function syncMonthYear(sel) {
             document.getElementById('eval_year_hidden').value = sel.options[sel.selectedIndex].getAttribute('data-year');
         }
 
+        function scrollToMe(tab) {
+            const el = document.getElementById('rk-me-' + tab);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
-            const saved = sessionStorage.getItem('rankingTab') || 'alltime';
-            showRankTab(saved);
-            sessionStorage.removeItem('rankingTab');
+            let saved = null;
+            try { saved = sessionStorage.getItem('rankingTab'); sessionStorage.removeItem('rankingTab'); } catch (e) {}
+            showRankTab(saved || location.hash.slice(1) || 'alltime');
         });
     </script>
 @endsection

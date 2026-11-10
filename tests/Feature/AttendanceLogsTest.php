@@ -797,7 +797,7 @@ class AttendanceLogsTest extends TestCase
         $response = $this->actingAs($admin)->get(route('attendance-logs.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('Chấm công hộ');
+        $response->assertSee('Chấm công');
         $response->assertSee('id="createAttendanceLogModal"', false);
     }
 

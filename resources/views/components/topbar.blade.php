@@ -11,6 +11,7 @@
         ['label' => 'Bảng điều khiển', 'route' => 'dashboard', 'icon' => 'bi-speedometer2', 'perm' => null],
         ['label' => 'Thông báo', 'route' => 'notifications.index', 'icon' => 'bi-bell', 'perm' => null],
         ['label' => 'Hồ sơ của tôi', 'route' => 'profile.show', 'icon' => 'bi-person', 'perm' => null],
+        ['label' => 'Cài đặt cá nhân', 'route' => 'profile.settings', 'icon' => 'bi-gear', 'perm' => 'checkin-attendance', 'keywords' => 'nhân vật streak chấm công'],
         ['label' => 'Nhân viên', 'route' => 'employees.index', 'icon' => 'bi-people', 'perm' => 'view-employees'],
         ['label' => 'Đội nhóm', 'route' => 'teams.index', 'icon' => 'bi-diagram-3', 'perm' => 'view-teams'],
         ['label' => 'Chi nhánh', 'route' => 'branches.index', 'icon' => 'bi-building', 'perm' => 'view-branches'],
@@ -106,7 +107,7 @@
 
     <!-- Logo -->
     <div class="flex items-center">
-        <a href="{{ route('menu.index') }}"
+        <a aria-label="Mở menu" href="{{ route('menu.index') }}"
             class="lg:hidden flex items-center justify-center px-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
             <i class="bi bi-list text-xl"></i>
         </a>
@@ -389,6 +390,16 @@
                             <p class="leading-tight">Hồ sơ của tôi</p>
                         </div>
                     </a>
+
+                    @can('checkin-attendance')
+                    <a href="{{ route('profile.settings') }}"
+                        class="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                        <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center shrink-0">
+                            <i class="bi bi-gear text-sm text-slate-500 dark:text-slate-400"></i>
+                        </span>
+                        <span class="leading-tight">Cài đặt cá nhân</span>
+                    </a>
+                    @endcan
 
                     @can('manage-settings')
                     <a href="{{ route('settings.index') }}"

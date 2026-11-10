@@ -21,7 +21,7 @@
         <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
                 <i class="bi bi-calendar-week text-blue-600 text-xl"></i>
-                <h1 id="schedTitle" class="text-[13px] font-extrabold uppercase tracking-wide text-[#0B1F5C] dark:text-slate-200">Lịch làm việc</h1>
+                <h1 id="schedTitle" class="font-heading text-xs font-semibold text-slate-600 dark:text-slate-400">Lịch làm việc</h1>
             </div>
         </div>
 
@@ -45,7 +45,7 @@
                    class="min-h-[52px] rounded-lg flex flex-col items-center justify-center text-center transition active:scale-95
                           {{ $isSel ? 'bg-blue-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.35)]' : ($isToday ? 'text-blue-600 bg-blue-50 border border-blue-100 dark:bg-blue-950/40' : 'text-[#475569] border border-slate-100 dark:border-slate-800 dark:text-slate-300') }}">
                     <span class="text-[11px] leading-tight {{ $isSel ? 'font-semibold' : '' }}">{{ $dowShort($d) }}</span>
-                    <span class="text-[11px] leading-tight tabular-nums mt-0.5 {{ $isSel ? 'font-semibold' : '' }}">{{ $d->format('d/m') }}</span>
+                    <span class="text-[11px] leading-tight tabular-nums mt-0.5 {{ $isSel ? 'font-semibold' : '' }}">{{ $d->format('d') }}</span>
                 </a>
             @endfor
         </nav>
@@ -121,8 +121,7 @@
     @if ($upcomingSchedules->isNotEmpty())
         <section aria-labelledby="upcomingTitle" class="space-y-2.5">
             <div class="flex items-center justify-between px-1">
-                <h2 id="upcomingTitle" class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Ca làm tiếp theo</h2>
-                
+                <h2 id="upcomingTitle" class="font-heading text-xs font-semibold text-slate-600 dark:text-slate-400">Ca làm tiếp theo</h2>
             </div>
             @foreach ($upcomingSchedules->take(2) as $up)
                 @php $upShift = $up->effectiveShift(); @endphp

@@ -16,6 +16,7 @@
 
 @section('content')
     @php
+        \App\Support\ShiftDayCellPresenter::flush();
         $currentBranch = request('branch_id');
         $currentTeam = request('team_id');
         $q = fn(array $set = [], array $drop = []) => array_filter(
@@ -89,37 +90,37 @@
 
             <x-table-toolbar>
                 <x-slot:info>
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                        <div class="flex items-center gap-1.5">
-                            <label for="schedWeekInput" class="text-xs font-bold text-slate-500 dark:text-slate-400 font-heading">Tuần:</label>
-                            <input type="date" id="schedWeekInput" name="week" value="{{ $weekStart->toDateString() }}" class="form-input text-xs w-auto py-1 px-2.5 h-9 font-mono font-semibold" onchange="this.form.submit()">
+                    <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <label for="schedWeekInput" class="text-xs font-semibold text-slate-500 dark:text-slate-400 font-sans">Tuần:</label>
+                            <input type="date" id="schedWeekInput" name="week" value="{{ $weekStart->toDateString() }}" class="form-input text-xs w-auto py-1 px-2.5 h-8 font-mono font-medium rounded-lg" onchange="this.form.submit()">
                         </div>
 
-                        <div class="ops-views" role="tablist" aria-label="Chế độ hiển thị">
+                        <div class="ops-views shrink-0" role="tablist" aria-label="Chế độ hiển thị">
                             <button type="button" role="tab" id="viewBtnMatrix" onclick="switchScheduleView('matrix')"
                                     aria-selected="{{ $viewMode === 'matrix' ? 'true' : 'false' }}" aria-controls="scheduleMatrixView"
-                                    class="ops-view-btn font-heading {{ $viewMode === 'matrix' ? 'is-active' : '' }}" title="Lưới tuần chi tiết">
+                                    class="ops-view-btn font-sans {{ $viewMode === 'matrix' ? 'is-active' : '' }}" title="Lưới tuần chi tiết">
                                 <i class="bi bi-grid-3x3" aria-hidden="true"></i> <span>Lưới tuần</span>
                             </button>
                             <button type="button" role="tab" id="viewBtnTable" onclick="switchScheduleView('table')"
                                     aria-selected="{{ $viewMode === 'table' ? 'true' : 'false' }}" aria-controls="scheduleTableView"
-                                    class="ops-view-btn font-heading {{ $viewMode === 'table' ? 'is-active' : '' }}" title="Bảng tuần ngắn gọn">
+                                    class="ops-view-btn font-sans {{ $viewMode === 'table' ? 'is-active' : '' }}" title="Bảng tuần ngắn gọn">
                                 <i class="bi bi-table" aria-hidden="true"></i> <span>Bảng gọn</span>
                             </button>
                             <button type="button" role="tab" id="viewBtnList" onclick="switchScheduleView('list')"
                                     aria-selected="{{ $viewMode === 'list' ? 'true' : 'false' }}" aria-controls="scheduleListView"
-                                    class="ops-view-btn font-heading {{ $viewMode === 'list' ? 'is-active' : '' }}" title="Danh sách theo ngày">
+                                    class="ops-view-btn font-sans {{ $viewMode === 'list' ? 'is-active' : '' }}" title="Danh sách theo ngày">
                                 <i class="bi bi-list-ul" aria-hidden="true"></i> <span>Danh sách</span>
                             </button>
                         </div>
                     </div>
                 </x-slot:info>
 
-                <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-2.5 sm:px-3 gap-1.5 text-xs font-black relative" title="Bộ lọc tìm kiếm">
+                <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary h-8 px-2.5 sm:px-3 gap-1.5 text-xs font-semibold font-sans relative shrink-0" title="Bộ lọc tìm kiếm">
                     <i class="bi bi-funnel"></i>
                     <span>Bộ lọc</span>
                     @if(request()->anyFilled(['branch_id', 'team_id', 'employee_id']))
-                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-pcrm-600 rounded-full animate-pulse"></span>
+                        <span class="absolute -top-1 -right-1 w-2 h-2 bg-pcrm-600 rounded-full animate-pulse"></span>
                     @endif
                 </button>
                 @php
@@ -129,26 +130,26 @@
                         : array_merge(request()->query(), ['no_shift_today' => 1]);
                 @endphp
                 <a href="{{ route('shift-schedules.index', $noShiftTodayParams) }}"
-                   class="btn-secondary h-9 px-2.5 sm:px-3 text-xs font-bold {{ $noShiftTodayActive ? '!border-pcrm-400 !bg-pcrm-50 !text-pcrm-700 dark:!border-pcrm-600 dark:!bg-pcrm-900/30 dark:!text-pcrm-400' : '' }}"
+                   class="btn-secondary h-8 px-2.5 sm:px-3 text-xs font-semibold font-sans shrink-0 {{ $noShiftTodayActive ? '!border-pcrm-400 !bg-pcrm-50 !text-pcrm-700 dark:!border-pcrm-600 dark:!bg-pcrm-900/30 dark:!text-pcrm-400' : '' }}"
                    title="{{ $noShiftTodayActive ? 'Bỏ lọc nhân viên chưa có ca hôm nay' : 'Lọc nhân viên chưa có ca hôm nay' }}"
                    @if($noShiftTodayActive) aria-current="true" @endif>
                     <i class="bi bi-person-dash"></i>
                     <span>{{ $noShiftTodayActive ? 'Đang lọc: Chưa có ca hôm nay' : 'NV chưa có ca hôm nay' }}</span>
                 </a>
                 @can('view-attendance')
-                <button type="button" onclick="openOnShiftModal()" class="btn-secondary h-9 px-2.5 sm:px-3 text-xs font-bold" title="Xem danh sách nhân viên đang trong ca trực">
+                <button type="button" onclick="openOnShiftModal()" class="btn-secondary h-8 px-2.5 sm:px-3 text-xs font-semibold font-sans shrink-0" title="Xem danh sách nhân viên đang trong ca trực">
                     <i class="bi bi-person-badge-fill"></i>
-                    <span>NV đang trong ca</span>
+                    <span>Đang trong ca</span>
                 </button>
                 @endcan
                 @can('export-shift-schedules')
-                <button type="button" onclick="openModal('exportShiftSchedulesModal')" class="btn-secondary h-9 px-2.5 sm:px-3 text-xs font-bold" title="Xuất dữ liệu xếp ca ra file Excel">
+                <button type="button" onclick="openModal('exportShiftSchedulesModal')" class="btn-secondary h-8 px-2.5 sm:px-3 text-xs font-semibold font-sans shrink-0" title="Xuất dữ liệu xếp ca ra file Excel">
                     <i class="bi bi-file-earmark-excel"></i>
-                    <span class="hidden sm:inline">Xuất</span> <span>Excel</span>
+                    <span>Excel</span>
                 </button>
                 @endcan
                 @can('delete-shift-schedules')
-                <button type="button" onclick="openModal('deleteShiftScheduleModal')" class="btn-secondary h-9 px-2.5 sm:px-3 text-xs font-bold text-red-600 dark:text-red-400" title="Xoá ca theo khoảng ngày hoặc nhân viên">
+                <button type="button" onclick="openModal('deleteShiftScheduleModal')" class="btn-secondary h-8 px-2.5 sm:px-3 text-xs font-semibold font-sans shrink-0 text-red-600 dark:text-red-400" title="Xoá ca theo khoảng ngày hoặc nhân viên">
                     <i class="bi bi-trash3"></i>
                     <span>Xoá ca</span>
                 </button>
@@ -164,7 +165,7 @@
                     <span class="inline-flex items-center gap-1.5"><span class="sched-dot sched-dot-late"></span> Trễ / về sớm</span>
                 </div>
                 <div class="text-[10.5px] text-slate-400 dark:text-slate-500 hidden md:block">
-                    * Nhấp vào ô ca để xem chi tiết hoặc chấm công hộ
+                    * Nhấp vào ô ca để xem chi tiết hoặc chấm công
                 </div>
             </div>
 
@@ -195,38 +196,7 @@
                                 @php
                                     $key = $emp->id . '_' . $day->toDateString();
                                     $cellSchedules = $schedules->get($key, collect());
-                                    $cellData = $cellSchedules->map(fn($s) => [
-                                        'id' => $s->id,
-                                        'shift_id' => $s->shift_id,
-                                        'is_flexible' => $s->isFlexible(),
-                                        'shift_name' => $s->shift?->name ?? 'Ca linh hoạt',
-                                        'shift_code' => $s->shift?->code,
-                                        'start_time' => substr($s->effectiveShift()?->start_time ?? '', 0, 5),
-                                        'end_time' => substr($s->effectiveShift()?->end_time ?? '', 0, 5),
-                                        'leave_adjusted' => (bool) ($s->adjusted_start_time || $s->adjusted_end_time),
-                                        'is_wfh' => $s->shift ? (bool) $s->shift->isWfh() : (bool) $s->custom_is_wfh,
-                                        'custom_start_time' => $s->custom_start_time ? substr($s->custom_start_time, 0, 5) : null,
-                                        'custom_end_time' => $s->custom_end_time ? substr($s->custom_end_time, 0, 5) : null,
-                                        'custom_break_minutes' => $s->custom_break_minutes,
-                                        'custom_is_overnight' => (bool) $s->custom_is_overnight,
-                                        'custom_is_wfh' => (bool) $s->custom_is_wfh,
-                                        'assignment_type' => $s->assignment_type,
-                                        'batch_id' => $s->batch_id,
-                                        'note' => $s->note,
-                                        'assigned_by' => $s->assignedBy?->name,
-                                        'created_at' => $s->created_at?->format('d/m/Y H:i'),
-                                        'attendance' => $s->attendanceLog ? [
-                                            'id' => $s->attendanceLog->id,
-                                            'check_in_at' => $s->attendanceLog->check_in_at?->format('H:i:s'),
-                                            'check_out_at' => $s->attendanceLog->check_out_at?->format('H:i:s'),
-                                            'late_minutes' => $s->attendanceLog->late_minutes,
-                                            'early_minutes' => $s->attendanceLog->early_minutes,
-                                            'check_in_method' => $s->attendanceLog->check_in_method,
-                                            'check_out_method' => $s->attendanceLog->check_out_method,
-                                            'device_changed' => $s->attendanceLog->deviceChanged(),
-                                            'overtime_hours' => (float) $s->attendanceLog->overtime_hours,
-                                        ] : null,
-                                    ])->values();
+                                    $cellKey = $cellSchedules->isEmpty() ? null : \App\Support\ShiftDayCellPresenter::register($cellSchedules, $myEmployee && $emp->id === $myEmployee->id);
                                     $isOwnEmployeeCell = $myEmployee && $emp->id === $myEmployee->id;
                                     $overtimeOnlyLog = $overtimeOnlyLogs->get($key, collect())->first();
                                     $canCreateSchedule = auth()->user()->can('create-shift-schedules');
@@ -253,7 +223,7 @@
                                         </div>
                                     @else
                                         <button type="button"
-                                            onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, {{ Illuminate\Support\Js::from($cellData) }}, { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
+                                            onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, shiftDayCells('{{ $cellKey }}'), { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
                                             class="sched-cell">
                                             @if($cellSchedules->count() >= 2)
                                                 <span class="sched-multi-count">{{ $cellSchedules->count() }} ca</span>
@@ -382,38 +352,7 @@
                                 @php
                                     $key = $emp->id . '_' . $day->toDateString();
                                     $cellSchedules = $schedules->get($key, collect());
-                                    $cellData = $cellSchedules->map(fn($s) => [
-                                        'id' => $s->id,
-                                        'shift_id' => $s->shift_id,
-                                        'is_flexible' => $s->isFlexible(),
-                                        'shift_name' => $s->shift?->name ?? 'Ca linh hoạt',
-                                        'shift_code' => $s->shift?->code,
-                                        'start_time' => substr($s->effectiveShift()?->start_time ?? '', 0, 5),
-                                        'end_time' => substr($s->effectiveShift()?->end_time ?? '', 0, 5),
-                                        'leave_adjusted' => (bool) ($s->adjusted_start_time || $s->adjusted_end_time),
-                                        'is_wfh' => $s->shift ? (bool) $s->shift->isWfh() : (bool) $s->custom_is_wfh,
-                                        'custom_start_time' => $s->custom_start_time ? substr($s->custom_start_time, 0, 5) : null,
-                                        'custom_end_time' => $s->custom_end_time ? substr($s->custom_end_time, 0, 5) : null,
-                                        'custom_break_minutes' => $s->custom_break_minutes,
-                                        'custom_is_overnight' => (bool) $s->custom_is_overnight,
-                                        'custom_is_wfh' => (bool) $s->custom_is_wfh,
-                                        'assignment_type' => $s->assignment_type,
-                                        'batch_id' => $s->batch_id,
-                                        'note' => $s->note,
-                                        'assigned_by' => $s->assignedBy?->name,
-                                        'created_at' => $s->created_at?->format('d/m/Y H:i'),
-                                        'attendance' => $s->attendanceLog ? [
-                                            'id' => $s->attendanceLog->id,
-                                            'check_in_at' => $s->attendanceLog->check_in_at?->format('H:i:s'),
-                                            'check_out_at' => $s->attendanceLog->check_out_at?->format('H:i:s'),
-                                            'late_minutes' => $s->attendanceLog->late_minutes,
-                                            'early_minutes' => $s->attendanceLog->early_minutes,
-                                            'check_in_method' => $s->attendanceLog->check_in_method,
-                                            'check_out_method' => $s->attendanceLog->check_out_method,
-                                            'device_changed' => $s->attendanceLog->deviceChanged(),
-                                            'overtime_hours' => (float) $s->attendanceLog->overtime_hours,
-                                        ] : null,
-                                    ])->values();
+                                    $cellKey = $cellSchedules->isEmpty() ? null : \App\Support\ShiftDayCellPresenter::register($cellSchedules, $myEmployee && $emp->id === $myEmployee->id);
                                     $isOwnEmployeeCell = $myEmployee && $emp->id === $myEmployee->id;
                                     $overtimeOnlyLog = $overtimeOnlyLogs->get($key, collect())->first();
                                     $canCreateSchedule = auth()->user()->can('create-shift-schedules');
@@ -492,7 +431,7 @@
                                             @endif
                                         @else
                                             <button type="button"
-                                                onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, {{ Illuminate\Support\Js::from($cellData) }}, { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
+                                                onclick="openDayDetailModal({{ $emp->id }}, {{ Illuminate\Support\Js::from($emp->name) }}, '{{ $day->toDateString() }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, shiftDayCells('{{ $cellKey }}'), { isOwnEmployee: {{ $isOwnEmployeeCell ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
                                                 class="py-1 px-2.5 rounded-lg bg-pcrm-50 text-pcrm-700 dark:bg-pcrm-900/30 dark:text-pcrm-400 text-[10px] font-bold transition-colors">
                                                 Chi tiết
                                             </button>
@@ -548,7 +487,7 @@
             <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
                 <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
             </h3>
-            <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -589,7 +528,17 @@
 @endpush
 
 @push('scripts')
+{{-- Dữ liệu modal chi tiết ngày: 1 khối JSON duy nhất, các ô chỉ giữ khoá tra cứu --}}
+<script type="application/json" id="shiftDayCellsData">{!! \App\Support\ShiftDayCellPresenter::toJson() !!}</script>
+@php \App\Support\ShiftDayCellPresenter::flush(); @endphp
 <script>
+window.shiftDayCells = function (key) {
+    if (!window.SHIFT_DAY_CELLS) {
+        try { window.SHIFT_DAY_CELLS = JSON.parse(document.getElementById('shiftDayCellsData').textContent || '{}'); }
+        catch (e) { window.SHIFT_DAY_CELLS = {}; }
+    }
+    return window.SHIFT_DAY_CELLS[key] || [];
+};
 window.SCHED_PERMS = {
     canEdit: @json(auth()->user()->can('edit-shift-schedules')),
     canDelete: @json(auth()->user()->can('delete-shift-schedules')),
@@ -597,6 +546,7 @@ window.SCHED_PERMS = {
     canSwap: @json(auth()->user()->can('create-shift-swaps')),
     hasUpcoming: @json($myUpcomingSchedules->isNotEmpty()),
     canEditAttendance: @json(auth()->user()->can('edit-attendance-logs')),
+    canDeleteAttendance: @json(auth()->user()->can('delete-attendance-logs')),
     canCreateAttendance: @json(auth()->user()->can('create-attendance-logs')),
 };
 

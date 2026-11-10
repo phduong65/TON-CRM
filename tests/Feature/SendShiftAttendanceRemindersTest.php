@@ -95,10 +95,28 @@ class SendShiftAttendanceRemindersTest extends TestCase
         $this->assertDatabaseMissing('notifications', ['type' => 'shift_checkin_reminder']);
     }
 
-    public function test_sends_checkin_missing_alert_10_minutes_after_start_without_checkin(): void
+    public function test_no_checkin_missing_alert_when_employee_never_punched(): void
     {
-        // now = 09:00, start = 08:49 -> 11 minutes late, still no check-in
+        // now = 09:00, start = 08:49 -> 11 minutes late, không có bản ghi chấm công nào → không báo
         $this->makeSchedule('08:49:00', '17:00:00');
+
+        $this->artisan('attendance:send-shift-reminders');
+
+        $this->assertDatabaseMissing('notifications', [
+            'user_id' => $this->employee->user_id,
+            'type'    => 'shift_checkin_missing',
+        ]);
+    }
+
+    public function test_sends_checkin_missing_alert_when_checked_out_without_checkin(): void
+    {
+        $schedule = $this->makeSchedule('08:49:00', '17:00:00');
+        AttendanceLog::create([
+            'employee_id'       => $this->employee->id,
+            'shift_schedule_id' => $schedule->id,
+            'work_date'         => now()->toDateString(),
+            'check_out_at'      => now(),
+        ]);
 
         $this->artisan('attendance:send-shift-reminders');
 
@@ -174,7 +192,13 @@ class SendShiftAttendanceRemindersTest extends TestCase
 
     public function test_applies_same_reminder_rules_to_wfh_shifts(): void
     {
-        $this->makeSchedule('08:49:00', '17:00:00', wfh: true);
+        $schedule = $this->makeSchedule('08:49:00', '17:00:00', wfh: true);
+        AttendanceLog::create([
+            'employee_id'       => $this->employee->id,
+            'shift_schedule_id' => $schedule->id,
+            'work_date'         => now()->toDateString(),
+            'check_out_at'      => now(),
+        ]);
 
         $this->artisan('attendance:send-shift-reminders');
 

@@ -5,7 +5,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-gift text-emerald-600"></i> Tạo phiếu thưởng
             </h3>
-            <button onclick="closeModal('createRewardModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('createRewardModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -179,7 +179,7 @@
                                    class="form-input w-24 text-sm" value="{{ $m['points_awarded'] ?? 10 }}" min="0" placeholder="Điểm">
                             <input type="text" name="members[{{ $i }}][note]"
                                    class="form-input flex-1 text-sm" value="{{ $m['note'] ?? '' }}" placeholder="Ghi chú...">
-                            <button type="button" onclick="this.closest('.reward-member-row').remove()"
+                            <button aria-label="Xóa nhân viên khỏi phiếu thưởng" type="button" onclick="this.closest('.reward-member-row').remove()"
                                     class="text-red-400 hover:text-red-600 shrink-0">
                                 <i class="bi bi-x-circle"></i>
                             </button>

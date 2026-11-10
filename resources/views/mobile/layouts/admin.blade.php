@@ -19,11 +19,7 @@
         }
     </script>
     <title>@yield('title', config('app.name', 'TON-HR'))</title>
-    <link rel="icon" type="image/x-icon" href="{{ asset('assets/images/TON CAPITAL_LOGO-06.png')}}">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=be-vietnam-pro:300,400,500,600,700,800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/phosphor-icons/1.4.2/css/phosphor.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/logos/tonhrm-mark-256.png') }}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" />
 
@@ -31,21 +27,25 @@
 
     <style>
         :root {
-            --theme-accent: {{ $activeTheme['colors']['accent'] ?? '#2563EB' }};
+            --theme-accent: {{ $activeTheme['colors']['accent'] ?? 'var(--hx-2563EB, #2563EB)' }};
             --theme-accent-contrast: {{ $activeTheme['colors']['accentContrast'] ?? '#FFFFFF' }};
             --theme-bg-tint: {{ $activeTheme['colors']['bgTint'] ?? 'transparent' }};
+            --theme-accent-secondary: {{ $activeTheme['colors']['accentSecondary'] ?? '#4F46E5' }};
+            --theme-badge-bg: {{ $activeTheme['colors']['badgeBg'] ?? '#DBEAFE' }};
+            --theme-badge-text: {{ $activeTheme['colors']['badgeText'] ?? '#1E3A8A' }};
         }
         .theme-active-nav {
-            color: var(--theme-accent, #2563EB) !important;
+            color: var(--theme-accent, var(--hx-2563EB, #2563EB)) !important;
         }
         .theme-accent-btn {
-            background: linear-gradient(135deg, var(--theme-accent, #3b82f6), color-mix(in srgb, var(--theme-accent, #2563eb) 80%, black)) !important;
+            background: linear-gradient(135deg, var(--theme-accent, var(--hx-3B82F6, #3b82f6)), color-mix(in srgb, var(--theme-accent, var(--hx-2563EB, #2563eb)) 80%, black)) !important;
         }
     </style>
 
     @stack('styles')
+    @include('themes.slots.palette')
 </head>
-<body class="bg-[#EAF3FF] dark:bg-slate-900 min-h-screen" style="@if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 30%, #EAF3FF); @endif">
+<body class="bg-[#F5F7FB] dark:bg-slate-900 min-h-dvh {{ !empty($activeTheme['id']) && ($activeTheme['slug'] ?? '') !== 'default' ? 'theme-holiday' : '' }} {{ ($activeTheme['slug'] ?? '') === 'noel' ? 'theme-noel' : '' }}" style="@if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 30%, #F5F7FB); @endif">
 
     @include('components.splash-loader')
 
@@ -63,7 +63,7 @@
          đăng xuất... đều truy cập qua tab "Thêm" (menu.index) ở bottom nav. --}}
 
     <!-- Body layout: left panel + main content -->
-    <div class="flex h-screen">
+    <div class="flex h-dvh">
 
         <!-- Left Profile Panel (includes mobile drawer panel) -->
         @include('components.sidebar')
@@ -72,12 +72,12 @@
         <div class="flex-1 overflow-y-auto flex flex-col pb-24">
             <main class="flex-1 p-3 pcrm-animate-in">
                 @hasSection('page-title')
-                <div class="mb-4 bg-white dark:bg-slate-800 border border-blue-100 dark:border-slate-700 rounded-2xl p-4 shadow-[0_4px_20px_rgba(37,99,235,0.08)]">
+                <div class="mb-4 px-1 py-1">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="min-w-0 flex-1 basis-32">
-                            <h1 class="text-base font-extrabold text-[#0B1F5C] dark:text-white tracking-tight leading-tight">@yield('page-title')</h1>
+                            <h1 class="font-heading text-xl font-bold tracking-tight text-slate-950 dark:text-white leading-tight">@yield('page-title')</h1>
                             @hasSection('page-subtitle')
-                            <p class="hidden">@yield('page-subtitle')</p>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">@yield('page-subtitle')</p>
                             @endif
                         </div>
                         @hasSection('page-actions')
@@ -98,6 +98,9 @@
     @php
         $bottomUser = auth()->user();
         $canCheckin = $bottomUser && $bottomUser->can('checkin-attendance') && $bottomUser->canSeeSelfAttendance();
+        $canViewAttendance = $bottomUser && $bottomUser->can('view-attendance');
+        $attendanceRoute = $canCheckin ? route('attendance.index') : ($canViewAttendance ? route('attendance-logs.index') : null);
+        $attendanceActive = request()->routeIs('attendance.*') || request()->routeIs('attendance-logs.*');
         
         // Slot 2: Lịch làm / Xếp ca / Nhân viên
         $slot2Link = route('dashboard');
@@ -142,7 +145,7 @@
     @endphp
 
     <!-- Mobile Bottom Navigation Bar -->
-    <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200/50 dark:border-slate-800/50 px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2 shadow-[0_-8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_-8px_30px_rgb(0,0,0,0.2)]">
+    <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-700 px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2 shadow-[0_-8px_24px_rgb(24,43,83,0.06)] dark:shadow-[0_-8px_24px_rgb(0,0,0,0.2)]">
         <div class="flex items-center justify-between relative max-w-lg mx-auto">
             <!-- 1. Trang chủ -->
             <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif class="flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 {{ request()->routeIs('dashboard') ? 'theme-active-nav font-bold' : 'text-[#64748B] hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">
@@ -158,16 +161,16 @@
 
             <!-- 3. Chấm công (Center, Floating, Large) -->
             <div class="flex-1 flex justify-center -mt-7 relative z-10">
-                @if ($canCheckin)
-                    <a href="{{ route('attendance.index') }}" class="group relative flex items-center justify-center w-14 h-14 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-300 ring-4 ring-white dark:ring-slate-900 shadow-[0_4px_16px_rgba(37,99,235,0.2)] transition-all duration-300 hover:scale-110 active:scale-95 {{ request()->routeIs('attendance.*') ? 'ring-4 ring-offset-2 ring-amber-400 dark:ring-offset-slate-900' : '' }}">
-                                                <i class="bi bi-fingerprint text-[28px] relative z-10"></i>
+                @if ($attendanceRoute)
+                    <a href="{{ $attendanceRoute }}" class="group relative flex items-center justify-center w-14 h-14 rounded-full bg-[#2F55E7] text-white ring-4 ring-white dark:ring-slate-900 shadow-[0_4px_14px_rgba(47,85,231,0.25)] transition-colors duration-200 hover:bg-[#2447CB] active:bg-[#1E3A8A] {{ $attendanceActive ? 'ring-4 ring-offset-2 ring-blue-400 dark:ring-offset-slate-900' : '' }}" title="Chấm công">
+                        <i class="bi bi-fingerprint text-[28px] relative z-10"></i>
                     </a>
                 @else
-                    <button onclick="pcrmAlert('info', 'Thông báo', 'Tài khoản của bạn không hỗ trợ tự chấm công.')" class="group relative flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-slate-400 to-slate-500 text-white shadow-[0_4px_20px_rgba(100,116,139,0.3)] transition-all duration-300 cursor-not-allowed">
+                    <button aria-label="Chấm công" onclick="pcrmAlert('info', 'Thông báo', 'Tài khoản của bạn không hỗ trợ tự chấm công.')" class="group relative flex items-center justify-center w-14 h-14 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 shadow-[0_4px_16px_rgba(100,116,139,0.2)] transition-all duration-300 cursor-not-allowed">
                         <i class="bi bi-fingerprint text-[28px] relative z-10"></i>
                     </button>
                 @endif
-                <span class="absolute bottom-[-22px] whitespace-nowrap font-sans text-[11px] font-bold tracking-wide {{ request()->routeIs('attendance.*') ? 'theme-active-nav' : 'text-slate-500 dark:text-slate-400' }}">Chấm công</span>
+                <span class="absolute bottom-[-22px] whitespace-nowrap font-sans text-[11px] font-bold {{ $attendanceActive ? 'theme-active-nav' : 'text-slate-500 dark:text-slate-400' }}">Chấm công</span>
             </div>
 
             <!-- 4. Yêu cầu (Đơn từ) / Xử phạt / Bảng xếp hạng -->
@@ -199,7 +202,7 @@
                 <!-- Icon -->
                 <div id="pcrm-alert-icon-wrap"
                      class="pcrm-alert-icon-wrap w-20 h-20 rounded-full mx-auto mb-5 flex items-center justify-center">
-                    <svg id="pcrm-alert-icon-svg" viewBox="0 0 52 52" class="w-10 h-10" fill="none"></svg>
+                    <i id="pcrm-alert-icon" class="bi bi-info-circle text-[40px]" aria-hidden="true"></i>
                 </div>
 
                 <!-- Title -->
@@ -367,30 +370,6 @@
             },
         };
 
-        function svgCheck(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<path class="pcrm-alert-check-path" d="M14 26 L22 35 L38 18" stroke="' + color + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
-        }
-        function svgX(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<line class="pcrm-alert-x-left"  x1="16" y1="16" x2="36" y2="36" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>'
-                 + '<line class="pcrm-alert-x-right" x1="36" y1="16" x2="16" y2="36" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
-        }
-        function svgExclaim(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<g class="pcrm-alert-exclaim-path">'
-                 + '<line x1="26" y1="13" x2="26" y2="30" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round"/>'
-                 + '<circle cx="26" cy="38" r="2.5" fill="' + color + '"/>'
-                 + '</g>';
-        }
-        function svgInfo(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<g class="pcrm-alert-exclaim-path">'
-                 + '<circle cx="26" cy="16" r="2.5" fill="' + color + '"/>'
-                 + '<line x1="26" y1="23" x2="26" y2="38" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round"/>'
-                 + '</g>';
-        }
-
         window.pcrmAlert = function (type, title, message, options) {
             var cfg = CONFIG[type] || CONFIG.info;
             var opts = options || {};
@@ -401,7 +380,7 @@
             var box     = document.getElementById('pcrm-alert-box');
             var stripe  = document.getElementById('pcrm-alert-stripe');
             var iconWrap = document.getElementById('pcrm-alert-icon-wrap');
-            var iconSvg = document.getElementById('pcrm-alert-icon-svg');
+            var icon = document.getElementById('pcrm-alert-icon');
             var titleEl = document.getElementById('pcrm-alert-title');
             var msgEl   = document.getElementById('pcrm-alert-message');
             var btn     = document.getElementById('pcrm-alert-btn');
@@ -416,9 +395,9 @@
             // Icon background
             iconWrap.style.background = isDark ? cfg.iconBgDark : cfg.iconBg;
 
-            // Icon SVG
-            var svgMap = { check: svgCheck, x: svgX, exclaim: svgExclaim, info: svgInfo };
-            iconSvg.innerHTML = (svgMap[cfg.icon] || svgInfo)(cfg.iconColor);
+            var iconMap = { check: 'check-circle', x: 'x-circle', exclaim: 'exclamation-circle', info: 'info-circle' };
+            icon.className = 'bi bi-' + (iconMap[cfg.icon] || 'info-circle') + ' text-[40px]';
+            icon.style.color = cfg.iconColor;
 
             // Text
             titleEl.textContent = title || '';

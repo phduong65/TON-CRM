@@ -238,12 +238,12 @@ class StaffRequestsController extends Controller
             'type_key'           => 'leave',
             'type_label'         => 'Nghỉ phép',
             'employee'           => $lr->employee,
-            'work_date_label'    => $lr->date_from->format('d/m/Y') . ' – ' . $lr->date_to->format('d/m/Y') . ' (' . $lr->daysCount() . ' ngày)',
+            'work_date_label'    => $lr->periodWithDaysLabel(),
             'summary'            => $lr->typeLabel()
                 . ($lr->is_partial_day ? ' · ' . $lr->partialDayLabel() : '')
                 . ($lr->reason ? ' · ' . Str::limit($lr->reason, 60) : ''),
             'details'            => array_values(array_filter([
-                ['icon' => 'bi-calendar3', 'label' => 'Thời gian', 'value' => $lr->date_from->format('d/m/Y') . ' – ' . $lr->date_to->format('d/m/Y') . ' (' . $lr->daysCount() . ' ngày)'],
+                ['icon' => 'bi-calendar3', 'label' => 'Thời gian', 'value' => $lr->periodWithDaysLabel()],
                 ['icon' => 'bi-file-earmark-text', 'label' => 'Loại đơn', 'value' => $lr->typeLabel() . ($lr->is_partial_day ? ' · ' . $lr->partialDayLabel() : '')],
                 $lr->reason ? ['icon' => 'bi-chat-left-text', 'label' => 'Lý do', 'value' => Str::limit($lr->reason, 80)] : null,
             ])),

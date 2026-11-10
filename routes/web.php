@@ -17,6 +17,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\UsersController;
+use App\Http\Controllers\BulkDeleteController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\AttendanceImportController;
 use App\Http\Controllers\AttendanceImportRulesController;
@@ -109,9 +110,15 @@ Route::middleware('auth')->group(function () {
 
     // Profile — xem & chỉnh sửa hồ sơ cá nhân
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/settings', [ProfileController::class, 'settings'])
+        ->name('profile.settings')
+        ->middleware('can:checkin-attendance');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::post('/profile/streak-character', [ProfileController::class, 'updateStreakCharacter'])
+        ->name('profile.streak-character')
+        ->middleware('can:checkin-attendance');
 
     // Employees — Full CRUD (create/edit via modal)
     Route::prefix('employees')->name('employees.')->group(function () {
@@ -153,6 +160,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('penalties')->name('penalties.')->group(function () {
         Route::get('/', [PenaltiesController::class, 'index'])->name('index')->middleware('can:view-penalties');
         Route::post('/', [PenaltiesController::class, 'store'])->name('store')->middleware('can:create-penalties');
+        Route::post('/bulk-approve', [PenaltiesController::class, 'bulkApprove'])->name('bulk-approve')->middleware('can:approve-penalties');
         Route::get('/{penalty}', [PenaltiesController::class, 'show'])->name('show')->middleware('can:view-penalties');
         Route::get('/{penalty}/detail-json', [PenaltiesController::class, 'detailJson'])->name('detail-json')->middleware('can:view-penalties');
         Route::put('/{penalty}', [PenaltiesController::class, 'update'])->name('update')->middleware('can:create-penalties');
@@ -230,6 +238,7 @@ Route::middleware('auth')->group(function () {
     // Attendance — chấm công cá nhân (check-in/out qua GPS + IP văn phòng)
     Route::prefix('attendance')->name('attendance.')->middleware('can:checkin-attendance')->group(function () {
         Route::get('/', [AttendanceController::class, 'index'])->name('index');
+        Route::get('/achievements', [AttendanceController::class, 'achievements'])->name('achievements');
         Route::post('/check-in', [AttendanceController::class, 'checkIn'])->name('check-in');
         Route::post('/check-out', [AttendanceController::class, 'checkOut'])->name('check-out');
     });
@@ -262,6 +271,7 @@ Route::middleware('auth')->group(function () {
     // Attendance Alerts — Cảnh báo thiếu check-in / check-out
     Route::prefix('attendance-alerts')->name('attendance-alerts.')->group(function () {
         Route::get('/', [AttendanceAlertsController::class, 'index'])->name('index')->middleware('can:view-attendance-alerts');
+        Route::post('/excuse-all', [AttendanceAlertsController::class, 'excuseAll'])->name('excuse-all')->middleware('can:manage-attendance-alerts');
         Route::post('/{attendanceAlert}/excuse', [AttendanceAlertsController::class, 'excuse'])->name('excuse')->middleware('can:manage-attendance-alerts');
         Route::post('/{attendanceAlert}/dismiss', [AttendanceAlertsController::class, 'dismiss'])->name('dismiss');
         Route::post('/dismiss-all', [AttendanceAlertsController::class, 'dismissAll'])->name('dismiss-all');
@@ -392,6 +402,7 @@ Route::middleware('auth')->group(function () {
     // Theme / Event Engine Management
     Route::prefix('themes')->name('themes.')->middleware('can:manage-settings')->group(function () {
         Route::get('/', [ThemesAdminController::class, 'index'])->name('index');
+        Route::get('/{theme}/preview-login', [ThemesAdminController::class, 'previewLogin'])->name('preview.login');
         Route::post('/', [ThemesAdminController::class, 'store'])->name('store');
         Route::put('/{theme}', [ThemesAdminController::class, 'update'])->name('update');
         Route::delete('/{theme}', [ThemesAdminController::class, 'destroy'])->name('destroy');
@@ -400,6 +411,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/{theme}/duplicate', [ThemesAdminController::class, 'duplicate'])->name('duplicate');
         Route::post('/preview-render', [ThemesAdminController::class, 'previewRender'])->name('preview.render');
     });
+
+    // Xoá nhiều bản ghi trên các trang danh sách — quyền kiểm tra theo từng module trong controller
+    // (cùng permission với route destroy đơn lẻ), xem BulkDeleteController::MODULES
+    Route::post('/bulk-delete/{module}', BulkDeleteController::class)
+        ->name('bulk-delete')
+        ->where('module', '[a-z-]+');
 
     // Activity Log
     Route::get('/activity-log', [ActivityLogController::class, 'index'])

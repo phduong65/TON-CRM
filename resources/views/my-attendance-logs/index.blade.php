@@ -1,8 +1,10 @@
 @extends('layouts.admin')
 
 @section('title', 'Lịch sử chấm công')
-@section('page-title', 'Lịch sử chấm công')
-@section('page-subtitle', 'Lịch sử check-in / check-out của bạn theo ngày')
+@if (!($isMobileView ?? $isMobileDevice))
+    @section('page-title', 'Lịch sử chấm công')
+    @section('page-subtitle', 'Lịch sử check-in / check-out của bạn theo ngày')
+@endif
 @section('breadcrumb', 'Ca làm việc & Chấm công')
 
 @section('content')
@@ -10,9 +12,32 @@
         // Nhân viên part_time trả lương theo giờ — hiển thị "Giờ công" là chỉ số chính, ẩn "Công"
         // (quy đổi theo giờ chuẩn ca fulltime, không áp dụng cho part_time).
         $isPartTime = $employee->employment_type === 'part_time';
+        $showMobileAttendance = $isMobileView ?? $isMobileDevice;
     @endphp
 
-    <div class="card">
+    <div class="{{ $showMobileAttendance ? 'space-y-3' : 'card' }}">
+        @if ($showMobileAttendance)
+            <section class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800" aria-labelledby="myAttendanceMobileTitle">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex min-w-0 items-start gap-2.5">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pcrm-50 text-pcrm-700 dark:bg-pcrm-900/30 dark:text-pcrm-300"><i class="bi bi-clock-history text-lg" aria-hidden="true"></i></span>
+                        <div class="min-w-0">
+                            <h1 id="myAttendanceMobileTitle" class="text-base font-extrabold leading-tight text-slate-900 dark:text-white">Lịch sử chấm công</h1>
+                            <p class="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">Check-in / check-out của bạn theo ngày</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="toggleFilterDrawer(true)" class="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-pcrm-600 px-3 text-xs font-bold text-white shadow-sm" aria-label="Mở bộ lọc lịch sử chấm công">
+                        <i class="bi bi-funnel" aria-hidden="true"></i><span>Lọc</span>
+                        @if(request()->anyFilled(['date_from', 'date_to']))<span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-slate-800"></span>@endif
+                    </button>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-700">
+                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ $logs->total() }} ngày công</span>
+                    @if(request('date_from'))<span class="rounded-lg bg-pcrm-50 px-2.5 py-1 text-pcrm-700 dark:bg-pcrm-900/30 dark:text-pcrm-300">Từ {{ request('date_from') }}</span>@endif
+                    @if(request('date_to'))<span class="rounded-lg bg-pcrm-50 px-2.5 py-1 text-pcrm-700 dark:bg-pcrm-900/30 dark:text-pcrm-300">Đến {{ request('date_to') }}</span>@endif
+                </div>
+            </section>
+        @else
         <x-table-toolbar :paginator="$logs" label="ngày công">
             <button onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
                 <i class="bi bi-funnel"></i>
@@ -22,10 +47,11 @@
                 @endif
             </button>
         </x-table-toolbar>
+        @endif
         <div class="card-body p-0">
-            @if ($isMobileDevice)
-                {{-- Mobile Optimized Glassmorphic Cards List --}}
-                <div class="p-3 space-y-3 bg-transparent">
+            @if ($showMobileAttendance)
+                {{-- Mobile cards: one work day per card, with check-in/out as primary information. --}}
+                <div class="attendance-mobile-list space-y-3">
                     @forelse($logs as $log)
                         @php
                             $leaveFraction = $partialLeaveIndex[$log->employee_id . '_' . $log->work_date->toDateString() . '_' . $log->shift_schedule_id] ?? null;
@@ -34,28 +60,29 @@
                             $fmt           = fn($n) => rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
                         @endphp
                         
-                        <div class="backdrop-blur-md bg-white/80 dark:bg-slate-900/60 border border-slate-200/40 dark:border-slate-800/60 rounded-2xl p-4 shadow-sm relative flex flex-col justify-between">
+                        <article class="attendance-mobile-card rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                             <!-- Top Date and Shift -->
-                            <div class="flex items-center justify-between border-b border-slate-100/50 dark:border-slate-800/30 pb-2 mb-2.5">
-                                <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200">
-                                    {{ $log->work_date->format('d/m/Y') }}
-                                </span>
-                                <span class="text-xs font-bold text-pcrm-600 dark:text-pcrm-400 bg-pcrm-50 dark:bg-pcrm-950/40 px-2.5 py-0.5 rounded-full border border-pcrm-100/10">
+                            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-700">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold capitalize text-slate-500 dark:text-slate-400">{{ $log->work_date->translatedFormat('l') }}</p>
+                                    <p class="mt-0.5 text-base font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $log->work_date->format('d/m/Y') }}</p>
+                                </div>
+                                <span class="max-w-[48%] rounded-lg border border-pcrm-100 bg-pcrm-50 px-2.5 py-1 text-right text-[11px] font-bold leading-snug text-pcrm-700 dark:border-pcrm-900/50 dark:bg-pcrm-900/30 dark:text-pcrm-200">
                                     {{ $log->shiftSchedule?->shift?->name ?? 'Ca tự do' }}
                                 </span>
                             </div>
 
                             <!-- Middle Times & Details -->
-                            <div class="grid grid-cols-2 gap-x-2 gap-y-3 text-xs">
-                                <div>
-                                    <p class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider text-[9px]">Vào ca</p>
-                                    <p class="font-extrabold text-slate-800 dark:text-slate-200 mt-0.5">
+                            <div class="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+                                <div class="rounded-xl bg-emerald-50/70 px-3 py-2.5 dark:bg-emerald-900/20">
+                                    <p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300"><i class="bi bi-box-arrow-in-right mr-1" aria-hidden="true"></i>Vào ca</p>
+                                    <p class="mt-1 text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                                         {{ $log->check_in_at?->format('H:i:s') ?? '—' }}
                                     </p>
                                 </div>
-                                <div>
-                                    <p class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider text-[9px]">Ra ca</p>
-                                    <p class="font-extrabold text-slate-800 dark:text-slate-200 mt-0.5 flex items-center">
+                                <div class="rounded-xl bg-pcrm-50 px-3 py-2.5 dark:bg-pcrm-900/20">
+                                    <p class="text-[10px] font-bold text-pcrm-700 dark:text-pcrm-300"><i class="bi bi-box-arrow-right mr-1" aria-hidden="true"></i>Ra ca</p>
+                                    <p class="mt-1 flex items-center text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">
                                         {{ $log->check_out_at?->format('H:i:s') ?? '—' }}
                                         @if($log->deviceChanged())
                                             <i class="bi bi-exclamation-triangle-fill text-amber-500 text-[10px] ml-1"
@@ -63,18 +90,18 @@
                                         @endif
                                     </p>
                                 </div>
-                                <div>
-                                    <p class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider text-[9px]">Giờ công</p>
-                                    <p class="font-extrabold text-slate-700 dark:text-slate-300 mt-0.5">
+                                <div class="flex items-center justify-between rounded-lg border border-slate-100 px-2.5 py-2 dark:border-slate-700">
+                                    <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Giờ công</p>
+                                    <p class="font-extrabold tabular-nums text-slate-800 dark:text-slate-200">
                                         {{ $workedHours !== null ? $fmt($workedHours) . 'h' : '—' }}
                                     </p>
                                 </div>
                                 @unless($isPartTime)
-                                    <div>
-                                        <p class="text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider text-[9px]">Tính công</p>
-                                        <p class="font-extrabold text-slate-750 dark:text-slate-300 mt-0.5">
+                                    <div class="flex items-center justify-between rounded-lg border border-slate-100 px-2.5 py-2 dark:border-slate-700">
+                                        <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Tính công</p>
+                                        <p class="font-extrabold text-slate-800 dark:text-slate-200">
                                             @if($cong !== null)
-                                                <span class="inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-650 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30" @if($leaveFraction !== null) title="Đã trừ {{ $fmt($leaveFraction) }} công nghỉ" @endif>
+                                                <span class="inline-flex rounded bg-pcrm-50 px-1.5 py-0.5 text-[10px] font-bold text-pcrm-700 dark:bg-pcrm-900/30 dark:text-pcrm-200" @if($leaveFraction !== null) title="Đã trừ {{ $fmt($leaveFraction) }} công nghỉ" @endif>
                                                     {{ $fmt($cong) }} công
                                                 </span>
                                             @else
@@ -86,7 +113,7 @@
                             </div>
 
                             <!-- Bottom Status & Method -->
-                            <div class="flex items-center justify-between mt-3.5 pt-2.5 border-t border-slate-100/50 dark:border-slate-800/30 text-[10px] font-bold">
+                            <div class="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[10px] font-bold dark:border-slate-700">
                                 <!-- Late/Early badges -->
                                 <div class="flex flex-wrap gap-1">
                                     @if($log->late_minutes > 0)
@@ -95,7 +122,7 @@
                                     @if($log->early_minutes > 0)
                                         <span class="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400 border border-amber-100/30 dark:border-amber-900/20">Sớm {{ $log->early_minutes }}p</span>
                                     @endif
-                                    @if($log->late_minutes == 0 && $log->early_minutes == 0)
+                                    @if($log->check_in_at && $log->late_minutes == 0 && $log->early_minutes == 0)
                                         <span class="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100/30 dark:border-emerald-900/20">Đúng giờ</span>
                                     @endif
                                     @if($log->overtime_hours > 0)
@@ -108,9 +135,9 @@
                                     {{ strtoupper($log->check_in_method ?? '—') }}
                                 </span>
                             </div>
-                        </div>
+                        </article>
                     @empty
-                        <div class="py-12 text-center text-slate-400 dark:text-slate-500">
+                        <div class="rounded-2xl border border-slate-200 bg-white py-12 text-center text-slate-400 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-500">
                             <i class="bi bi-calendar-x text-4xl mb-3 block opacity-40"></i>
                             <p class="text-sm font-medium">Chưa có dữ liệu chấm công</p>
                         </div>
@@ -204,7 +231,7 @@
             @endif
         </div>
         @if($logs->hasPages())
-        <div class="card-footer">
+        <div class="{{ $showMobileAttendance ? 'pt-1' : 'card-footer' }}">
             {{ $logs->links() }}
         </div>
         @endif
@@ -221,7 +248,7 @@
             <h3 class="text-sm font-black text-slate-850 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
                 <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
             </h3>
-            <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>

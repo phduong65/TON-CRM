@@ -66,7 +66,8 @@ class ShiftCoverageRequirement extends Model
 
     public function appliesToDayOfWeek(int $isoDayOfWeek): bool
     {
-        return in_array($isoDayOfWeek, $this->days_of_week ?? [], true);
+        // days_of_week từ checkbox form có thể lưu dạng chuỗi ("1") — chuẩn hoá về int trước khi so sánh chặt
+        return in_array($isoDayOfWeek, array_map('intval', $this->days_of_week ?? []), true);
     }
 
     public function isActiveOnDate(Carbon|string $date): bool

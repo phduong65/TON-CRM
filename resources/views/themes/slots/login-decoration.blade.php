@@ -13,7 +13,12 @@
 {{-- Seasonal Decoration Container (Bounded to corner / borders, maximum 15-20% coverage) --}}
 <div class="pointer-events-none absolute inset-0 overflow-hidden z-0 select-none opacity-90 transition-opacity duration-500" aria-hidden="true">
 
-    @if(str_contains($slug, 'tet'))
+    @if($slug === 'tet-duong-lich')
+        {{-- Gregorian New Year uses its own stars; Lunar New Year lanterns stay separate. --}}
+        <div class="absolute top-4 right-6 flex gap-3 opacity-70" style="color: {{ $colors['accentSecondary'] ?? '#C99A42' }}">
+            <span class="text-2xl">✦</span><span class="mt-5 text-sm">✧</span><span class="text-lg">✦</span>
+        </div>
+    @elseif($slug === 'tet-nguyen-dan')
         {{-- Tết: Delicate line-art apricot blossoms & soft red/gold lantern accent in top-right and bottom-left --}}
         <div class="absolute -top-6 -right-6 w-40 h-40 opacity-70 text-amber-500">
             <svg viewBox="0 0 160 160" fill="none" class="w-full h-full">
@@ -45,12 +50,43 @@
         </div>
 
     @elseif(str_contains($slug, 'noel') || str_contains($slug, 'giang-sinh'))
-        {{-- Noel: Minimalist pine branch & quiet snowflakes --}}
-        <div class="absolute top-2 right-4 text-emerald-600/30 w-24 h-24">
-            <svg viewBox="0 0 100 100" fill="none" class="w-full h-full">
-                <path d="M50 10 L40 35 L46 35 L35 55 L43 55 L30 80 L70 80 L57 55 L65 55 L54 35 L60 35 Z" stroke="currentColor" stroke-width="1.5"/>
+        {{-- A quiet pine and holly corner; the generated banners carry the main artwork. --}}
+        <div class="absolute top-2 right-3 w-28 h-28 opacity-60">
+            <svg viewBox="0 0 112 112" fill="none" class="w-full h-full">
+                <path d="M108 5 C86 22 71 42 59 73" stroke="#044529" stroke-width="2" stroke-linecap="round"/>
+                <path d="M93 19 L73 14 M88 26 L102 32 M80 34 L58 29 M75 42 L94 49 M68 53 L48 48 M63 62 L79 70" stroke="#044529" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M75 35 C60 31 49 36 42 49 C54 48 63 46 75 35Z M72 46 C81 38 91 39 98 48 C89 53 80 53 72 46Z" fill="#044529" fill-opacity=".2" stroke="#044529" stroke-opacity=".55"/>
+                <circle cx="68" cy="46" r="4.5" fill="#8f0500"/>
+                <circle cx="62" cy="52" r="4" fill="#8f0500"/>
+                <circle cx="73" cy="54" r="3.6" fill="#8f0500"/>
             </svg>
         </div>
+
+    @elseif(str_contains($slug, 'halloween'))
+        {{-- Halloween: mạng nhện góc trên + dơi bay nhẹ (bí ngô đã có trong banner) --}}
+        <div class="absolute -top-2 -right-2 w-36 h-36 opacity-70">
+            <svg viewBox="0 0 200 200" fill="none" class="w-full h-full" style="transform: scaleX(-1)">
+                <g stroke="#7C3AED" stroke-opacity=".45" stroke-width="1.4">
+                    <path d="M0 0 L200 30 M0 0 L170 110 M0 0 L110 170 M0 0 L30 200"/>
+                    <path d="M40 6 Q36 20 34 34 Q22 36 6 40"/><path d="M80 12 Q70 42 68 68 Q42 72 12 80"/>
+                    <path d="M125 19 Q108 66 102 102 Q66 110 19 125"/>
+                </g>
+                <path d="M100 98 v24" stroke="#7C3AED" stroke-opacity=".5"/>
+                <circle cx="100" cy="128" r="7" fill="#1E1B4B"/><circle cx="100" cy="120" r="4.5" fill="#1E1B4B"/>
+            </svg>
+        </div>
+        @foreach ([['top' => '14%', 'left' => '8%', 'w' => 34, 'd' => '0s'], ['top' => '26%', 'left' => '82%', 'w' => 26, 'd' => '1.2s'], ['top' => '8%', 'left' => '55%', 'w' => 22, 'd' => '2.1s']] as $bat)
+            <svg viewBox="0 0 120 50" class="absolute {{ $animEnabled ? 'theme-bat' : '' }}" style="top: {{ $bat['top'] }}; left: {{ $bat['left'] }}; width: {{ $bat['w'] }}px; animation-delay: {{ $bat['d'] }}; opacity: .55">
+                <path d="M60 18 C56 10 52 10 50 16 C40 4 22 2 0 10 C12 14 16 22 14 30 C22 24 30 26 34 34 C40 26 48 28 52 34 C54 28 56 26 60 26 C64 26 66 28 68 34 C72 28 80 26 86 34 C90 26 98 24 106 30 C104 22 108 14 120 10 C98 2 80 4 70 16 C68 10 64 10 60 18Z" fill="#1E1B4B"/>
+            </svg>
+        @endforeach
+        @if ($animEnabled)
+            <style>
+                @keyframes theme-bat-fly { 0%,100% { transform: translate(0,0) rotate(-4deg); } 50% { transform: translate(14px,-10px) rotate(6deg); } }
+                .theme-bat { animation: theme-bat-fly 4s ease-in-out infinite; }
+                @media (prefers-reduced-motion: reduce) { .theme-bat { animation: none; } }
+            </style>
+        @endif
 
     @elseif(str_contains($slug, 'phu-nu') || str_contains($slug, '8-3') || str_contains($slug, '20-10'))
         {{-- Women's Day: Soft floral pastel lines --}}

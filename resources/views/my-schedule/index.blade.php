@@ -146,14 +146,14 @@
                 
                 <!-- Month Navigator Chevrons -->
                 <div class="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
-                    <a href="{{ route('my-schedule.index', ['month' => $prevDate->month, 'year' => $prevDate->year]) }}" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/30 dark:border-slate-700/30 transition-all">
+                    <a aria-label="Tháng trước" href="{{ route('my-schedule.index', ['month' => $prevDate->month, 'year' => $prevDate->year]) }}" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/30 dark:border-slate-700/30 transition-all">
                         <i class="bi bi-chevron-left text-slate-600 dark:text-slate-355"></i>
                     </a>
                     <div class="text-center">
                         <h3 class="text-sm font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Tháng {{ $month }} / {{ $year }}</h3>
                         <p class="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-0.5">Lịch làm việc & Ca chấm công</p>
                     </div>
-                    <a href="{{ route('my-schedule.index', ['month' => $nextDate->month, 'year' => $nextDate->year]) }}" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/30 dark:border-slate-700/30 transition-all">
+                    <a aria-label="Tháng sau" href="{{ route('my-schedule.index', ['month' => $nextDate->month, 'year' => $nextDate->year]) }}" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/30 dark:border-slate-700/30 transition-all">
                         <i class="bi bi-chevron-right text-slate-600 dark:text-slate-355"></i>
                     </a>
                 </div>
@@ -169,7 +169,7 @@
                     <a href="{{ route('attendance.index') }}" class="block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-pcrm-500/40 dark:hover:border-pcrm-500/30 transition-colors">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
-                                <i class="bi bi-calendar-star text-pcrm-600"></i> Ca làm việc hôm nay
+                                <i class="bi bi-calendar-event text-pcrm-600"></i> Ca làm việc hôm nay
                             </h3>
                             <span class="text-[9px] font-bold text-pcrm-600 dark:text-pcrm-400 bg-pcrm-50 dark:bg-pcrm-900/20 px-2 py-0.5 rounded-full flex items-center gap-1">
                                 {{ \Carbon\Carbon::parse($today)->format('d/m/Y') }}
@@ -499,7 +499,7 @@
                     <i class="bi bi-calendar-check text-pcrm-600 flex-shrink-0 text-lg"></i>
                     <span id="shiftDetailDate" class="truncate font-extrabold text-sm text-slate-850 dark:text-slate-100"></span>
                 </h3>
-                <button onclick="closeModal('shiftDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0">
+                <button aria-label="Đóng" onclick="closeModal('shiftDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0">
                     <i class="bi bi-x-lg text-sm"></i>
                 </button>
             </div>

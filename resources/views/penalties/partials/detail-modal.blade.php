@@ -27,7 +27,7 @@
                     Tạo lúc <span id="detail-created-at"></span>
                 </p>
             </div>
-            <button onclick="closePenaltyDetail()"
+            <button aria-label="Đóng" onclick="closePenaltyDetail()"
                 class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0 ml-3">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>

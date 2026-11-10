@@ -17,12 +17,10 @@ class AttendanceAlertsController extends Controller
 
     public function index(Request $request)
     {
-        $user = auth()->user();
-
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
         $teams = Team::where('is_active', true)->orderBy('name')->get();
 
-        $query = AttendanceAlert::with([
+        $query = $this->filteredQuery($request)->with([
             'employee.team',
             'employee.branch',
             'shiftSchedule.shift',
@@ -30,66 +28,23 @@ class AttendanceAlertsController extends Controller
             'resolvedBy',
         ]);
 
-        // Phân quyền chi nhánh / team
-        if ($user->hasRole('manager') && $user->employee?->branch_id) {
-            $query->whereHas('employee', fn($eq) => $eq->where('branch_id', $user->employee->branch_id));
-        } elseif ($user->hasRole('team_leader') && $user->employee?->team_id) {
-            $query->whereHas('employee', fn($eq) => $eq->where('team_id', $user->employee->team_id));
-        }
-
-        // Bộ lọc chi nhánh
-        if ($request->filled('branch_id')) {
-            $query->whereHas('employee', fn($eq) => $eq->where('branch_id', $request->branch_id));
-        }
-
-        // Bộ lọc bộ phận
-        if ($request->filled('team_id')) {
-            $query->whereHas('employee', fn($eq) => $eq->where('team_id', $request->team_id));
-        }
-
         // Bộ lọc trạng thái
         $status = $request->input('status', 'unresolved');
         if ($status === 'unresolved') {
+            // Gồm cả 'seen': nhân viên đóng banner không gỡ khoá chấm công, admin vẫn phải xử lý.
             $query->whereIn('status', ['open', 'seen']);
         } elseif ($status !== 'all' && in_array($status, ['open', 'seen', 'resolved', 'excused'])) {
             $query->where('status', $status);
         }
 
-        // Bộ lọc loại cảnh báo
-        if ($request->filled('alert_type') && in_array($request->alert_type, ['missing_check_in', 'missing_check_out'])) {
-            $query->where('alert_type', $request->alert_type);
-        }
+        // Số cảnh báo theo trạng thái cho tab lọc — cùng phạm vi quyền + bộ lọc trên trang,
+        // chỉ bỏ điều kiện trạng thái (để tab nào cũng hiển thị đúng số của nó).
+        $statusCounts = $this->filteredQuery($request)->reorder()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
 
-        // Bộ lọc khoảng ngày
-        if ($request->filled('date_from')) {
-            $query->whereDate('triggered_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('triggered_at', '<=', $request->date_to);
-        }
-
-        // Tìm kiếm theo tên / mã nhân viên
-        if ($request->filled('search')) {
-            $kw = $request->search;
-            $query->whereHas('employee', function ($eq) use ($kw) {
-                $eq->where('name', 'like', "%{$kw}%")
-                    ->orWhere('code', 'like', "%{$kw}%");
-            });
-        }
-
-        // KPI Counts
-        $statsQuery = AttendanceAlert::query();
-        if ($user->hasRole('manager') && $user->employee?->branch_id) {
-            $statsQuery->whereHas('employee', fn($eq) => $eq->where('branch_id', $user->employee->branch_id));
-        } elseif ($user->hasRole('team_leader') && $user->employee?->team_id) {
-            $statsQuery->whereHas('employee', fn($eq) => $eq->where('team_id', $user->employee->team_id));
-        }
-
-        $totalOpen = (clone $statsQuery)->whereIn('status', ['open', 'seen'])->count();
-        $totalMissingCheckIn = (clone $statsQuery)->whereIn('status', ['open', 'seen'])->where('alert_type', 'missing_check_in')->count();
-        $totalMissingCheckOut = (clone $statsQuery)->whereIn('status', ['open', 'seen'])->where('alert_type', 'missing_check_out')->count();
-        $totalResolved = (clone $statsQuery)->where('status', 'resolved')->count();
-        $totalExcused = (clone $statsQuery)->where('status', 'excused')->count();
+        $unresolvedCount = ($statusCounts['open'] ?? 0) + ($statusCounts['seen'] ?? 0);
 
         $alerts = $query->orderByDesc('triggered_at')->paginate(25)->withQueryString();
 
@@ -98,12 +53,75 @@ class AttendanceAlertsController extends Controller
             'branches',
             'teams',
             'status',
-            'totalOpen',
-            'totalMissingCheckIn',
-            'totalMissingCheckOut',
-            'totalResolved',
-            'totalExcused'
+            'statusCounts',
+            'unresolvedCount'
         ));
+    }
+
+    /**
+     * Query cảnh báo theo phạm vi quyền (chi nhánh/bộ phận) và các bộ lọc trên trang — KHÔNG gồm bộ lọc
+     * trạng thái. Dùng chung cho danh sách và "Miễn tất cả" để hai nơi luôn cùng một tập bản ghi.
+     */
+    private function filteredQuery(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $user  = auth()->user();
+        // Chỉ cảnh báo của ca có chấm công dở dang (đã có log) — ca không chấm công lần nào bị bỏ qua.
+        $query = AttendanceAlert::query()->whereHas('shiftSchedule.attendanceLog');
+
+        if ($user->hasRole('manager') && $user->employee?->branch_id) {
+            $query->whereHas('employee', fn($eq) => $eq->where('branch_id', $user->employee->branch_id));
+        } elseif ($user->hasRole('team_leader') && $user->employee?->team_id) {
+            $query->whereHas('employee', fn($eq) => $eq->where('team_id', $user->employee->team_id));
+        }
+
+        if ($request->filled('branch_id')) {
+            $query->whereHas('employee', fn($eq) => $eq->where('branch_id', $request->branch_id));
+        }
+        if ($request->filled('team_id')) {
+            $query->whereHas('employee', fn($eq) => $eq->where('team_id', $request->team_id));
+        }
+        if ($request->filled('alert_type') && in_array($request->alert_type, ['missing_check_in', 'missing_check_out'])) {
+            $query->where('alert_type', $request->alert_type);
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('triggered_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('triggered_at', '<=', $request->date_to);
+        }
+        if ($request->filled('search')) {
+            $kw = $request->search;
+            $query->whereHas('employee', function ($eq) use ($kw) {
+                $eq->where('name', 'like', "%{$kw}%")
+                    ->orWhere('code', 'like', "%{$kw}%");
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Miễn tất cả cảnh báo chưa xử lý (open/seen) khớp bộ lọc hiện tại — mở khoá chấm công hàng loạt.
+     */
+    public function excuseAll(Request $request)
+    {
+        $request->validate(['resolution_note' => 'required|string|max:500']);
+
+        $count = $this->filteredQuery($request)
+            ->whereIn('status', ['open', 'seen'])
+            ->update([
+                'status'          => 'excused',
+                'resolved_by'     => auth()->id(),
+                'resolved_at'     => now(),
+                'resolution_note' => $request->resolution_note,
+            ]);
+
+        activity()->causedBy(auth()->user())
+            ->inLog('attendance_alert')
+            ->withProperties(['note' => $request->resolution_note, 'count' => $count])
+            ->log("Miễn tất cả cảnh báo chấm công ({$count} cảnh báo)");
+
+        return back()->with('success', "Đã miễn {$count} cảnh báo.");
     }
 
     /**
@@ -188,6 +206,8 @@ class AttendanceAlertsController extends Controller
             'missing_check_in_count'  => $result['missing_check_in_count'],
             'missing_check_out_count' => $result['missing_check_out_count'],
             'has_unseen'              => $result['has_unseen'],
+            'locked'                  => ($lockMessage = $this->alertService->lockMessage($employee->id)) !== null,
+            'lock_message'            => $lockMessage,
         ]);
     }
 }

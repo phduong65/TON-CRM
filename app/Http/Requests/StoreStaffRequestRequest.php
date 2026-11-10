@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\ShiftSchedule;
+use App\Models\Employee;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreStaffRequestRequest extends FormRequest
@@ -97,6 +98,17 @@ class StoreStaffRequestRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             $type = $this->input('type');
+
+            if ($type === 'overtime') {
+                $employeeId = $this->userIsApprover() && $this->input('employee_id')
+                    ? $this->input('employee_id')
+                    : $this->user()?->employee?->id;
+                $employee = $employeeId ? Employee::find($employeeId) : null;
+                if ($employee && !$employee->canSubmitOvertimeRequest()) {
+                    $validator->errors()->add('type', 'Công ty hiện chưa áp dụng tăng ca cho nhân viên chính thức.');
+                }
+            }
+
             if (!in_array($type, self::SHIFT_AWARE_TYPES, true)) {
                 return;
             }

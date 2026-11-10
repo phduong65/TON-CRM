@@ -3,13 +3,7 @@
     $isActive = fn($prefixes) => collect((array) $prefixes)->contains(fn($p) => str_starts_with($routeName, $p));
 
     try {
-        $redzoneCount = \App\Models\Employee::whereHas('scores', function ($q) {
-            $q->selectRaw('SUM(points) as total')->having(
-                'total',
-                '<',
-                \App\Models\Setting::getValue('redzone_threshold', 50),
-            );
-        })->count();
+        $redzoneCount = app(\App\Services\RedzoneService::class)->redzoneCount();
     } catch (\Exception $e) {
         $redzoneCount = 0;
     }
@@ -23,7 +17,7 @@
     }
 
     try {
-        $alertCount = \App\Models\AttendanceAlert::whereIn('status', ['open', 'seen'])->count();
+        $alertCount = \App\Models\AttendanceAlert::where('status', 'open')->count();
     } catch (\Exception $e) {
         $alertCount = 0;
     }
@@ -64,7 +58,7 @@
     </div> --}}
 
     <!-- Full navigation -->
-    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+    <nav class="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-y-auto">
 
         {{-- ── TỔNG QUAN ─────────────────────────────── --}}
         <p
@@ -470,14 +464,14 @@
                     <p class="text-xs text-slate-400 truncate">{{ auth()->user()->email }}</p>
                 </div>
             </a>
-            <button onclick="closeMobilePanel()"
+            <button aria-label="Đóng" onclick="closeMobilePanel()"
                 class="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x text-base"></i>
             </button>
         </div>
     </div>
 
-    <nav class="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+    <nav class="flex-1 min-h-0 px-3 py-3 space-y-0.5 overflow-y-auto">
 
         <p class="px-3 pb-1.5 pt-1 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Tổng quan</p>
         <a href="{{ route('dashboard') }}"
@@ -792,7 +786,86 @@
     function toggleSidebar() {
         const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
         localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+        const hasAnyActiveLink = document.querySelector('#left-panel .sidebar-link-active') !== null;
+        document.querySelectorAll('#left-panel .sidebar-group').forEach(function (group) {
+            const hasActiveLink = group.querySelector('.sidebar-link-active') !== null;
+            const isDefaultGroup = !hasAnyActiveLink && group.dataset.group === 'overview';
+            group.open = collapsed || hasActiveLink || isDefaultGroup ||
+                localStorage.getItem('sidebarGroup:' + group.dataset.group) === '1';
+            group.querySelector('summary').tabIndex = collapsed ? -1 : 0;
+        });
     }
+
+    // Thu gọn từng nhóm menu; chỉ áp dụng cho sidebar desktop.
+    (function () {
+        const nav = document.querySelector('#left-panel > nav');
+        if (!nav) return;
+
+        const groupNames = {
+            'Tổng quan': 'overview',
+            'Nhân sự': 'people',
+            'Ca làm việc': 'shifts',
+            'Chấm công': 'attendance',
+            'Thưởng phạt': 'discipline',
+            'Hệ thống': 'system',
+            'Người dùng': 'users',
+        };
+        const headings = Array.from(nav.children).filter(function (element) {
+            return element.tagName === 'P' && groupNames[element.textContent.trim()];
+        });
+        const hasAnyActiveLink = nav.querySelector('.sidebar-link-active') !== null;
+
+        headings.forEach(function (heading) {
+            const name = heading.textContent.trim();
+            const group = document.createElement('details');
+            group.className = 'sidebar-group';
+            group.dataset.group = groupNames[name];
+
+            const summary = document.createElement('summary');
+            summary.className = heading.className + ' flex items-center justify-between gap-2 cursor-pointer list-none select-none hover:text-slate-600 dark:hover:text-slate-300';
+            const label = document.createElement('span');
+            label.textContent = name;
+            const chevron = document.createElement('i');
+            chevron.className = 'sidebar-group-chevron bi bi-chevron-down text-[11px] transition-transform';
+            chevron.setAttribute('aria-hidden', 'true');
+            summary.append(label, chevron);
+            summary.tabIndex = document.documentElement.classList.contains('sidebar-collapsed') ? -1 : 0;
+
+            const content = document.createElement('div');
+            content.className = 'sidebar-group-content space-y-1';
+            group.append(summary, content);
+            nav.insertBefore(group, heading);
+
+            let item = heading.nextSibling;
+            while (item && !headings.includes(item)) {
+                const next = item.nextSibling;
+                content.appendChild(item);
+                item = next;
+            }
+            heading.remove();
+
+            const hasActiveLink = content.querySelector('.sidebar-link-active') !== null;
+            const isDefaultGroup = !hasAnyActiveLink && group.dataset.group === 'overview';
+            if (hasActiveLink) {
+                group.classList.add('sidebar-group-active');
+                summary.setAttribute('aria-current', 'true');
+            }
+            group.open = document.documentElement.classList.contains('sidebar-collapsed') || hasActiveLink || isDefaultGroup ||
+                localStorage.getItem('sidebarGroup:' + group.dataset.group) === '1';
+            summary.addEventListener('click', function (event) {
+                if ((hasActiveLink || isDefaultGroup) && group.open) event.preventDefault();
+            });
+            group.addEventListener('toggle', function () {
+                if ((hasActiveLink || isDefaultGroup) && !group.open) {
+                    group.open = true;
+                    return;
+                }
+                if (!hasActiveLink && !isDefaultGroup && !document.documentElement.classList.contains('sidebar-collapsed')) {
+                    localStorage.setItem('sidebarGroup:' + group.dataset.group, group.open ? '1' : '0');
+                }
+            });
+        });
+    })();
 
     // ── Tooltip nổi cao cấp khi thu nhỏ sidebar ─────────────────────────
     (function () {

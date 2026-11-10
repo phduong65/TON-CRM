@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\LeaveFractionCalculator;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -90,6 +92,101 @@ class LeaveRequest extends Model
     }
 
     /**
+     * Tỉ lệ nghỉ theo từng NGÀY của đơn "Nghỉ theo ca cụ thể": 'Y-m-d' => tổng day_fraction các ca
+     * được nghỉ trong ngày đó (đọc từ bảng phụ — snapshot lúc tạo đơn, vẫn đúng sau khi ca bị
+     * huỷ do duyệt). Rỗng nếu không phải đơn nghỉ theo ca. Nên eager-load 'shiftSchedules'.
+     *
+     * @return array<string, float>
+     */
+    public function shiftDayBreakdown(): array
+    {
+        if (!$this->is_partial_day || $this->shiftSchedules->isEmpty()) {
+            return [];
+        }
+
+        return $this->shiftSchedules
+            ->groupBy(fn($s) => $s->work_date->toDateString())
+            ->map(fn($group) => round($group->sum(fn($s) => (float) $s->pivot->day_fraction), 2))
+            ->sortKeys()
+            ->all();
+    }
+
+    /**
+     * Khoảng ngày nghỉ để hiển thị: "18/10/2026 – 21/10/2026" khi liên tục, hoặc liệt kê đúng các
+     * ngày có ca được chọn nghỉ khi đơn nghỉ theo ca cụ thể và có ngày bị bỏ qua (không nghỉ).
+     */
+    public function periodLabel(): string
+    {
+        $dates = array_keys($this->shiftDayBreakdown());
+        $count = count($dates);
+
+        if ($count === 0) {
+            return $this->date_from->format('d/m/Y') . ' – ' . $this->date_to->format('d/m/Y');
+        }
+
+        $first = Carbon::parse($dates[0]);
+        $last  = Carbon::parse($dates[$count - 1]);
+
+        if ($count === 1) {
+            return $first->format('d/m/Y');
+        }
+
+        if ((int) $first->diffInDays($last) + 1 === $count) {
+            return $first->format('d/m/Y') . ' – ' . $last->format('d/m/Y');
+        }
+
+        $shown = array_map(fn($d) => Carbon::parse($d)->format('d/m'), array_slice($dates, 0, 5));
+
+        return implode(', ', $shown) . ($count > 5 ? ' (+' . ($count - 5) . ' ngày)' : '') . ' / ' . $last->format('Y');
+    }
+
+    /**
+     * Số ngày nghỉ + phạm vi trong mỗi ngày, VD "4 ngày · cả ngày", "4 ngày · nghỉ một phần ngày",
+     * "3 ngày · 2 cả ngày, 1 nghỉ một phần". Đếm theo NGÀY có nghỉ (không theo số ca, không theo
+     * day_fraction) — dùng cho hiển thị; số ngày phép bị trừ vẫn là daysCount().
+     */
+    public function daysLabel(): string
+    {
+        $breakdown = $this->shiftDayBreakdown();
+
+        if ($breakdown === []) {
+            return $this->formatDayNumber($this->daysCount()) . ' ngày';
+        }
+
+        // Không phải khối văn phòng (nhà hàng/bar/part-time...): tính theo số ca, không quy đổi ngày.
+        if (!$this->employee?->is_office) {
+            $shifts = $this->shiftSchedules->filter(fn($s) => (float) $s->pivot->day_fraction > 0);
+
+            return ($shifts->count() ?: $this->shiftSchedules->count()) . ' ca';
+        }
+
+        $total = count($breakdown);
+        $full  = count(array_filter($breakdown, fn($f) => $f >= LeaveFractionCalculator::FULL_DAY_THRESHOLD));
+        $part  = $total - $full;
+
+        if ($part === 0) {
+            return "{$total} ngày · cả ngày";
+        }
+
+        if ($full === 0) {
+            return "{$total} ngày · nghỉ một phần ngày";
+        }
+
+        return "{$total} ngày · {$full} cả ngày, {$part} nghỉ một phần";
+    }
+
+    /** "18/10/2026 – 21/10/2026 (4 ngày · cả ngày)" — dòng thời gian dùng chung cho mọi màn hình. */
+    public function periodWithDaysLabel(): string
+    {
+        return $this->periodLabel() . ' (' . $this->daysLabel() . ')';
+    }
+
+    private function formatDayNumber(float $days): string
+    {
+        return rtrim(rtrim(number_format($days, 2, '.', ''), '0'), '.');
+    }
+
+    /**
      * "09:00–12:00" — hiển thị khung giờ nghỉ cho đơn nghỉ theo giờ.
      */
     public function partialTimeLabel(): ?string
@@ -114,8 +211,10 @@ class LeaveRequest extends Model
             return null;
         }
 
+        // Chỉ đếm ca có tỉ lệ > 0 — ca thay thế trùng giờ được nghỉ kèm (tỉ lệ 0) không phải "1 ca
+        // nữa" người dùng đã chọn. Nếu mọi ca đều 0 (dữ liệu cũ) thì đếm hết.
         $count = $shiftScheduleCount ?? ($this->relationLoaded('shiftSchedules')
-            ? $this->shiftSchedules->count()
+            ? ($this->shiftSchedules->filter(fn($s) => (float) $s->pivot->day_fraction > 0)->count() ?: $this->shiftSchedules->count())
             : $this->shiftSchedules()->count());
 
         if ($count > 0) {

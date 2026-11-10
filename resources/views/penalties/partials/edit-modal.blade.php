@@ -10,7 +10,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-pencil-square text-amber-500"></i> Sửa phiếu phạt
             </h3>
-            <button onclick="closeModal('editPenaltyModal')"
+            <button aria-label="Đóng" onclick="closeModal('editPenaltyModal')"
                     class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>

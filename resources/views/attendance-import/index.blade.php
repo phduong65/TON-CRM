@@ -34,7 +34,7 @@
 .rule-row-early:hover { box-shadow: inset 3px 0 0 #f97316; }
 
 #dropZone.drag-over {
-    border-color: #6366f1 !important;
+    border-color: var(--hx-6366F1, #6366f1) !important;
     background-color: rgb(238 242 255 / .5) !important;
 }
 .dark #dropZone.drag-over {
@@ -351,9 +351,9 @@
                 <div class="space-y-2">
                     @foreach([
                         ['Mã nhân viên',  true,  'text-rose-600   bg-rose-50   dark:bg-rose-900/20   border-rose-200   dark:border-rose-800'],
-                        ['Tên',           false, 'text-slate-500  bg-slate-100 dark:bg-slate-700     border-slate-200  dark:border-slate-600'],
-                        ['Ngày',          false, 'text-slate-500  bg-slate-100 dark:bg-slate-700     border-slate-200  dark:border-slate-600'],
-                        ['Ca làm',        false, 'text-slate-500  bg-slate-100 dark:bg-slate-700     border-slate-200  dark:border-slate-600'],
+                        ['Tên',           false, 'text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700     border-slate-200  dark:border-slate-600'],
+                        ['Ngày',          false, 'text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700     border-slate-200  dark:border-slate-600'],
+                        ['Ca làm',        false, 'text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-700     border-slate-200  dark:border-slate-600'],
                         ['Phút đi muộn',  false, 'text-amber-700  bg-amber-50  dark:bg-amber-900/20  border-amber-200  dark:border-amber-800'],
                         ['Phút về sớm',   false, 'text-orange-700 bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800'],
                     ] as [$col, $req, $cstyle])
@@ -404,7 +404,7 @@
                 </div>
                 <h3 class="font-semibold text-slate-700 dark:text-slate-200">Thêm ngưỡng phạt</h3>
             </div>
-            <button onclick="closeModal('createRuleModal')"
+            <button aria-label="Đóng" onclick="closeModal('createRuleModal')"
                     class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400
                            hover:text-slate-600 dark:hover:text-slate-200
                            hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
@@ -490,7 +490,7 @@
                 </div>
                 <h3 class="font-semibold text-slate-700 dark:text-slate-200">Chỉnh sửa ngưỡng</h3>
             </div>
-            <button onclick="closeModal('editRuleModal')"
+            <button aria-label="Đóng" onclick="closeModal('editRuleModal')"
                     class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400
                            hover:text-slate-600 dark:hover:text-slate-200
                            hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">

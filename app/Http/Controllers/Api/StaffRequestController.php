@@ -47,6 +47,12 @@ class StaffRequestController extends Controller
 
         $type = $request->input('type');
 
+        abort_if(
+            $type === 'overtime' && !$employee->canSubmitOvertimeRequest(),
+            403,
+            'Công ty hiện chưa áp dụng tăng ca cho nhân viên chính thức.'
+        );
+
         $rules = [
             'type'      => ['required', Rule::in(array_keys(self::TYPE_PREFIXES))],
             'work_date' => 'required|date',

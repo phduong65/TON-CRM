@@ -336,9 +336,15 @@ class PenaltiesController extends Controller
 
     public function destroy(Penalty $penalty, AttachmentService $attachments)
     {
-        abort_if($penalty->status !== 'pending', 403, 'Không thể xóa phiếu phạt đã xử lý.');
+        // Phiếu đã xử lý (duyệt/từ chối/thu hồi) chỉ người có quyền delete-processed-penalties (admin) mới xoá được
+        abort_if(
+            $penalty->status !== 'pending' && ! auth()->user()->can('delete-processed-penalties'),
+            403,
+            'Không thể xóa phiếu phạt đã xử lý.'
+        );
 
-        $penalty->loadMissing(['violation', 'employee']);
+        $penalty->loadMissing(['violation', 'employee', 'members']);
+        $wasStatus = $penalty->status;
         activity()->causedBy(auth()->user())
             ->performedOn($penalty)
             ->inLog('penalty')
@@ -354,7 +360,32 @@ class PenaltiesController extends Controller
                 . ' — Vi phạm: ' . ($penalty->violation?->name ?? '—'));
 
         $penaltyId = $penalty->id;
-        $penalty->delete(); // cascade deletes attachment records
+
+        DB::transaction(function () use ($penalty, $wasStatus) {
+            if ($wasStatus !== 'pending') {
+                $penalty = Penalty::lockForUpdate()->findOrFail($penalty->id);
+
+                // Phiếu đang 'approved' còn đang trừ điểm → hoàn lại điểm tháng như khi thu hồi.
+                // 'revoked' đã hoàn rồi; 'rejected' chưa từng trừ.
+                if ($wasStatus === 'approved' && $penalty->approved_at) {
+                    $month = $penalty->approved_at->month;
+                    $year  = $penalty->approved_at->year;
+                    if ($penalty->total_points_deducted > 0) {
+                        $this->refundMonthlyDeduction($penalty->employee_id, $penalty->total_points_deducted, $month, $year);
+                    }
+                    foreach ($penalty->members as $member) {
+                        if ($member->points_deducted > 0) {
+                            $this->refundMonthlyDeduction($member->employee_id, $member->points_deducted, $month, $year);
+                        }
+                    }
+                }
+
+                // Xoá các dòng lịch sử điểm trỏ tới phiếu (trừ điểm + hoàn điểm) để không còn bản ghi mồ côi
+                EmployeeScore::where('reference_type', Penalty::class)->where('reference_id', $penalty->id)->delete();
+            }
+
+            $penalty->delete(); // cascade deletes attachment records
+        });
 
         $attachments->deleteForPenalty($penaltyId);
 
@@ -363,6 +394,55 @@ class PenaltiesController extends Controller
     }
 
     public function approve(Penalty $penalty)
+    {
+        $this->approvePenalty($penalty);
+
+        return back()->with('success', 'Đã duyệt xử phạt!');
+    }
+
+    /**
+     * Duyệt hàng loạt các phiếu đã chọn. Mỗi phiếu đi qua đúng approvePenalty() như duyệt lẻ
+     * (khoá hàng, trừ điểm, audit log, thông báo); phiếu không còn chờ duyệt được bỏ qua và báo lại.
+     */
+    public function bulkApprove(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $penalties = Penalty::whereIn('id', $validated['ids'])->get();
+        $ok = 0;
+        $skipped = 0;
+
+        foreach ($penalties as $penalty) {
+            if ($penalty->status !== 'pending') {
+                $skipped++;
+                continue;
+            }
+            try {
+                $this->approvePenalty($penalty);
+                $ok++;
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+                $skipped++; // đã bị duyệt/từ chối bởi người khác giữa chừng
+            } catch (\Throwable $e) {
+                report($e);
+                $skipped++;
+            }
+        }
+
+        $response = back();
+        if ($ok > 0) {
+            $response->with('success', "Đã duyệt $ok phiếu phạt.");
+        }
+        if ($skipped > 0) {
+            $response->with('error', "Bỏ qua $skipped phiếu (không ở trạng thái chờ duyệt hoặc lỗi).");
+        }
+
+        return $response;
+    }
+
+    private function approvePenalty(Penalty $penalty): void
     {
         DB::transaction(function () use ($penalty) {
             // Re-fetch with row lock to prevent concurrent double-approval
@@ -420,8 +500,6 @@ class PenaltiesController extends Controller
                 . ' — NV: ' . ($penalty->employee?->name ?? '—'));
 
         app(NotificationService::class)->notifyPenaltyApproved($penalty);
-
-        return back()->with('success', 'Đã duyệt xử phạt!');
     }
 
     private function applyMonthlyDeduction(int $employeeId, int $points): void

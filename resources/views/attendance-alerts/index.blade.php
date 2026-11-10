@@ -1,276 +1,305 @@
 @extends('layouts.admin')
 
-@section('title', 'Cảnh báo Ca')
+@section('title', 'Cảnh báo thiếu Check-in / Check-out')
+@section('page-title', 'Cảnh báo thiếu Check-in / Check-out')
+@section('page-subtitle', 'Theo dõi ca làm việc đã kết thúc nhưng nhân viên thiếu lượt chấm công vào hoặc ra')
+@section('breadcrumb', 'Ca làm việc & Chấm công')
+
+@section('page-actions')
+    <a href="{{ route('operational-schedule.index') }}" class="btn-secondary">
+        <i class="bi bi-calendar2-range"></i>
+        <span>Lịch vận hành</span>
+    </a>
+    <a href="{{ route('attendance-logs.index') }}" class="btn-primary">
+        <i class="bi bi-journal-text"></i>
+        <span>Báo cáo chấm công</span>
+    </a>
+@endsection
 
 @section('content')
-<div class="space-y-6">
-    <!-- Breadcrumb & Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
-                <a href="{{ route('dashboard') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400">Bảng điều khiển</a>
-                <span>/</span>
-                <a href="{{ route('attendance-logs.index') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400">Chấm công</a>
-                <span>/</span>
-                <span class="text-slate-800 dark:text-slate-200 font-medium">Cảnh báo Ca</span>
-            </div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <i class="bi bi-exclamation-triangle-fill text-amber-500"></i>
-                Cảnh báo thiếu Check-in / Check-out
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Theo dõi các ca đã kết thúc nhưng chưa có dữ liệu check-in hoặc check-out để xử lý bổ sung hoặc miễn cảnh báo.
-            </p>
-        </div>
+    @php
+        $statusTabs = [
+            'unresolved' => ['Cần xử lý', ($statusCounts['open'] ?? 0) + ($statusCounts['seen'] ?? 0)],
+            'open'       => ['Chưa xem', $statusCounts['open'] ?? 0],
+            'seen'       => ['Đã xác nhận', $statusCounts['seen'] ?? 0],
+            'resolved'   => ['Đã bổ sung log', $statusCounts['resolved'] ?? 0],
+            'excused'    => ['Đã miễn', $statusCounts['excused'] ?? 0],
+            'all'        => ['Tất cả', $statusCounts->sum()],
+        ];
+        $statusBadge = [
+            'open'     => 'badge-warning',
+            'seen'     => 'badge-info',
+            'resolved' => 'badge-success',
+            'excused'  => 'badge-neutral',
+        ];
+        $tabQuery = fn($key) => array_filter(
+            array_merge(request()->except(['status', 'page']), ['status' => $key]),
+            fn($v) => $v !== null && $v !== ''
+        );
+        $activeFilters = array_filter([
+            'search'     => request('search') ? 'Tìm: "' . request('search') . '"' : null,
+            'branch_id'  => request('branch_id') ? 'Chi nhánh: ' . ($branches->firstWhere('id', request('branch_id'))?->name ?? '—') : null,
+            'team_id'    => request('team_id') ? 'Đội: ' . ($teams->firstWhere('id', request('team_id'))?->name ?? '—') : null,
+            'alert_type' => request('alert_type') === 'missing_check_in' ? 'Thiếu Check-in' : (request('alert_type') === 'missing_check_out' ? 'Thiếu Check-out' : null),
+            'date_from'  => request('date_from') ? 'Từ ' . \Illuminate\Support\Carbon::parse(request('date_from'))->format('d/m/Y') : null,
+            'date_to'    => request('date_to') ? 'Đến ' . \Illuminate\Support\Carbon::parse(request('date_to'))->format('d/m/Y') : null,
+        ]);
+    @endphp
 
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('operational-schedule.index') }}"
-                class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition-all">
-                <i class="bi bi-calendar2-range text-indigo-500"></i>
-                Lịch vận hành
-            </a>
-
-            <a href="{{ route('attendance-logs.index') }}"
-                class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm shadow-indigo-600/30 transition-all">
-                <i class="bi bi-journal-text"></i>
-                Báo cáo chấm công
-            </a>
-        </div>
-    </div>
-
-    <!-- Summary KPI Cards -->
-    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-        <!-- Open / Seen -->
-        <a href="{{ request()->fullUrlWithQuery(['status' => 'unresolved']) }}"
-            class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border {{ $status === 'unresolved' ? 'border-amber-500 ring-2 ring-amber-500/20' : 'border-slate-200/80 dark:border-slate-700/80' }} transition-all">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Chưa xử lý</p>
-            <div class="text-xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ $totalOpen }}</div>
-            <p class="text-[10px] text-slate-400 mt-0.5">Cần kiểm tra</p>
-        </a>
-
-        <!-- Missing check-in -->
-        <a href="{{ request()->fullUrlWithQuery(['status' => 'unresolved', 'alert_type' => 'missing_check_in']) }}"
-            class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 transition-all">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Thiếu Check-in</p>
-            <div class="text-xl font-bold text-red-600 dark:text-red-400 mt-1">{{ $totalMissingCheckIn }}</div>
-            <p class="text-[10px] text-slate-400 mt-0.5">Không có log vào</p>
-        </a>
-
-        <!-- Missing check-out -->
-        <a href="{{ request()->fullUrlWithQuery(['status' => 'unresolved', 'alert_type' => 'missing_check_out']) }}"
-            class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 transition-all">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Thiếu Check-out</p>
-            <div class="text-xl font-bold text-orange-600 dark:text-orange-400 mt-1">{{ $totalMissingCheckOut }}</div>
-            <p class="text-[10px] text-slate-400 mt-0.5">Chưa bấm ra ca</p>
-        </a>
-
-        <!-- Resolved -->
-        <a href="{{ request()->fullUrlWithQuery(['status' => 'resolved']) }}"
-            class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border {{ $status === 'resolved' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-200/80 dark:border-slate-700/80' }} transition-all">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Đã bổ sung log</p>
-            <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{{ $totalResolved }}</div>
-            <p class="text-[10px] text-slate-400 mt-0.5">Đã giải quyết</p>
-        </a>
-
-        <!-- Excused -->
-        <a href="{{ request()->fullUrlWithQuery(['status' => 'excused']) }}"
-            class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 shadow-sm border {{ $status === 'excused' ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-slate-200/80 dark:border-slate-700/80' }} transition-all">
-            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Đã miễn cảnh báo</p>
-            <div class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">{{ $totalExcused }}</div>
-            <p class="text-[10px] text-slate-400 mt-0.5">Có lý do xác nhận</p>
-        </a>
-    </div>
-
-    <!-- Filter Form -->
-    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-4">
-        <form method="GET" action="{{ route('attendance-alerts.index') }}" class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-end">
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Chi nhánh</label>
-                <select name="branch_id" onchange="this.form.submit()"
-                    class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white px-3 py-2 focus:ring-2 focus:ring-indigo-500">
-                    <option value="">-- Tất cả chi nhánh --</option>
-                    @foreach($branches as $b)
-                        <option value="{{ $b->id }}" {{ request('branch_id') == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bộ phận</label>
-                <select name="team_id" onchange="this.form.submit()"
-                    class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white px-3 py-2 focus:ring-2 focus:ring-indigo-500">
-                    <option value="">-- Tất cả bộ phận --</option>
-                    @foreach($teams as $t)
-                        <option value="{{ $t->id }}" {{ request('team_id') == $t->id ? 'selected' : '' }}>{{ $t->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Trạng thái</label>
-                <select name="status" onchange="this.form.submit()"
-                    class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white px-3 py-2 focus:ring-2 focus:ring-indigo-500">
-                    <option value="unresolved" {{ $status === 'unresolved' ? 'selected' : '' }}>Chưa xử lý (Mở + Đã xem)</option>
-                    <option value="resolved" {{ $status === 'resolved' ? 'selected' : '' }}>Đã bổ sung log</option>
-                    <option value="excused" {{ $status === 'excused' ? 'selected' : '' }}>Đã miễn cảnh báo</option>
-                    <option value="all" {{ $status === 'all' ? 'selected' : '' }}>Tất cả</option>
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Loại cảnh báo</label>
-                <select name="alert_type" onchange="this.form.submit()"
-                    class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white px-3 py-2 focus:ring-2 focus:ring-indigo-500">
-                    <option value="">-- Tất cả loại --</option>
-                    <option value="missing_check_in" {{ request('alert_type') === 'missing_check_in' ? 'selected' : '' }}>Thiếu Check-in</option>
-                    <option value="missing_check_out" {{ request('alert_type') === 'missing_check_out' ? 'selected' : '' }}>Thiếu Check-out</option>
-                </select>
-            </div>
-
-            <div class="col-span-2 lg:col-span-1">
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Tìm nhân viên</label>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Tên hoặc mã NV..."
-                    class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white px-3 py-2 focus:ring-2 focus:ring-indigo-500">
-            </div>
-
-            <div>
-                <a href="{{ route('attendance-alerts.index') }}"
-                    class="inline-flex items-center justify-center w-full px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
-                    <i class="bi bi-arrow-counterclockwise mr-1.5"></i> Đặt lại
+    <div class="card">
+        {{-- Tab trạng thái: lọc qua GET, giữ nguyên các bộ lọc khác --}}
+        <nav class="status-tabs" aria-label="Lọc theo trạng thái">
+            @foreach ($statusTabs as $key => [$label, $count])
+                <a href="{{ route('attendance-alerts.index', $tabQuery($key)) }}"
+                   class="status-tab {{ $status === $key ? 'is-active' : '' }}" @if ($status === $key) aria-current="page" @endif>
+                    {{ $label }} <span class="status-tab-count">{{ number_format($count) }}</span>
                 </a>
-            </div>
-        </form>
-    </div>
+            @endforeach
+        </nav>
 
-    <!-- Alerts Table -->
-    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead>
-                    <tr class="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
-                        <th class="px-3 py-3">Nhân viên</th>
-                        <th class="px-3 py-3">Ca làm việc</th>
-                        <th class="px-3 py-3">Cảnh báo</th>
-                        <th class="px-3 py-3">Trạng thái / Ghi chú</th>
-                        <th class="px-3 py-3 text-right">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                    @forelse($alerts as $alert)
-                        @php
-                            $emp = $alert->employee;
-                            $sch = $alert->shiftSchedule;
-                            $eff = $sch?->effectiveShift();
-                            $timeStr = $eff ? (substr($eff->start_time, 0, 5) . ' – ' . substr($eff->end_time, 0, 5)) : '--:--';
-                            $isOpen = in_array($alert->status, ['open', 'seen']);
-                        @endphp
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-700/40 transition-colors align-top">
-                            <td class="px-3 py-3">
-                                <div class="font-semibold text-slate-900 dark:text-white">{{ $emp?->name }}</div>
-                                <div class="text-[10px] text-slate-400 font-mono">{{ $emp?->code }}</div>
-                                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {{ $emp?->branch?->name }}@if($emp?->team) · {{ $emp->team->name }}@endif
-                                </div>
-                            </td>
-                            <td class="px-3 py-3">
-                                <div class="font-semibold text-slate-800 dark:text-slate-200">{{ $sch?->work_date?->format('d/m/Y') }}</div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ $sch?->shift?->name ?? 'Ca linh hoạt' }}</div>
-                                <div class="text-[11px] font-mono text-slate-400">{{ $timeStr }}</div>
-                            </td>
-                            <td class="px-3 py-3">
-                                @if($alert->alert_type === 'missing_check_in')
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">
-                                        <i class="bi bi-box-arrow-in-right"></i> Thiếu Check-in
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300">
-                                        <i class="bi bi-box-arrow-right"></i> Thiếu Check-out
-                                    </span>
-                                @endif
-                                <div class="text-[10px] text-slate-400 mt-1">Phát hiện {{ $alert->triggered_at?->format('H:i d/m/Y') }}</div>
-                            </td>
-                            <td class="px-3 py-3 text-[11px] text-slate-600 dark:text-slate-400 max-w-[220px]">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $alert->statusBadgeClass() }}">
-                                    {{ $alert->statusLabel() }}
-                                </span>
-                                @if($alert->status === 'open')
-                                    <p class="mt-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400"><i class="bi bi-eye-slash"></i> NV chưa xem</p>
-                                @elseif($alert->seen_at)
-                                    <p class="mt-1 text-[10px] text-blue-600 dark:text-blue-400"><i class="bi bi-eye"></i> NV đã xem lúc {{ $alert->seen_at->format('H:i d/m/Y') }}</p>
-                                @endif
-                                @if($alert->resolution_note)
-                                    <p class="mt-1 break-words" title="{{ $alert->resolution_note }}">{{ \Illuminate\Support\Str::limit($alert->resolution_note, 80) }}</p>
-                                @endif
-                                @if($alert->resolvedBy)
-                                    <p class="text-[10px] text-slate-400">Bởi: {{ $alert->resolvedBy->name }} ({{ $alert->resolved_at?->format('d/m/Y') }})</p>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 text-right">
-                                <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                    @if($isOpen)
-                                        @can('manage-attendance-alerts')
-                                        <button type="button"
-                                            onclick="openExcuseModal({{ $alert->id }}, '{{ addslashes($emp?->name) }}', '{{ $sch?->work_date?->format('d/m/Y') }} ({{ $sch?->shift?->name }})', '{{ $alert->alertTypeLabel() }}')"
-                                            class="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors"
-                                            title="Miễn cảnh báo">
-                                            Miễn
-                                        </button>
-                                        @endcan
+        <x-table-toolbar :paginator="$alerts" label="cảnh báo">
+            <x-slot:info>
+                @foreach ($activeFilters as $key => $text)
+                    <a href="{{ route('attendance-alerts.index', request()->except([$key, 'page'])) }}" class="filter-chip" title="Bỏ bộ lọc này">
+                        {{ $text }} <i class="bi bi-x" aria-hidden="true"></i><span class="sr-only">Bỏ bộ lọc</span>
+                    </a>
+                @endforeach
+            </x-slot:info>
 
-                                        @can('create-attendance-logs')
-                                        <a href="{{ route('attendance-logs.index', ['employee_id' => $emp?->id, 'work_date' => $sch?->work_date?->toDateString()]) }}"
-                                            class="px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-colors"
-                                            title="Chuyển tới trang chấm công để bổ sung log">
-                                            Bổ sung log
-                                        </a>
-                                        @endcan
-                                    @else
-                                        <span class="text-slate-400 text-xs">—</span>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
+            <form action="{{ route('attendance-alerts.index') }}" method="GET" class="relative" role="search">
+                @foreach (request()->only(['status', 'branch_id', 'team_id', 'alert_type', 'date_from', 'date_to']) as $k => $v)
+                    @if ($v !== null && $v !== '') <input type="hidden" name="{{ $k }}" value="{{ $v }}"> @endif
+                @endforeach
+                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none" aria-hidden="true"></i>
+                <input type="search" name="search" value="{{ request('search') }}" class="form-input h-9 w-56 pl-8 text-sm"
+                       placeholder="Tên hoặc mã nhân viên…" aria-label="Tìm cảnh báo theo nhân viên">
+            </form>
+            <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary relative">
+                <i class="bi bi-funnel"></i>
+                <span>Bộ lọc</span>
+                @if (request()->anyFilled(['branch_id', 'team_id', 'alert_type', 'date_from', 'date_to']))
+                    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-pcrm-600 rounded-full" aria-hidden="true"></span>
+                @endif
+            </button>
+            @can('manage-attendance-alerts')
+                @if ($unresolvedCount > 0)
+                    <button type="button" onclick="openModal('excuseAllModal')" class="btn-primary">
+                        <i class="bi bi-check2-all"></i>
+                        <span>Miễn tất cả ({{ number_format($unresolvedCount) }})</span>
+                    </button>
+                @endif
+            @endcan
+        </x-table-toolbar>
+
+        <div class="card-body p-0">
+            <div class="table-container border-0 rounded-none">
+                <table class="table-base min-w-[860px]">
+                    <caption class="sr-only">Danh sách cảnh báo thiếu check-in / check-out — {{ $statusTabs[$status][0] ?? 'Tất cả' }}</caption>
+                    <thead>
                         <tr>
-                            <td colspan="5"class="px-6 py-12 text-center text-slate-400 dark:text-slate-500">
-                                <i class="bi bi-check2-circle text-3xl mb-2 block text-emerald-500"></i>
-                                Không có cảnh báo chấm công nào phù hợp với bộ lọc.
-                            </td>
+                            <th class="table-th" scope="col" data-mcard-title>Nhân viên</th>
+                            <th class="table-th" scope="col">Ca làm việc</th>
+                            <th class="table-th" scope="col">Cảnh báo</th>
+                            <th class="table-th" scope="col">Trạng thái</th>
+                            <th class="table-th text-right" scope="col">Thao tác</th>
                         </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @forelse ($alerts as $alert)
+                            @php
+                                $emp = $alert->employee;
+                                $sch = $alert->shiftSchedule;
+                                $eff = $sch?->effectiveShift();
+                                $timeStr = $eff ? (substr($eff->start_time, 0, 5) . ' – ' . substr($eff->end_time, 0, 5)) : '--:--';
+                                $isOpen = in_array($alert->status, ['open', 'seen'], true);
+                                $isMissingIn = $alert->alert_type === 'missing_check_in';
+                            @endphp
+                            <tr class="table-tr-hover align-top">
+                                <td class="table-td">
+                                    <div class="flex items-center gap-2.5">
+                                        <x-employee-avatar :employee="$emp" size="w-8 h-8" />
+                                        <div class="min-w-0">
+                                            <p class="font-medium text-slate-800 dark:text-slate-100">{{ $emp?->name ?? '—' }}</p>
+                                            <p class="text-xs text-slate-400">
+                                                {{ $emp?->code }}@if ($emp?->branch) · {{ $emp->branch->name }}@endif @if ($emp?->team) · {{ $emp->team->name }}@endif
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="table-td whitespace-nowrap">
+                                    <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ $sch?->work_date?->format('d/m/Y') ?? '—' }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $sch?->shift?->name ?? 'Ca linh hoạt' }}</p>
+                                    <p class="text-xs text-slate-400 tabular-nums">{{ $timeStr }}</p>
+                                </td>
+                                <td class="table-td">
+                                    <span class="badge {{ $isMissingIn ? 'badge-danger' : 'badge-warning' }}">
+                                        <i class="bi {{ $isMissingIn ? 'bi-box-arrow-in-right' : 'bi-box-arrow-right' }}" aria-hidden="true"></i>
+                                        {{ $alert->alertTypeLabel() }}
+                                    </span>
+                                    <p class="text-xs text-slate-400 mt-1">Phát hiện {{ $alert->triggered_at?->format('H:i d/m/Y') }}</p>
+                                </td>
+                                <td class="table-td max-w-[240px]">
+                                    <span class="badge {{ $statusBadge[$alert->status] ?? 'badge-neutral' }}">{{ $alert->statusLabel() }}</span>
+                                    @if ($alert->status === 'open')
+                                        <p class="mt-1 text-xs text-amber-600 dark:text-amber-400"><i class="bi bi-eye-slash" aria-hidden="true"></i> NV chưa xác nhận</p>
+                                    @elseif ($alert->seen_at)
+                                        <p class="mt-1 text-xs text-blue-600 dark:text-blue-400"><i class="bi bi-check2-circle" aria-hidden="true"></i> NV đã xác nhận lúc {{ $alert->seen_at->format('H:i d/m/Y') }}</p>
+                                    @endif
+                                    @if ($alert->resolution_note)
+                                        <p class="mt-1 text-xs text-slate-600 dark:text-slate-400 break-words" title="{{ $alert->resolution_note }}">{{ \Illuminate\Support\Str::limit($alert->resolution_note, 80) }}</p>
+                                    @endif
+                                    @if ($alert->resolvedBy)
+                                        <p class="text-xs text-slate-400">Bởi: {{ $alert->resolvedBy->name }} ({{ $alert->resolved_at?->format('d/m/Y') }})</p>
+                                    @endif
+                                </td>
+                                <td class="table-td text-right" data-mcard-role="actions">
+                                    <div class="inline-flex flex-wrap items-center justify-end gap-1">
+                                        @if ($isOpen)
+                                            @can('manage-attendance-alerts')
+                                                <button type="button"
+                                                    onclick="openExcuseModal({{ $alert->id }}, {{ \Illuminate\Support\Js::from($emp?->name) }}, {{ \Illuminate\Support\Js::from(($sch?->work_date?->format('d/m/Y') ?? '') . ' (' . ($sch?->shift?->name ?? 'Ca linh hoạt') . ')') }}, {{ \Illuminate\Support\Js::from($alert->alertTypeLabel()) }})"
+                                                    class="btn-ghost btn-sm" title="Miễn cảnh báo">
+                                                    <i class="bi bi-shield-check"></i> Miễn
+                                                </button>
+                                            @endcan
+                                            @can('create-attendance-logs')
+                                                <a href="{{ route('attendance-logs.index', ['employee_id' => $emp?->id, 'work_date' => $sch?->work_date?->toDateString()]) }}"
+                                                    class="btn-ghost btn-sm text-pcrm-600 dark:text-pcrm-400" title="Chuyển tới trang chấm công để bổ sung log">
+                                                    <i class="bi bi-plus-circle"></i> Bổ sung log
+                                                </a>
+                                            @endcan
+                                        @else
+                                            <span class="text-slate-300 dark:text-slate-600 text-sm">—</span>
+                                        @endif
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="table-td text-center py-10 text-slate-400">
+                                    <i class="bi bi-check2-circle text-3xl mb-2 block text-emerald-500 opacity-70"></i>
+                                    <p>Không có cảnh báo chấm công nào phù hợp với bộ lọc.</p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        @if($alerts->hasPages())
-            <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-700">
+        @if ($alerts->hasPages())
+            <div class="card-footer">
                 {{ $alerts->links() }}
             </div>
         @endif
     </div>
-</div>
+@endsection
 
-@include('attendance-alerts.partials.excuse-modal')
+@push('modals')
+    @include('attendance-alerts.partials.excuse-modal')
+    @include('attendance-alerts.partials.excuse-all-modal')
+
+    <!-- Overlay for filter drawer -->
+    <div id="filterDrawerOverlay" class="fixed inset-0 bg-black/40 z-40 hidden opacity-0 transition-opacity duration-300 pointer-events-none" onclick="toggleFilterDrawer(false)"></div>
+
+    <!-- Right-Side Filter Drawer -->
+    <aside id="filterDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
+            <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
+                <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
+            </h3>
+            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+        <form action="{{ route('attendance-alerts.index') }}" method="GET" class="flex-1 flex flex-col overflow-y-auto">
+            @if (request()->filled('status'))
+                <input type="hidden" name="status" value="{{ request('status') }}">
+            @endif
+            <div class="p-5 space-y-4 flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Tìm kiếm</label>
+                    <div class="relative w-full">
+                        <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                        <input type="text" name="search" value="{{ request('search') }}"
+                               class="form-input pl-8 text-sm w-full" placeholder="Tên hoặc mã nhân viên...">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Loại cảnh báo</label>
+                    <select name="alert_type" class="form-input text-sm w-full">
+                        <option value="">Tất cả</option>
+                        <option value="missing_check_in" @selected(request('alert_type') === 'missing_check_in')>Thiếu Check-in</option>
+                        <option value="missing_check_out" @selected(request('alert_type') === 'missing_check_out')>Thiếu Check-out</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Chi nhánh</label>
+                    <select name="branch_id" class="form-input text-sm w-full">
+                        <option value="">Tất cả</option>
+                        @foreach ($branches as $b)
+                            <option value="{{ $b->id }}" @selected(request('branch_id') == $b->id)>{{ $b->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Đội nhóm</label>
+                    <select name="team_id" class="form-input text-sm w-full">
+                        <option value="">Tất cả</option>
+                        @foreach ($teams as $t)
+                            <option value="{{ $t->id }}" @selected(request('team_id') == $t->id)>{{ $t->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Phát hiện từ ngày</label>
+                    <input type="date" name="date_from" value="{{ request('date_from') }}" class="form-input text-sm w-full">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Phát hiện đến ngày</label>
+                    <input type="date" name="date_to" value="{{ request('date_to') }}" class="form-input text-sm w-full">
+                </div>
+            </div>
+            <div class="p-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-950/20 flex-shrink-0">
+                <button type="button" onclick="resetFilters()" class="btn-secondary flex-1 py-2.5 px-3 text-xs font-bold">Đặt lại</button>
+                <button type="submit" class="btn-primary flex-1 py-2.5 px-3 text-xs font-bold">Áp dụng</button>
+            </div>
+        </form>
+    </aside>
+@endpush
 
 @push('scripts')
 <script>
-function openModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('hidden');
-}
-
-function closeModal(id) {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('hidden');
-}
-
 function openExcuseModal(id, empName, shiftInfo, alertInfo) {
-    document.getElementById('excuseEmployeeName').textContent = empName;
+    document.getElementById('excuseEmployeeName').textContent = empName || '—';
     document.getElementById('excuseShiftInfo').textContent = shiftInfo;
     document.getElementById('excuseAlertInfo').textContent = alertInfo;
-    document.getElementById('excuseAlertForm').action = '/attendance-alerts/' + id + '/excuse';
+    document.getElementById('excuseAlertForm').action = '{{ url('/attendance-alerts') }}/' + id + '/excuse';
     openModal('excuseAlertModal');
+}
+
+function toggleFilterDrawer(open) {
+    const drawer = document.getElementById('filterDrawer');
+    const overlay = document.getElementById('filterDrawerOverlay');
+    if (open) {
+        overlay.classList.remove('hidden');
+        overlay.offsetHeight; // trigger reflow
+        overlay.classList.add('opacity-100', 'pointer-events-auto');
+        drawer.classList.remove('translate-x-full');
+    } else {
+        overlay.classList.remove('opacity-100', 'pointer-events-auto');
+        drawer.classList.add('translate-x-full');
+        setTimeout(() => {
+            if (drawer.classList.contains('translate-x-full')) {
+                overlay.classList.add('hidden');
+            }
+        }, 300);
+    }
+}
+
+function resetFilters() {
+    toggleFilterDrawer(false);
+    window.location.href = "{{ route('attendance-alerts.index') }}";
 }
 </script>
 @endpush
-@endsection

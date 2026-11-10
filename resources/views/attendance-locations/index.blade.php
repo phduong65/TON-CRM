@@ -34,7 +34,7 @@
                     <i class="bi bi-funnel text-xs"></i> Lọc
                 </button>
                 @if(request('branch_id'))
-                <a href="{{ route('attendance-locations.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm">
+                <a aria-label="Xóa bộ lọc" href="{{ route('attendance-locations.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm">
                     <i class="bi bi-x text-sm"></i>
                 </a>
                 @endif
@@ -121,6 +121,7 @@
         </div>
         @endif
     </div>
+    <x-bulk-delete module="attendance-locations" />
 @endsection
 
 @push('styles')
@@ -185,14 +186,14 @@ function ensureLocationMap(key, mapElId, latInputId, lngInputId, radiusInputId, 
 
     const map = L.map(mapElId).setView([lat, lng], 16);
     const isDark = document.documentElement.classList.contains('dark');
-    const tileUrl = isDark
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    L.tileLayer(tileUrl, {
-        maxZoom: 20,
-        subdomains: 'abcd',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    // CARTO basemaps giờ yêu cầu API key → dùng tile OpenStreetMap (không cần key), dark mode đảo màu bằng CSS filter
+    const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+    if (isDark) {
+        tileLayer.getContainer().style.filter = 'invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9)';
+    }
 
     const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
     const circle = L.circle([lat, lng], {

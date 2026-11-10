@@ -30,5 +30,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ThemeSeeder::class);
         $this->call(ShiftCoverageRequirementsSeeder::class);
         $this->call(RedzonePermissionSeeder::class);
+        $this->call(DeleteProcessedPenaltiesPermissionSeeder::class);
     }
 }

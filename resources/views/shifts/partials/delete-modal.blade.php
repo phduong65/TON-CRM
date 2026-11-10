@@ -22,7 +22,7 @@
             <button onclick="closeModal('deleteShiftModal')" class="btn-secondary flex-1">Hủy</button>
             <form id="deleteShiftForm" method="POST" class="flex-1">
                 @csrf @method('DELETE')
-                <button type="submit" class="w-full px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors">
+                <button type="submit" class="btn-danger w-full justify-center">
                     Xoá vĩnh viễn
                 </button>
             </form>

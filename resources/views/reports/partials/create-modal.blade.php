@@ -16,7 +16,7 @@
                 <i class="bi bi-flag-fill text-pcrm-500"></i>
                 Tạo báo cáo vi phạm
             </h3>
-            <button type="button" onclick="closeModal('createReportModal')"
+            <button aria-label="Đóng" type="button" onclick="closeModal('createReportModal')"
                     class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>

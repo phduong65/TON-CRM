@@ -388,7 +388,7 @@
             <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-file-earmark-text text-pcrm-600"></i> Chi tiết yêu cầu <span id="dtRequestCode" class="font-mono text-slate-550 text-sm"></span>
             </h3>
-            <button onclick="closeModal('requestDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('requestDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -529,7 +529,7 @@
         <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
             <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
         </h3>
-        <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+        <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
             <i class="bi bi-x-lg text-sm"></i>
         </button>
     </div>
@@ -596,7 +596,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-plus-circle text-pcrm-600"></i> Tạo yêu cầu
             </h3>
-            <button onclick="closeModal('createStaffRequestModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('createStaffRequestModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -610,7 +610,9 @@
                     <option value="late_early">Đi muộn về sớm</option>
                     <option value="leave">Nghỉ phép</option>
                     <option value="time_change">Thay đổi giờ vào/ra</option>
-                    <option value="overtime">Tăng ca</option>
+                    @if($isApprover || auth()->user()->employee?->canSubmitOvertimeRequest())
+                        <option value="overtime">Tăng ca</option>
+                    @endif
                     <option value="shift_swap">Đổi ca làm</option>
                 </select>
             </div>
@@ -861,7 +863,7 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white">Từ chối yêu cầu <span id="rejectStaffRequestCode"></span></h3>
-            <button onclick="closeModal('rejectStaffRequestModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('rejectStaffRequestModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -884,7 +886,7 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white">Duyệt yêu cầu <span id="approveLateEarlyCode"></span></h3>
-            <button onclick="closeModal('approveLateEarlyModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('approveLateEarlyModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -911,7 +913,7 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white">Xoá yêu cầu <span id="deleteHubCode"></span></h3>
-            <button onclick="closeModal('deleteHubModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('deleteHubModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -1524,7 +1526,8 @@ function openRequestDetailModal(source, id) {
                     li.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/20 text-xs';
                     const left = document.createElement('span');
                     left.className = 'font-semibold text-slate-800 dark:text-slate-200';
-                    left.textContent = s.name + (s.time ? ' · ' + s.time : '');
+                    left.textContent = s.name + (s.time ? ' · ' + s.time : '')
+                        + (s.fraction === 0 ? ' · nghỉ kèm (ca trùng giờ)' : '');
                     const right = document.createElement('span');
                     right.className = 'text-slate-500 dark:text-slate-400 tabular-nums shrink-0';
                     right.textContent = s.date;
@@ -1674,5 +1677,38 @@ function openRequestDetailModal(source, id) {
             document.getElementById('dtRequestSummary').innerHTML = '<p class="text-xs text-red-500 font-semibold text-center py-2">Đã xảy ra lỗi khi tải thông tin yêu cầu.</p>';
         });
 }
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const overtimeOption = document.querySelector('#srTypeSelect option[value="overtime"]');
+    if (!overtimeOption) return;
+
+    const fullTimeOvertimeEnabled = @json(\App\Models\Setting::getValue('overtime_full_time_enabled', '0') === '1');
+    const ownEmploymentType = @json(auth()->user()->employee?->employment_type);
+    const employeeInput = document.querySelector('#srStaffForm .emp-combobox-value');
+    const employeeDataEl = document.querySelector('#srStaffForm .emp-combobox-data');
+    const employees = employeeDataEl ? JSON.parse(employeeDataEl.textContent || '[]') : [];
+
+    function updateOvertimeAvailability() {
+        let employmentType = ownEmploymentType;
+        if (employeeInput) {
+            const selected = employees.find(employee => String(employee.id) === employeeInput.value);
+            employmentType = selected ? selected.employment_type : null;
+        }
+
+        const disabled = !fullTimeOvertimeEnabled && employmentType !== 'part_time';
+        overtimeOption.disabled = disabled;
+        overtimeOption.hidden = disabled;
+        overtimeOption.title = disabled ? 'Chỉ nhân viên part-time được gửi yêu cầu tăng ca theo chính sách hiện tại.' : '';
+
+        if (disabled && document.getElementById('srTypeSelect').value === 'overtime') {
+            document.getElementById('srTypeSelect').value = 'attendance_correction';
+            srSwitchType('attendance_correction');
+        }
+    }
+
+    employeeInput?.addEventListener('change', updateOvertimeAvailability);
+    updateOvertimeAvailability();
+});
 </script>
 @endpush

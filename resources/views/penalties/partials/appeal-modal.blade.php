@@ -5,7 +5,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-chat-left-text text-pcrm-600 dark:text-pcrm-400"></i> Gửi khiếu nại
             </h3>
-            <button onclick="closeModal('appealPenaltyModal')"
+            <button aria-label="Đóng" onclick="closeModal('appealPenaltyModal')"
                     class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>

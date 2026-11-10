@@ -36,6 +36,35 @@ class Employee extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Nhân viên chuyển sang nghỉ việc → tự huỷ các ca từ hôm nay trở đi (bỏ qua ca đã có chấm công)
+        static::updated(function (Employee $employee) {
+            if ($employee->wasChanged('is_active') && !$employee->is_active) {
+                $employee->cancelFutureShiftSchedules();
+            }
+        });
+    }
+
+    public function cancelFutureShiftSchedules(): int
+    {
+        $count = ShiftSchedule::where('employee_id', $this->id)
+            ->where('status', 'scheduled')
+            ->where('work_date', '>=', now()->toDateString())
+            ->whereDoesntHave('attendanceLog')
+            ->update(['status' => 'cancelled']);
+
+        if ($count > 0) {
+            activity()
+                ->performedOn($this)
+                ->causedBy(auth()->user())
+                ->withProperties(['cancelled_schedules' => $count])
+                ->log('cancelled_future_shift_schedules');
+        }
+
+        return $count;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -145,5 +174,12 @@ class Employee extends Model
     public function isEligibleForAnnualLeave(): bool
     {
         return $this->employment_type === 'full_time' && $this->is_office;
+    }
+
+    /** Nhân viên part-time luôn được gửi đơn tăng ca; nhân viên chính thức theo cài đặt công ty. */
+    public function canSubmitOvertimeRequest(): bool
+    {
+        return $this->employment_type === 'part_time'
+            || Setting::getValue('overtime_full_time_enabled', '0') === '1';
     }
 }

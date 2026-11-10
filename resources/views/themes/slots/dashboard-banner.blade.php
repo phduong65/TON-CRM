@@ -14,54 +14,59 @@
     $subtitle = $content['dashboardSubtitle'] ?? 'Khởi đầu ngày mới bứt phá mục tiêu và gặt hái nhiều thành công!';
 
     $slug = $theme['slug'] ?? '';
-    $isTet = str_contains($slug, 'tet');
+    $isTet = $slug === 'tet-nguyen-dan';
     $isQuocKhanh = str_contains($slug, 'quoc-khanh') || str_contains($slug, '2-9');
-    $badgeTag = $isTet ? 'Xuân Bính Ngọ · TON Capital' : ($isQuocKhanh ? 'Kỷ Niệm 2/9 · Tự Hào Non Sông' : 'TON-HR Enterprise');
-    $icon = $isTet ? '🧧' : ($isQuocKhanh ? '🇻🇳' : '✨');
+    $badgeTag = $content['badgeTag'] ?? ($isTet ? 'Xuân Bính Ngọ · TON Capital' : ($isQuocKhanh ? 'Kỷ Niệm 2/9 · Tự Hào Non Sông' : 'TON-HR Enterprise'));
+    $icon = $content['icon'] ?? ($isTet ? '🧧' : ($isQuocKhanh ? '🇻🇳' : '✨'));
+    // Màu banner lấy từ config theme (colors.bannerBg/badgeBg/badgeText/highlight), mặc định tông đỏ Tết
+    $bannerBg = $theme['colors']['bannerBg'] ?? '#6B0612';
+    $badgeBg = $theme['colors']['badgeBg'] ?? '#FBBF24';
+    $badgeText = $theme['colors']['badgeText'] ?? '#450A0A';
+    $highlight = $theme['colors']['highlight'] ?? '#FDE68A';
 @endphp
 
 @if($horizontalBanner && file_exists(public_path($horizontalBanner)))
     {{-- Widescreen Rich Horizontal Hero Banner with Pixel-Perfect Aspect & Fit --}}
-    <div class="group mb-5 rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg border border-red-900/20 relative min-h-[170px] sm:min-h-[190px] md:h-[210px] flex items-center bg-[#6B0612] text-white">
+    <div class="group mb-5 rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg relative min-h-[170px] sm:min-h-[190px] md:h-[210px] flex items-center text-white" style="background-color: {{ $bannerBg }};">
         {{-- Right-Anchored Artwork with Cover Fit --}}
         <div class="absolute right-0 top-0 bottom-0 w-full sm:w-[70%] md:w-[58%] lg:w-[50%] h-full overflow-hidden pointer-events-none">
             <img src="{{ asset($horizontalBanner) }}"
                  alt="{{ $theme['name'] }}"
                  class="w-full h-full object-cover object-right select-none pointer-events-none transition-transform duration-700 group-hover:scale-105">
             {{-- Seamless horizontal fade into background color --}}
-            <div class="absolute inset-y-0 left-0 w-24 sm:w-36 bg-gradient-to-r from-[#6B0612] to-transparent pointer-events-none"></div>
+            <div class="absolute inset-y-0 left-0 w-24 sm:w-36 pointer-events-none" style="background: linear-gradient(to right, {{ $bannerBg }}, transparent);"></div>
         </div>
 
         {{-- Gradient Overlay for 100% Typography Contrast on Left Side --}}
-        <div class="absolute inset-0 bg-gradient-to-r from-[#6B0612] via-[#6B0612]/95 sm:via-[#6B0612]/85 to-transparent w-full sm:w-3/4 md:w-3/5 pointer-events-none"></div>
+        <div class="absolute inset-0 w-full sm:w-3/4 md:w-3/5 pointer-events-none" style="background: linear-gradient(to right, {{ $bannerBg }}, color-mix(in srgb, {{ $bannerBg }} 85%, transparent), transparent);"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"></div>
 
         {{-- Content Overlay --}}
         <div class="relative z-10 p-5 sm:p-7 max-w-2xl space-y-2">
             <div class="flex items-center gap-2 flex-wrap">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-400 text-red-950 shadow-xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping"></span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider shadow-xs" style="background-color: {{ $badgeBg }}; color: {{ $badgeText }};">
+                    <span class="select-none">{{ $icon }}</span>
                     {{ $theme['name'] }}
                 </span>
-                <span class="text-xs text-amber-200/90 font-medium">{{ $badgeTag }}</span>
+                <span class="text-xs font-medium" style="color: {{ $highlight }};">{{ $badgeTag }}</span>
             </div>
 
             <h2 class="text-lg sm:text-2xl font-black text-white tracking-tight drop-shadow-sm leading-snug">
                 {{ $greeting }}
             </h2>
 
-            <p class="text-xs sm:text-sm text-red-100/90 leading-relaxed drop-shadow-xs max-w-md line-clamp-2">
+            <p class="text-xs sm:text-sm text-white/85 leading-relaxed drop-shadow-xs max-w-md line-clamp-2">
                 {{ $subtitle }}
             </p>
 
             <div class="pt-1 flex items-center gap-2.5 flex-wrap">
                 <a href="{{ route('shift-schedules.index') }}"
-                   class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-red-900 shadow-sm transition hover:shadow">
+                   class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white shadow-sm transition hover:shadow" style="color: {{ $bannerBg }};">
                     <i class="bi bi-calendar-event"></i>
                     <span>Lịch trực & Ca làm</span>
                 </a>
                 <a href="{{ route('rankings.index') }}"
-                   class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-red-950/40 hover:bg-red-950/60 text-amber-200 border border-amber-300/30 transition">
+                   class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-black/30 hover:bg-black/45 border border-white/25 transition" style="color: {{ $highlight }};">
                     <i class="bi bi-trophy"></i>
                     <span>Bảng vinh danh</span>
                 </a>

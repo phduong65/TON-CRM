@@ -9,7 +9,7 @@
                 </span>
                 <span>Tạo chủ đề & sự kiện mới</span>
             </h3>
-            <button type="button" onclick="closeModal('createThemeModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+            <button aria-label="Đóng" type="button" onclick="closeModal('createThemeModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -18,6 +18,7 @@
         <form method="POST" action="{{ route('themes.store') }}" class="flex flex-col flex-1 min-h-0">
             @csrf
             <input type="hidden" name="_modal" value="createThemeModal">
+            <input type="hidden" name="holiday_artwork" id="createHolidayArtwork" value="{{ old('holiday_artwork') }}">
 
             <div class="min-h-0 overflow-y-auto px-5 sm:px-7 py-5 space-y-6 flex-1">
 
@@ -33,11 +34,26 @@
                         <button type="button" onclick="applyPreset('tet')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
                             🧧 Tết Nguyên Đán
                         </button>
+                        <button type="button" onclick="applyPreset('tetduong')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
+                            🎆 Tết Dương lịch
+                        </button>
                         <button type="button" onclick="applyPreset('quockhanh')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
                             🇻🇳 Quốc khánh 2/9
                         </button>
                         <button type="button" onclick="applyPreset('phunu')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
-                            🌸 Phụ nữ 8/3 & 20/10
+                            🌸 Phụ nữ 8/3
+                        </button>
+                        <button type="button" onclick="applyPreset('phunu20')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
+                            💐 Phụ nữ 20/10
+                        </button>
+                        <button type="button" onclick="applyPreset('giaiPhong')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
+                            🇻🇳 Ngày 30/4
+                        </button>
+                        <button type="button" onclick="applyPreset('laoDong')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
+                            🛠️ Ngày 1/5
+                        </button>
+                        <button type="button" onclick="applyPreset('halloween')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
+                            🎃 Halloween
                         </button>
                         <button type="button" onclick="applyPreset('noel')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-pcrm-500 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/20 text-xs font-semibold text-slate-700 dark:text-slate-200 transition shadow-2xs">
                             🎄 Giáng sinh (Noel)
@@ -153,6 +169,7 @@
                             </div>
                         </div>
                     </div>
+                    @include('themes.partials.extra-color-fields', ['mode' => 'create'])
                 </div>
 
                 {{-- Group 4: Greetings & Texts --}}
@@ -214,6 +231,13 @@
                 dash: '🧧 Chúc mừng năm mới, :name!',
                 trust: 'Hệ thống nội bộ TON Capital · Chúc mừng năm mới'
             },
+            tetduong: {
+                name: 'Tết Dương lịch', slug: 'tet-duong-lich-moi', level: '2', priority: 82,
+                accent: '#244A8F', greeting: '🎆 Chúc mừng năm mới',
+                sub: 'Chúc bạn một khởi đầu mới nhiều niềm vui và thành công!',
+                dash: '🎆 Chúc mừng năm mới, :name!',
+                trust: 'Hệ thống nội bộ TON Capital · Chào năm mới'
+            },
             quockhanh: {
                 name: 'Quốc khánh 2/9',
                 slug: 'quoc-khanh-2-9-moi',
@@ -226,8 +250,8 @@
                 trust: 'Hệ thống nội bộ TON Capital · Chào mừng Quốc khánh 2/9'
             },
             phunu: {
-                name: 'Ngày Phụ Nữ',
-                slug: 'phu-nu-viet-nam',
+                name: 'Quốc tế Phụ nữ 8/3',
+                slug: 'quoc-te-phu-nu-8-3-moi',
                 level: '1',
                 priority: 70,
                 accent: '#DB2777',
@@ -236,12 +260,45 @@
                 dash: '🌸 Chúc mừng ngày Phụ Nữ, :name!',
                 trust: 'Hệ thống nội bộ TON Capital · Tôn vinh phái đẹp'
             },
+            phunu20: {
+                name: 'Phụ nữ Việt Nam 20/10', slug: 'phu-nu-viet-nam-20-10-moi', level: '2', priority: 70,
+                accent: '#BE3A74', greeting: '💐 Chúc mừng Ngày Phụ nữ Việt Nam 20/10',
+                sub: 'Tri ân và chúc mừng phái đẹp TON Capital luôn hạnh phúc và tỏa sáng!',
+                dash: '💐 Chúc mừng 20/10, :name!', trust: 'Hệ thống nội bộ TON Capital · Mừng ngày Phụ nữ Việt Nam'
+            },
+            giaiPhong: {
+                name: 'Giải phóng miền Nam 30/4', slug: 'giai-phong-30-4-moi', level: '1', priority: 75,
+                accent: '#B91C1C', greeting: '🇻🇳 Chào mừng ngày 30/4',
+                sub: 'Kỷ niệm Ngày Giải phóng miền Nam, thống nhất đất nước.',
+                dash: '🇻🇳 Chào mừng kỷ niệm 30/4, :name!', trust: 'Hệ thống nội bộ TON Capital · Tự hào Việt Nam'
+            },
+            laoDong: {
+                name: 'Quốc tế Lao động 1/5', slug: 'quoc-te-lao-dong-1-5-moi', level: '1', priority: 72,
+                accent: '#A85A12', greeting: '🛠️ Chúc mừng Ngày Quốc tế Lao động',
+                sub: 'Tôn vinh sự cống hiến và nhiệt huyết của mọi thành viên.',
+                dash: '🛠️ Chúc mừng Ngày Quốc tế Lao động, :name!', trust: 'Hệ thống nội bộ TON Capital · Tri ân người lao động'
+            },
+            halloween: {
+                name: 'Halloween', slug: 'halloween-moi', level: '2', priority: 85,
+                accent: '#C65A19', greeting: '🎃 Happy Halloween!',
+                sub: 'Chúc cả nhà một mùa Halloween vui vẻ và nhiều điều bất ngờ.',
+                dash: '🎃 Happy Halloween, :name!', trust: 'Hệ thống nội bộ TON Capital · Happy Halloween'
+            },
             noel: {
                 name: 'Giáng Sinh / Noel',
                 slug: 'giang-sinh-noel',
                 level: '2',
                 priority: 80,
-                accent: '#059669',
+                accent: '#8f0500',
+                colors: {
+                    accentSecondary: '#044529',
+                    accentContrast: '#fffbe9',
+                    bgTint: '#fffbe9',
+                    bannerBg: '#8f0500',
+                    badgeBg: '#ffecc5',
+                    badgeText: '#562400',
+                    highlight: '#ffecc5'
+                },
                 greeting: '🎄 Chúc mừng Giáng sinh',
                 sub: 'Kính chúc bạn và gia đình một mùa Giáng sinh an lành và ấm áp!',
                 dash: '🎄 Chúc mừng Giáng sinh ấm áp, :name!',
@@ -263,12 +320,41 @@
         const p = presets[type];
         if (!p) return;
 
+        const artworkByType = {
+            tet: 'tet-nguyen-dan', tetduong: 'tet-duong-lich', quockhanh: 'quoc-khanh-2-9',
+            phunu: 'quoc-te-phu-nu-8-3', phunu20: 'phu-nu-viet-nam-20-10',
+            giaiPhong: 'giai-phong-30-4', laoDong: 'quoc-te-lao-dong-1-5',
+            halloween: 'halloween', noel: 'noel', sinhnhat: 'sinh-nhat-ton-capital'
+        };
+        const colorsByType = {
+            tet: ['#D9A435', '#FFFFFF', '#FFF7ED', '#6B0612', '#FDE68A', '#5B1608', '#FFE3A0'],
+            tetduong: ['#C99A42', '#FFFFFF', '#EEF4FF', '#101C3C', '#F7E7BD', '#29223E', '#F4C977'],
+            quockhanh: ['#E6B743', '#FFFFFF', '#FFF8ED', '#73161D', '#FCE8A4', '#632019', '#FFE59B'],
+            phunu: ['#8E5ACB', '#FFFFFF', '#FFF2F8', '#552052', '#FAD5EA', '#552052', '#FFD7E9'],
+            phunu20: ['#D885A9', '#FFFFFF', '#FFF2F7', '#682345', '#FAD6E3', '#682345', '#FFE0EC'],
+            giaiPhong: ['#D9A441', '#FFFFFF', '#FFF7ED', '#671A1A', '#FBE5A3', '#5B2214', '#FFE6A3'],
+            laoDong: ['#176B68', '#FFFFFF', '#FFF7E8', '#173C44', '#F7DBAA', '#473018', '#FFE1A1'],
+            halloween: ['#8052B8', '#FFFFFF', '#FFF6ED', '#211432', '#FFC985', '#3A1D35', '#FFCB8F'],
+            sinhnhat: ['#8C71C8', '#FFFFFF', '#F1F3FF', '#192A61', '#F5D79E', '#3D3155', '#FFE2A1']
+        };
+        const keys = ['accentSecondary', 'accentContrast', 'bgTint', 'bannerBg', 'badgeBg', 'badgeText', 'highlight'];
+        const palette = colorsByType[type];
+        if (palette) p.colors = Object.fromEntries(keys.map((key, index) => [key, palette[index]]));
+        document.getElementById('createHolidayArtwork').value = artworkByType[type] || '';
+
         document.getElementById('createName').value = p.name;
         document.getElementById('createSlug').value = p.slug;
         document.getElementById('createLevel').value = p.level;
         document.getElementById('createPriority').value = p.priority;
         document.getElementById('createAccent').value = p.accent;
         document.getElementById('createAccentPicker').value = p.accent;
+        document.querySelectorAll('#createThemeModal [data-theme-color-key]').forEach(function(input) {
+            const value = p.colors?.[input.dataset.themeColorKey] ?? input.dataset.default;
+            input.value = value;
+            if (/^#[0-9a-fA-F]{6}$/.test(value)) {
+                document.getElementById(input.id + 'Picker').value = value;
+            }
+        });
         document.getElementById('createLoginGreeting').value = p.greeting;
         document.getElementById('createLoginSubtitle').value = p.sub;
         document.getElementById('createDashboardGreeting').value = p.dash;

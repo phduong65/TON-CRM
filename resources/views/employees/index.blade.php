@@ -28,12 +28,12 @@
 
         <div class="card-body p-0">
             <div class="table-container border-0 rounded-none">
-                <table class="table-base">
+                <table class="table-base employees-table">
                     <thead>
                         <tr>
                             <th class="table-th">Mã NV</th>
                             <th class="table-th" data-mcard-title>Họ và tên</th>
-                            <th class="table-th">Email</th>
+                            <th class="table-th employee-email-col">Email</th>
                             <th class="table-th">Chi nhánh</th>
                             <th class="table-th">Đội nhóm</th>
                             <th class="table-th">Chức vụ</th>
@@ -46,7 +46,7 @@
                         @forelse($employees as $emp)
                         <tr class="table-tr-hover">
                             <td class="table-td font-mono text-xs">{{ $emp->code ?? '—' }}</td>
-                            <td class="table-td font-medium">
+                            <td class="table-td font-medium min-w-44">
                                 <div class="flex items-center gap-2.5">
                                     <x-employee-avatar :employee="$emp" size="w-8 h-8" />
                                     <a href="{{ route('employees.show', $emp) }}" class="text-pcrm-600 dark:text-pcrm-400 hover:underline">
@@ -54,7 +54,7 @@
                                     </a>
                                 </div>
                             </td>
-                            <td class="table-td text-slate-500">{{ $emp->email ?? '—' }}</td>
+                            <td class="table-td text-slate-500 employee-email-col">{{ $emp->email ?? '—' }}</td>
                             <td class="table-td">{{ $emp->branch->name ?? '—' }}</td>
                             <td class="table-td">{{ $emp->team->name ?? '—' }}</td>
                             <td class="table-td">{{ $emp->position?->name ?? '—' }}</td>
@@ -91,9 +91,21 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" class="table-td text-center py-8 text-slate-400">
-                                <i class="bi bi-person-x text-3xl mb-2 block opacity-40"></i>
-                                <p>Chưa có nhân viên nào</p>
+                            <td colspan="9" class="table-td text-center py-8">
+                                @if (request()->anyFilled(['search', 'branch_id', 'team_id', 'status']))
+                                    <i class="bi bi-search text-3xl mb-2 block text-slate-400" aria-hidden="true"></i>
+                                    <p class="font-semibold text-slate-700 dark:text-slate-200">Không tìm thấy nhân viên phù hợp</p>
+                                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.</p>
+                                @else
+                                      <i class="bi bi-people mb-2 block text-4xl text-slate-400" aria-hidden="true"></i>
+                                    <p class="font-semibold text-slate-700 dark:text-slate-200">Chưa có nhân viên nào</p>
+                                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Danh sách sẽ hiển thị khi nhân viên được thêm vào hệ thống.</p>
+                                    @can('create-employees')
+                                        <button type="button" onclick="openModal('createEmployeeModal')" class="btn-primary mt-4">
+                                            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
+                                        </button>
+                                    @endcan
+                                @endif
                             </td>
                         </tr>
                         @endforelse
@@ -108,6 +120,7 @@
         @endif
     </div>
 
+    <x-bulk-delete module="employees" />
 @endsection
 
 @push('modals')
@@ -124,7 +137,7 @@
             <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
                 <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
             </h3>
-            <button type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
+            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>

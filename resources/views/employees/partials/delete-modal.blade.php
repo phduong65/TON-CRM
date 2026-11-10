@@ -14,7 +14,7 @@
         {{-- Option 1: Resign --}}
         <div class="rounded-lg border border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-900/10 p-4 mb-3">
             <div class="flex items-start gap-3 mb-3">
-                <i class="bi bi-briefcase-x text-amber-600 dark:text-amber-400 text-lg mt-0.5 shrink-0"></i>
+                <i class="bi bi-briefcase text-amber-600 dark:text-amber-400 text-lg mt-0.5 shrink-0"></i>
                 <div>
                     <p class="font-medium text-sm text-slate-800 dark:text-slate-200">Đánh dấu nghỉ việc</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Giữ lại toàn bộ dữ liệu lịch sử. Nhân viên không còn xuất hiện trong bảng xếp hạng và các báo cáo.</p>
@@ -25,7 +25,7 @@
                 <input type="hidden" name="_delete_type" value="resign">
                 <button type="submit"
                         class="w-full px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium transition-colors">
-                    <i class="bi bi-briefcase-x mr-1"></i> Đánh dấu nghỉ việc
+                    <i class="bi bi-briefcase mr-1"></i> Đánh dấu nghỉ việc
                 </button>
             </form>
         </div>

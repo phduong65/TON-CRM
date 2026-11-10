@@ -59,38 +59,7 @@
                         $isLeaveAdjusted = (bool) ($s->adjusted_start_time || $s->adjusted_end_time);
 
                         // Dữ liệu dùng cho modal chi tiết
-                        $singleCellData = [[
-                            'id' => $s->id,
-                            'shift_id' => $s->shift_id,
-                            'is_flexible' => $isFlexible,
-                            'shift_name' => $s->shift?->name ?? 'Ca linh hoạt',
-                            'shift_code' => $s->shift?->code,
-                            'start_time' => $startTime,
-                            'end_time' => $endTime,
-                            'leave_adjusted' => $isLeaveAdjusted,
-                            'is_wfh' => $isWfh,
-                            'custom_start_time' => $s->custom_start_time ? substr($s->custom_start_time, 0, 5) : null,
-                            'custom_end_time' => $s->custom_end_time ? substr($s->custom_end_time, 0, 5) : null,
-                            'custom_break_minutes' => $s->custom_break_minutes,
-                            'custom_is_overnight' => $isOvernight,
-                            'custom_is_wfh' => $isWfh,
-                            'assignment_type' => $s->assignment_type,
-                            'batch_id' => $s->batch_id,
-                            'note' => $s->note,
-                            'assigned_by' => $s->assignedBy?->name,
-                            'created_at' => $s->created_at?->format('d/m/Y H:i'),
-                            'attendance' => $log ? [
-                                'id' => $log->id,
-                                'check_in_at' => $log->check_in_at?->format('H:i:s'),
-                                'check_out_at' => $log->check_out_at?->format('H:i:s'),
-                                'late_minutes' => $log->late_minutes,
-                                'early_minutes' => $log->early_minutes,
-                                'check_in_method' => $log->check_in_method,
-                                'check_out_method' => $log->check_out_method,
-                                'device_changed' => $log->deviceChanged(),
-                                'overtime_hours' => (float) $log->overtime_hours,
-                            ] : null,
-                        ]];
+                        $singleCellKey = \App\Support\ShiftDayCellPresenter::register([$s], (bool) $isOwn);
                     @endphp
                     <tr class="table-tr-hover sched-list-row" data-day="{{ $dayStr }}">
                         {{-- Ngày làm việc --}}
@@ -200,7 +169,7 @@
                         <td class="table-td py-2.5 px-3 text-right">
                             <div class="inline-flex items-center gap-1 justify-end">
                                 <button type="button"
-                                    onclick="openDayDetailModal({{ $s->employee_id }}, {{ Illuminate\Support\Js::from($emp?->name ?? '') }}, '{{ $dayStr }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, {{ Illuminate\Support\Js::from($singleCellData) }}, { isOwnEmployee: {{ $isOwn ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
+                                    onclick="openDayDetailModal({{ $s->employee_id }}, {{ Illuminate\Support\Js::from($emp?->name ?? '') }}, '{{ $dayStr }}', {{ Illuminate\Support\Js::from($day->format('d/m/Y')) }}, shiftDayCells('{{ $singleCellKey }}'), { isOwnEmployee: {{ $isOwn ? 'true' : 'false' }}, dayIsFutureOrToday: {{ $day->gte(today()) ? 'true' : 'false' }} })"
                                     class="p-1 rounded text-slate-400 hover:text-pcrm-600 hover:bg-pcrm-50 dark:hover:bg-pcrm-900/30 transition-colors"
                                     title="Xem chi tiết & chấm công">
                                     <i class="bi bi-eye text-sm"></i>

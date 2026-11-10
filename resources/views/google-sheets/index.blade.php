@@ -234,7 +234,7 @@
             </p>
             <p class="text-xs text-slate-400 dark:text-slate-500 flex items-start gap-2">
                 <i class="bi bi-info-circle shrink-0 mt-0.5"></i>
-                <span>Cột quan hệ <span class="badge badge-info" style="font-size:0.7rem">Quy Chế</span> / <span class="badge badge-info" style="font-size:0.7rem">Danh Mục</span>: hệ thống đẩy dạng <code class="bg-slate-100 dark:bg-slate-700 px-1 rounded">1 - Tên</code>. Import chấp nhận dạng đó, chỉ ID, hoặc chỉ tên danh mục.</span>
+                <span>Cột quan hệ <span class="badge badge-info" style="font-size:0.7rem">Quy Chế</span> / <span class="badge badge-info" style="font-size:0.7rem">Danh Mục</span>: hệ thống đẩy dạng <code class="bg-slate-100 dark:bg-slate-700 dark:text-slate-200 px-1 rounded">1 - Tên</code>. Import chấp nhận dạng đó, chỉ ID, hoặc chỉ tên danh mục.</span>
             </p>
         </div>
     </div>

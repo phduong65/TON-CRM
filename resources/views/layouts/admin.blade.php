@@ -19,12 +19,10 @@
         }
     </script>
     <title>@yield('title', config('app.name', 'TON-HR'))</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('assets/images/logos/tonhrm-submark-opt' . \App\Models\Setting::getValue('tonhrm_logo_option', '2-a') . '.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('assets/images/logos/tonhrm-mark-256.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/phosphor-icons/1.4.2/css/phosphor.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,300..800;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -32,13 +30,17 @@
     @stack('styles')
     <style>
         :root {
-            --theme-accent: {{ $activeTheme['colors']['accent'] ?? '#2F55E7' }};
+            --theme-accent: {{ $activeTheme['colors']['accent'] ?? 'var(--hx-2F55E7, #2F55E7)' }};
             --theme-accent-contrast: {{ $activeTheme['colors']['accentContrast'] ?? '#FFFFFF' }};
             --theme-bg-tint: {{ $activeTheme['colors']['bgTint'] ?? 'transparent' }};
+            --theme-accent-secondary: {{ $activeTheme['colors']['accentSecondary'] ?? '#4F46E5' }};
+            --theme-badge-bg: {{ $activeTheme['colors']['badgeBg'] ?? '#DBEAFE' }};
+            --theme-badge-text: {{ $activeTheme['colors']['badgeText'] ?? '#1E3A8A' }};
         }
     </style>
+    @include('themes.slots.palette')
 </head>
-<body class="bg-[#F5F7FB] dark:bg-slate-900 min-h-screen" style="@if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 35%, #F5F7FB); @endif">
+<body class="bg-[#F5F7FB] dark:bg-slate-900 min-h-screen {{ !empty($activeTheme['id']) && ($activeTheme['slug'] ?? '') !== 'default' ? 'theme-holiday' : '' }} {{ ($activeTheme['slug'] ?? '') === 'noel' ? 'theme-noel' : '' }}" style="@if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 35%, #F5F7FB); @endif">
 
     @include('components.splash-loader')
     @include('components.page-loader')
@@ -59,17 +61,17 @@
     @include('components.topbar')
 
     <!-- Body layout: left panel + main content -->
-    <div class="flex h-screen lg:h-[calc(100vh-70px)]">
+    <div class="flex h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-70px)]">
 
         <!-- Left Profile Panel -->
         @include('components.sidebar')
 
         <!-- Main content scroll area -->
-        <div class="flex-1 overflow-y-auto flex flex-col">
+        <div class="relative flex-1 min-w-0 overflow-y-auto flex flex-col">
             <main id="main-content" tabindex="-1" class="flex-1 px-4 py-5 md:px-6 2xl:px-8 lg:py-6 2xl:py-7 pcrm-animate-in">
                 <div class="mx-auto w-full">
                 @hasSection('page-title')
-                <div class="pcrm-page-head mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="pcrm-page-head card mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="min-w-0">
                             @hasSection('breadcrumb')
@@ -117,7 +119,7 @@
                 <!-- Icon -->
                 <div id="pcrm-alert-icon-wrap"
                      class="pcrm-alert-icon-wrap w-20 h-20 rounded-full mx-auto mb-5 flex items-center justify-center">
-                    <svg id="pcrm-alert-icon-svg" viewBox="0 0 52 52" class="w-10 h-10" fill="none"></svg>
+                    <i id="pcrm-alert-icon" class="bi bi-info-circle text-[40px]" aria-hidden="true"></i>
                 </div>
 
                 <!-- Title -->
@@ -280,30 +282,6 @@
             },
         };
 
-        function svgCheck(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<path class="pcrm-alert-check-path" d="M14 26 L22 35 L38 18" stroke="' + color + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
-        }
-        function svgX(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<line class="pcrm-alert-x-left"  x1="16" y1="16" x2="36" y2="36" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>'
-                 + '<line class="pcrm-alert-x-right" x1="36" y1="16" x2="16" y2="36" stroke="' + color + '" stroke-width="4" stroke-linecap="round"/>';
-        }
-        function svgExclaim(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<g class="pcrm-alert-exclaim-path">'
-                 + '<line x1="26" y1="13" x2="26" y2="30" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round"/>'
-                 + '<circle cx="26" cy="38" r="2.5" fill="' + color + '"/>'
-                 + '</g>';
-        }
-        function svgInfo(color) {
-            return '<circle cx="26" cy="26" r="24" stroke="' + color + '" stroke-width="3.5" fill="none"/>'
-                 + '<g class="pcrm-alert-exclaim-path">'
-                 + '<circle cx="26" cy="16" r="2.5" fill="' + color + '"/>'
-                 + '<line x1="26" y1="23" x2="26" y2="38" stroke="' + color + '" stroke-width="4.5" stroke-linecap="round"/>'
-                 + '</g>';
-        }
-
         window.pcrmAlert = function (type, title, message, options) {
             var cfg = CONFIG[type] || CONFIG.info;
             var opts = options || {};
@@ -314,7 +292,7 @@
             var box     = document.getElementById('pcrm-alert-box');
             var stripe  = document.getElementById('pcrm-alert-stripe');
             var iconWrap = document.getElementById('pcrm-alert-icon-wrap');
-            var iconSvg = document.getElementById('pcrm-alert-icon-svg');
+            var icon = document.getElementById('pcrm-alert-icon');
             var titleEl = document.getElementById('pcrm-alert-title');
             var msgEl   = document.getElementById('pcrm-alert-message');
             var btn     = document.getElementById('pcrm-alert-btn');
@@ -329,9 +307,9 @@
             // Icon background
             iconWrap.style.background = isDark ? cfg.iconBgDark : cfg.iconBg;
 
-            // Icon SVG
-            var svgMap = { check: svgCheck, x: svgX, exclaim: svgExclaim, info: svgInfo };
-            iconSvg.innerHTML = (svgMap[cfg.icon] || svgInfo)(cfg.iconColor);
+            var iconMap = { check: 'check-circle', x: 'x-circle', exclaim: 'exclamation-circle', info: 'info-circle' };
+            icon.className = 'bi bi-' + (iconMap[cfg.icon] || 'info-circle') + ' text-[40px]';
+            icon.style.color = cfg.iconColor;
 
             // Text
             titleEl.textContent = title || '';

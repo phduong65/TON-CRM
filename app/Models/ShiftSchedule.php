@@ -70,27 +70,33 @@ class ShiftSchedule extends Model
             ->where('employee_id', $employeeId)
             ->where('status', 'scheduled')
             ->where(function ($query) use ($today, $yesterday, $isEarlyMorning) {
-                if ($isEarlyMorning) {
-                    $query->where('work_date', $yesterday)
-                        ->where(function ($qq) {
-                            $qq->where('custom_is_overnight', true)
-                                ->orWhereColumn('custom_end_time', '<=', 'custom_start_time')
-                                ->orWhereHas('shift', function ($sq) {
-                                    $sq->where('is_overnight', true)
-                                        ->orWhereColumn('end_time', '<=', 'start_time');
-                                });
+                $overnight = function ($qq) {
+                    $qq->where('custom_is_overnight', true)
+                        ->orWhereColumn('custom_end_time', '<=', 'custom_start_time')
+                        ->orWhereHas('shift', function ($sq) {
+                            $sq->where('is_overnight', true)
+                                ->orWhereColumn('end_time', '<=', 'start_time');
                         });
+                };
+
+                if ($isEarlyMorning) {
+                    $query->where('work_date', $yesterday)->where($overnight);
                 } else {
                     $query->where('work_date', $today);
                 }
 
-                // Ca của hôm qua đã check-in mà chưa check-out luôn phải còn hiện (dù không qua đêm
-                // hoặc đã qua mốc 3h sáng) — nếu không, nhân viên sang ngày mới sẽ mất nút check-out.
-                $query->orWhere(function ($qq) use ($yesterday) {
+                // Ca của hôm qua đã check-in mà chưa check-out vẫn hiện để check-out được, nhưng chỉ
+                // với ca qua đêm hoặc khi chưa qua mốc 3h sáng. Ca thường quên check-out mà sang
+                // ngày mới thì KHÔNG cho check-out bù (sẽ bị cắt về giờ kết thúc ca và được tính đủ
+                // công) — nhân viên phải gửi đơn "Thay đổi giờ vào/ra".
+                $query->orWhere(function ($qq) use ($yesterday, $isEarlyMorning, $overnight) {
                     $qq->where('work_date', $yesterday)
                         ->whereHas('attendanceLog', function ($lq) {
                             $lq->whereNotNull('check_in_at')->whereNull('check_out_at');
                         });
+                    if (!$isEarlyMorning) {
+                        $qq->where($overnight);
+                    }
                 });
             });
     }

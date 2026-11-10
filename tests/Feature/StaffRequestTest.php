@@ -265,6 +265,8 @@ class StaffRequestTest extends TestCase
 
     public function test_employee_can_create_overtime_request(): void
     {
+        $this->staffEmployee->update(['employment_type' => 'part_time']);
+
         $response = $this->actingAs($this->staffUser)->post(route('staff-requests.store'), [
             'type'         => 'overtime',
             'work_date'    => now()->toDateString(),
@@ -312,6 +314,8 @@ class StaffRequestTest extends TestCase
      */
     public function test_employee_can_create_overnight_overtime_request(): void
     {
+        $this->staffEmployee->update(['employment_type' => 'part_time']);
+
         $response = $this->actingAs($this->staffUser)->post(route('staff-requests.store'), [
             'type'         => 'overtime',
             'work_date'    => now()->toDateString(),

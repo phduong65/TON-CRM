@@ -62,7 +62,15 @@ class ThemesAdminTest extends TestCase
             'status'             => 'scheduled',
             'start_at'           => '2026-12-20T00:00',
             'end_at'             => '2026-12-26T23:59',
-            'accent_color'       => '#059669',
+            'accent_color'       => '#8f0500',
+            'holiday_artwork'    => 'noel',
+            'accent_secondary_color' => '#044529',
+            'accent_contrast_color' => '#fffbe9',
+            'bg_tint' => '#fffbe9',
+            'banner_bg_color' => '#8f0500',
+            'badge_bg_color' => '#ffecc5',
+            'badge_text_color' => '#562400',
+            'highlight_color' => '#ffecc5',
             'login_greeting'     => 'Merry Christmas 2026',
             'login_subtitle'     => 'Chúc mừng Giáng sinh an lành!',
             'dashboard_greeting' => 'Chúc mừng Giáng sinh, :name!',
@@ -79,6 +87,14 @@ class ThemesAdminTest extends TestCase
         $this->assertDatabaseHas('theme_audit_logs', [
             'action' => 'created',
         ]);
+        $colors = Theme::where('slug', 'noel-2026')->firstOrFail()->config['colors'];
+        $this->assertSame('#8f0500', $colors['accent']);
+        $this->assertSame('#044529', $colors['accentSecondary']);
+        $this->assertSame('#ffecc5', $colors['badgeBg']);
+        $this->assertSame(
+            'assets/images/themes/noel-dashboard-banner.webp',
+            Theme::where('slug', 'noel-2026')->firstOrFail()->config['visual']['banners']['dashboard_horizontal']
+        );
     }
 
     public function test_admin_can_update_theme(): void
@@ -99,6 +115,8 @@ class ThemesAdminTest extends TestCase
             'priority'       => 95,
             'status'         => 'active',
             'accent_color'   => '#B91C1C',
+            'accent_secondary_color' => '#166534',
+            'banner_bg_color' => '#7F1D1D',
             'login_greeting' => 'Chúc mừng năm mới phát tài!',
         ];
 
@@ -111,6 +129,8 @@ class ThemesAdminTest extends TestCase
             'priority' => 95,
             'status'   => 'active',
         ]);
+        $this->assertSame('#166534', $theme->fresh()->config['colors']['accentSecondary']);
+        $this->assertSame('#7F1D1D', $theme->fresh()->config['colors']['bannerBg']);
     }
 
     public function test_admin_can_toggle_theme_status(): void
@@ -218,5 +238,31 @@ class ThemesAdminTest extends TestCase
             'status',
             'preview_url',
         ]);
+    }
+
+    public function test_admin_can_preview_login_for_a_scheduled_theme(): void
+    {
+        $theme = Theme::create([
+            'name' => 'Tết Dương lịch',
+            'slug' => 'tet-duong-lich',
+            'level' => 2,
+            'priority' => 80,
+            'status' => 'scheduled',
+            'start_at' => '2026-12-29 00:00:00',
+            'end_at' => '2027-01-02 23:59:59',
+            'config' => [
+                'colors' => ['accent' => '#244A8F'],
+                'content' => ['loginGreeting' => '🎆 Chúc mừng năm mới'],
+            ],
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->get(route('themes.preview.login', [
+            'theme' => $theme,
+            'preview_time' => '2026-12-31T20:00',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('🎆 Chúc mừng năm mới');
+        $response->assertSee('#244A8F');
     }
 }

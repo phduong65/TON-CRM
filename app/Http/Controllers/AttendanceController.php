@@ -9,11 +9,28 @@ use App\Models\ShiftSchedule;
 use App\Services\AttendanceAlertService;
 use App\Services\AttendanceAutoPenaltyService;
 use App\Services\AttendanceIpMismatchAlertService;
+use App\Services\AttendanceStreakTreeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceController extends Controller
 {
+    public function achievements()
+    {
+        $employee = auth()->user()->employee;
+        abort_if(!$employee, 403, 'Tài khoản của bạn chưa được gắn với hồ sơ nhân viên.');
+
+        $attendanceTree = app(AttendanceStreakTreeService::class)->forEmployee(
+            $employee->id,
+            character: auth()->user()->streak_character ?? 'penguin'
+        );
+
+        return view('attendance.achievements', [
+            'attendanceTree' => $attendanceTree,
+            'ranks' => AttendanceStreakTreeService::RANKS,
+        ]);
+    }
+
     public function index()
     {
         $employee = auth()->user()->employee;
@@ -43,7 +60,9 @@ class AttendanceController extends Controller
                 ->first()
             : null;
 
-        return view('attendance.index', compact('employee', 'activeShifts', 'missedShifts', 'unscheduledLog'));
+        $attendanceTree = app(AttendanceStreakTreeService::class)->forEmployee($employee->id, character: auth()->user()->streak_character ?? 'penguin');
+
+        return view('attendance.index', compact('employee', 'activeShifts', 'missedShifts', 'unscheduledLog', 'attendanceTree'));
     }
 
     /**
@@ -96,6 +115,10 @@ class AttendanceController extends Controller
 
         $employee = auth()->user()->employee;
         abort_if(!$employee, 403, 'Tài khoản của bạn chưa được gắn với hồ sơ nhân viên.');
+
+        if ($lockMessage = app(AttendanceAlertService::class)->lockMessage($employee->id)) {
+            return response()->json(['success' => false, 'locked' => true, 'message' => $lockMessage], 423);
+        }
 
         $today  = now()->toDateString();
         $ip     = $request->ip();
@@ -195,7 +218,11 @@ class AttendanceController extends Controller
 
         app(AttendanceAlertService::class)->resolveAlertsOnLog($result['log']);
 
-        return response()->json(['success' => true, 'message' => 'Check-in thành công!']);
+        return response()->json([
+            'success' => true,
+            'message' => 'Check-in thành công!',
+            'attendance_tree' => $this->attendanceTreePayload($employee->id),
+        ]);
     }
 
     public function checkOut(Request $request)
@@ -208,6 +235,10 @@ class AttendanceController extends Controller
 
         $employee = auth()->user()->employee;
         abort_if(!$employee, 403, 'Tài khoản của bạn chưa được gắn với hồ sơ nhân viên.');
+
+        if ($lockMessage = app(AttendanceAlertService::class)->lockMessage($employee->id)) {
+            return response()->json(['success' => false, 'locked' => true, 'message' => $lockMessage], 423);
+        }
 
         $today  = now()->toDateString();
         $ip     = $request->ip();
@@ -299,7 +330,21 @@ class AttendanceController extends Controller
             'success'        => true,
             'message'        => $message,
             'device_changed' => $result['device_changed'],
+            'attendance_tree' => $this->attendanceTreePayload($employee->id),
         ]);
+    }
+
+    private function attendanceTreePayload(int $employeeId): array
+    {
+        $tree = app(AttendanceStreakTreeService::class)->forEmployee($employeeId, character: auth()->user()->streak_character ?? 'penguin');
+        $imagePath = public_path($tree['image']);
+        $tree['image_url'] = asset($tree['image']) . '?v=' . (is_file($imagePath) ? filemtime($imagePath) : 1);
+        if ($tree['rank_image']) {
+            $rankImagePath = public_path($tree['rank_image']);
+            $tree['rank_image_url'] = asset($tree['rank_image']) . '?v=' . (is_file($rankImagePath) ? filemtime($rankImagePath) : 1);
+        }
+
+        return $tree;
     }
 
     /**

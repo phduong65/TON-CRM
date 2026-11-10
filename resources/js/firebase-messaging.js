@@ -114,7 +114,7 @@ async function activatePush(notifyOnError = false) {
         onMessage(messaging, (payload) => {
             const title = payload.notification?.title || 'Thông báo mới';
             const body = payload.notification?.body || '';
-            const notif = new Notification(title, { body, icon: '/assets/images/ton-capital-logo.png' });
+            const notif = new Notification(title, { body, icon: '/assets/images/logos/tonhrm-mark-256.png' });
             notif.onclick = () => {
                 window.focus();
                 const link = payload.fcmOptions?.link || payload.data?.url;

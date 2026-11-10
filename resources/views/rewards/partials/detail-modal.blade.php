@@ -26,7 +26,7 @@
                     Tạo lúc <span id="rwd-created-at"></span>
                 </p>
             </div>
-            <button onclick="closeRewardDetail()"
+            <button aria-label="Đóng" onclick="closeRewardDetail()"
                 class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0 ml-3">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>

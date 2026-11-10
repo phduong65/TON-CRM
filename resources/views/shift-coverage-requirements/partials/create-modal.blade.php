@@ -10,7 +10,7 @@
                     <p class="text-xs text-slate-400 dark:text-slate-500">Khai báo số nhân viên tối thiểu và mục tiêu theo khung giờ</p>
                 </div>
             </div>
-            <button type="button" onclick="closeModal('createRequirementModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+            <button aria-label="Đóng" type="button" onclick="closeModal('createRequirementModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
                 <i class="bi bi-x-lg text-lg"></i>
             </button>
         </div>

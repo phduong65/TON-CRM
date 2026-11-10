@@ -12,7 +12,7 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Cập nhật thông tin ngày lễ và danh sách bộ phận áp dụng</p>
                 </div>
             </div>
-            <button type="button" onclick="closeModal('editHolidayModal')" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors">
+            <button aria-label="Đóng" type="button" onclick="closeModal('editHolidayModal')" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>

@@ -8,6 +8,7 @@ use App\Models\Shift;
 use App\Models\ShiftSchedule;
 use App\Services\AnnualLeaveService;
 use App\Services\AttendanceAlertService;
+use App\Services\LeaveFractionCalculator;
 use App\Services\NotificationService;
 use App\Support\Concerns\PreventsDuplicateSubmission;
 use Carbon\Carbon;
@@ -256,30 +257,30 @@ class LeaveRequestsController extends Controller
                 ]);
             }
 
-            foreach ($selectedSchedules->groupBy(fn($s) => $s->work_date->toDateString()) as $workDate => $schedulesOnDate) {
-                // Mẫu số = tổng phút TẤT CẢ ca đã xếp trong ngày đó (không chỉ các ca được chọn) —
-                // để nghỉ 1 trong N ca của 1 ngày chỉ trừ đúng tỉ lệ, không trừ nguyên 1 ngày phép.
-                $totalMinutesThatDay = ShiftSchedule::where('employee_id', $employee->id)
-                    ->where('work_date', $workDate)
-                    ->where('status', 'scheduled')
-                    ->get()
-                    ->sum(fn(ShiftSchedule $s) => $this->shiftSpanMinutes($s->effectiveShift()));
+            foreach ($selectedSchedules as $schedule) {
+                $shift = $schedule->effectiveShift();
 
-                foreach ($schedulesOnDate as $schedule) {
-                    $shift = $schedule->effectiveShift();
-
-                    if (!$shift || !$shift->start_time || !$shift->end_time) {
-                        return back()->withInput()->withErrors([
-                            'shift_schedule_ids' => "Không xác định được khung giờ của ca ngày {$schedule->work_date->format('d/m/Y')} — vui lòng liên hệ quản lý xếp ca trước.",
-                        ]);
-                    }
-
-                    $minutes = $this->shiftSpanMinutes($shift);
-                    $perScheduleFraction[$schedule->id] = $totalMinutesThatDay > 0
-                        ? round(min(1, $minutes / $totalMinutesThatDay), 2)
-                        : 0.0;
+                if (!$shift || !$shift->start_time || !$shift->end_time) {
+                    return back()->withInput()->withErrors([
+                        'shift_schedule_ids' => "Không xác định được khung giờ của ca ngày {$schedule->work_date->format('d/m/Y')} — vui lòng liên hệ quản lý xếp ca trước.",
+                    ]);
                 }
             }
+
+            // Nghỉ hết ca của ngày → trọn 1 ngày; nghỉ một phần → theo công chuẩn của chính ca đó
+            // (không chia cho tổng các ca khác trong ngày — 2 ca chồng giờ không phải 2 nửa ngày).
+            // Ca trùng giờ được nghỉ kèm (tỉ lệ 0) để không bị ghi nhận thiếu chấm công/vắng; huỷ/
+            // khôi phục đi qua cùng bảng phụ như các ca khác.
+            $resolved = app(LeaveFractionCalculator::class)->resolve(
+                $selectedSchedules,
+                ShiftSchedule::with('shift')
+                    ->where('employee_id', $employee->id)
+                    ->whereBetween('work_date', [$validated['date_from'], $validated['date_to']])
+                    ->where('status', 'scheduled')
+                    ->whereNotIn('id', $selectedSchedules->pluck('id'))
+                    ->get()
+            );
+            $perScheduleFraction = $resolved['fractions'];
 
             $dayFraction = round(array_sum($perScheduleFraction), 2);
         }
@@ -576,25 +577,6 @@ class LeaveRequestsController extends Controller
     private function formatDays(float $days): string
     {
         return rtrim(rtrim(number_format($days, 2, '.', ''), '0'), '.');
-    }
-
-    /**
-     * Tổng số phút của 1 ca (giờ ra - giờ vào, tự cộng thêm 1 ngày nếu ca qua đêm) — dùng làm tử
-     * số/mẫu số khi tính tỉ lệ ngày phép bị trừ cho từng ca được chọn nghỉ.
-     */
-    private function shiftSpanMinutes(?Shift $shift): int
-    {
-        if (!$shift || !$shift->start_time || !$shift->end_time) {
-            return 0;
-        }
-
-        $start = Carbon::parse($shift->start_time);
-        $end   = Carbon::parse($shift->end_time);
-        if ($end->lessThanOrEqualTo($start)) {
-            $end->addDay();
-        }
-
-        return $start->diffInMinutes($end);
     }
 
     /**

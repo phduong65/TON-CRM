@@ -2,24 +2,24 @@
      onclick="if(event.target===this)closeModal('dayDetailModal')">
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
-            <h3 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2.5 min-w-0" style="font-family: 'Bricolage Grotesque', 'Be Vietnam Pro', sans-serif !important; letter-spacing: -0.02em;">
+            <h3 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2.5 min-w-0" style="font-family: 'Bricolage Grotesque', 'Inter Tight', sans-serif !important; letter-spacing: -0.02em;">
                 <span class="w-9 h-9 rounded-xl bg-pcrm-50 dark:bg-pcrm-900/30 text-pcrm-700 dark:text-pcrm-300 flex items-center justify-center flex-shrink-0"><i class="bi bi-calendar-week"></i></span>
                 <span id="dayDetailTitle" class="truncate"></span>
             </h3>
-            <button onclick="closeModal('dayDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0">
+            <button aria-label="Đóng" onclick="closeModal('dayDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
 
         <div class="px-4 sm:px-6 py-4 sm:py-5 grid grid-cols-1 md:grid-cols-2 gap-5">
             <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3" style="font-family: 'Bricolage Grotesque', 'Be Vietnam Pro', sans-serif !important; letter-spacing: 0.04em;">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3" style="font-family: 'Bricolage Grotesque', 'Inter Tight', sans-serif !important; letter-spacing: 0.04em;">
                     Ca làm việc
                 </p>
                 <div id="dayDetailScheduleList" class="space-y-3"></div>
             </div>
             <div class="min-w-0">
-                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3" style="font-family: 'Bricolage Grotesque', 'Be Vietnam Pro', sans-serif !important; letter-spacing: 0.04em;">
+                <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3" style="font-family: 'Bricolage Grotesque', 'Inter Tight', sans-serif !important; letter-spacing: 0.04em;">
                     Tình trạng chấm công
                 </p>
                 <div id="dayDetailAttendanceList" class="space-y-3"></div>
@@ -39,6 +39,15 @@
     @csrf
     @method('DELETE')
 </form>
+
+{{-- Xoá bản ghi chấm công (VD chấm sai ca) để chấm lại — dùng chung route attendance-logs.destroy,
+     permission delete-attendance-logs (chỉ admin). --}}
+@can('delete-attendance-logs')
+<form id="dayDetailDeleteAttendanceForm" method="POST" action="" class="hidden">
+    @csrf
+    @method('DELETE')
+</form>
+@endcan
 
 {{-- "Đánh dấu đi làm đúng giờ" — chấm công hộ 1 cú nhấp, không qua modal: gửi thẳng giờ
      vào/ra = đúng giờ bắt đầu/kết thúc của ca (s.start_time/s.end_time, đã tính effectiveShift()
@@ -69,7 +78,7 @@
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <i class="bi bi-pencil-square text-amber-500"></i> Sửa giờ chấm công
             </h3>
-            <button onclick="closeModal('dayDetailEditAttendanceModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('dayDetailEditAttendanceModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -114,9 +123,9 @@
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
         <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
             <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <i class="bi bi-person-check text-emerald-500"></i> Chấm công hộ
+                <i class="bi bi-person-check text-emerald-500"></i> Chấm công
             </h3>
-            <button onclick="closeModal('dayDetailCreateAttendanceModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
+            <button aria-label="Đóng" onclick="closeModal('dayDetailCreateAttendanceModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="bi bi-x-lg text-sm"></i>
             </button>
         </div>
@@ -210,7 +219,7 @@
             '<div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 p-4" style="min-height:150px;box-sizing:border-box" data-schedule-id="' + s.id + '">' +
                     '<div class="flex items-start justify-between gap-2">' +
                         '<div class="min-w-0">' +
-                            '<p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" style="font-family: \'Bricolage Grotesque\', \'Be Vietnam Pro\', sans-serif !important; letter-spacing:-0.01em">' + escapeHtml(s.shift_name) + '</p>' +
+                            '<p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" style="font-family: \'Bricolage Grotesque\', \'Inter Tight\', sans-serif !important; letter-spacing:-0.01em">' + escapeHtml(s.shift_name) + '</p>' +
                             '<p class="text-sm font-medium text-slate-600 dark:text-slate-300 tabular-nums">' + escapeHtml(s.start_time) + ' – ' + escapeHtml(s.end_time) + '</p>' +
                         '</div>' +
                         (actions ? '<div class="flex items-center gap-1 flex-shrink-0">' + actions + '</div>' : '') +
@@ -245,7 +254,7 @@
                     '<div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50/50 dark:bg-slate-800/40 p-4" style="min-height:150px;box-sizing:border-box">' +
                         '<div class="flex items-center gap-1.5">' +
                             attendanceDotHtml(null, 0, '', '', 'Chưa chấm công') +
-                            '<p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" style="font-family: \'Bricolage Grotesque\', \'Be Vietnam Pro\', sans-serif !important; letter-spacing:-0.01em">' + escapeHtml(s.shift_name) + '</p>' +
+                            '<p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" style="font-family: \'Bricolage Grotesque\', \'Inter Tight\', sans-serif !important; letter-spacing:-0.01em">' + escapeHtml(s.shift_name) + '</p>' +
                         '</div>' +
                         timeRange +
                         '<p class="text-sm font-medium text-amber-700 dark:text-amber-300 mt-2">Chưa ghi nhận chấm công</p>' +
@@ -268,12 +277,18 @@
                     'data-attendance-id="' + a.id + '" data-check-in="' + escapeHtml(a.check_in_at || '') + '" data-check-out="' + escapeHtml(a.check_out_at || '') + '">' +
                     '<i class="bi bi-pencil"></i></button>'
                 : '';
+            const deleteBtn = perms.canDeleteAttendance
+                ? '<button type="button" class="btn-ghost btn-sm text-red-600 dark:text-red-400 attendance-delete-btn" title="Xoá bản ghi chấm công" ' +
+                    'data-attendance-id="' + a.id + '" data-shift-name="' + escapeHtml(s.shift_name) + '">' +
+                    '<i class="bi bi-trash"></i></button>'
+                : '';
+            const attActions = editBtn + deleteBtn;
 
             return '' +
                 '<div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60 p-4" style="min-height:150px;box-sizing:border-box">' +
                     '<div class="flex items-start justify-between gap-2">' +
-                        '<p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" style="font-family: \'Bricolage Grotesque\', \'Be Vietnam Pro\', sans-serif !important; letter-spacing:-0.01em">' + escapeHtml(s.shift_name) + '</p>' +
-                        (editBtn ? '<div class="flex-shrink-0">' + editBtn + '</div>' : '') +
+                        '<p class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate" style="font-family: \'Bricolage Grotesque\', \'Inter Tight\', sans-serif !important; letter-spacing:-0.01em">' + escapeHtml(s.shift_name) + '</p>' +
+                        (attActions ? '<div class="flex items-center gap-1 flex-shrink-0">' + attActions + '</div>' : '') +
                     '</div>' +
                     timeRange +
                     '<div class="grid grid-cols-2 gap-2 mt-2 text-sm">' +
@@ -355,6 +370,16 @@
                     closeModal('dayDetailModal');
                     window.openDayDetailEditAttendance(btn.dataset.attendanceId, employeeName, dateLabel,
                         btn.dataset.checkIn, btn.dataset.checkOut);
+                });
+            });
+
+            attendanceList.querySelectorAll('.attendance-delete-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const msg = 'Xoá bản ghi chấm công ca "' + btn.dataset.shiftName + '" của ' + employeeName + ' ngày ' + dateLabel + '?\nSau khi xoá có thể chấm công lại cho đúng ca.';
+                    if (!confirm(msg)) return;
+                    const form = document.getElementById('dayDetailDeleteAttendanceForm');
+                    form.action = '/attendance-logs/' + btn.dataset.attendanceId;
+                    form.submit();
                 });
             });
 

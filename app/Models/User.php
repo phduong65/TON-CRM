@@ -25,6 +25,7 @@ class User extends Authenticatable
         'email',
         'password',
         'theme',
+        'streak_character',
         'status',
         'avatar',
     ];
@@ -50,6 +51,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'theme' => 'string',
+            'streak_character' => 'string',
             'status' => 'string',
         ];
     }

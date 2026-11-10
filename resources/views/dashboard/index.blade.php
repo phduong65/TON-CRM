@@ -31,8 +31,8 @@
         @endcan
     @endsection
 @else
-    @section('page-title', 'Việc cần xử lý')
-    @section('page-subtitle', 'Ưu tiên phiếu chờ duyệt và cảnh báo trong phạm vi bạn quản lý')
+    @section('page-title', 'Tổng quan công việc')
+    @section('page-subtitle', 'Chấm công, việc cần chú ý và lịch làm việc của bạn')
     @section('breadcrumb', 'Tổng quan')
 @endif
 
@@ -48,6 +48,24 @@
             flex-shrink: 0;
         }
 
+        .dashboard-personal-top-grid {
+            display: grid;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .dashboard-personal-main,
+        .dashboard-personal-aside {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .dashboard-personal-kpis {
+            margin-bottom: 0;
+        }
+
         @if ($isAdmin)
             .trend-up {
                 color: #10b981;
@@ -61,15 +79,255 @@
                 position: relative;
             }
         @endif
+
+        @media (min-width: 1024px) {
+            .pcrm-page-head:has(+ .pcrm-page-content .dashboard-personal-layout) {
+                margin-bottom: 14px;
+            }
+
+            .dashboard-personal-layout {
+                max-width: 1600px;
+                margin-inline: auto;
+            }
+
+            .dashboard-personal-banner > div {
+                height: 192px;
+                min-height: 192px;
+                margin-bottom: 18px;
+                border-radius: 16px;
+            }
+
+            .dashboard-personal-banner > div > div:last-child {
+                padding-block: 22px;
+            }
+
+            .dashboard-personal-top-grid {
+                grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
+                gap: 18px;
+                margin-bottom: 18px;
+                align-items: stretch;
+            }
+
+            .dashboard-personal-top-grid > *,
+            .dashboard-personal-main {
+                min-width: 0;
+            }
+
+            .dashboard-personal-main {
+                gap: 18px;
+            }
+
+            .dashboard-personal-aside {
+                gap: 18px;
+            }
+
+            .dashboard-personal-aside .dashboard-personal-tasks {
+                flex: 1;
+                min-height: 160px;
+            }
+
+            .dashboard-personal-layout .dash-hero {
+                min-height: 196px;
+            }
+
+            .dashboard-personal-layout .dash-hero > div {
+                padding: 18px 22px;
+            }
+
+            .dashboard-personal-layout .dash-hero .relative.grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 0;
+            }
+
+            .dashboard-personal-layout .dash-hero .relative.grid > * {
+                grid-column: auto;
+                min-width: 0;
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity {
+                display: grid;
+                grid-template-columns: max-content minmax(0, 1fr);
+                grid-template-areas: "greeting badges" "name badges" "date badges";
+                align-items: center;
+                column-gap: 20px;
+                padding-bottom: 13px;
+                margin-bottom: 13px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.17);
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity > p:first-child {
+                grid-area: greeting;
+                margin: 0;
+                font-size: 12px;
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity > h1 {
+                grid-area: name;
+                font-size: 20px;
+                line-height: 1.25;
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity > div {
+                grid-area: badges;
+                margin: 0;
+                gap: 5px;
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity > div > span {
+                padding: 3px 7px;
+                font-size: 11px;
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity > p:last-child {
+                grid-area: date;
+                margin: 0;
+                color: rgba(255, 255, 255, 0.78) !important;
+                font-size: 11px;
+            }
+
+            .dashboard-personal-layout .dashboard-personal-attendance > .flex {
+                margin-bottom: 16px;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > div:not(.attendance-rank-frame) {
+                display: grid;
+                grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+                align-items: center;
+                gap: 14px;
+                min-height: 112px;
+                padding: 0;
+                background: transparent !important;
+                border: 0 !important;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > div > .text-center {
+                text-align: left;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > .attendance-rank-frame {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                min-height: 196px;
+                padding: 16px 22px 18px;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > div > .text-center .flex {
+                justify-content: flex-start;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > div > .grid {
+                margin-top: 0;
+                align-self: center;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > .attendance-rank-frame > .grid {
+                width: min(100%, 440px);
+                margin-inline: auto;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > div > p {
+                grid-column: 1 / -1;
+            }
+
+            .dashboard-personal-layout .dash-hero .space-y-2 > div .text-4xl {
+                font-size: clamp(1.9rem, 2.7vw, 2.7rem);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .dashboard-personal-layout .dash-hero .quick-att-btn,
+            .dashboard-personal-layout .dash-hero .quick-att-btn-done {
+                min-height: 42px;
+                padding: 8px;
+            }
+
+            .dashboard-personal-tasks {
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                border-radius: 16px;
+            }
+
+            .dashboard-personal-task-list {
+                display: flex;
+                flex: 1;
+                flex-direction: column;
+            }
+
+            .dashboard-personal-task {
+                flex: 1;
+            }
+
+            .dashboard-personal-kpis {
+                gap: 10px;
+                margin-bottom: 0;
+            }
+
+            .dashboard-personal-kpis .stat-card {
+                min-width: 0;
+                min-height: 142px;
+                gap: 8px;
+                padding: 12px;
+                border-radius: 14px;
+            }
+
+            .dashboard-personal-kpis .stat-card .text-3xl {
+                font-size: 1.6rem;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .dashboard-personal-kpis .stat-card .text-sm {
+                font-size: 0.75rem;
+            }
+
+            .dashboard-personal-kpis .stat-icon-wrap {
+                width: 38px;
+                height: 38px;
+                border-radius: 10px;
+            }
+
+            .dashboard-personal-kpis .stat-icon-wrap i {
+                font-size: 1.2rem;
+            }
+
+            .dashboard-personal-week {
+                border-radius: 16px;
+                margin-bottom: 18px;
+            }
+        }
+
+        @media (min-width: 1024px) and (max-width: 1279px) {
+            .dashboard-personal-top-grid {
+                grid-template-columns: minmax(0, 1.4fr) minmax(290px, 1fr);
+            }
+
+            .dashboard-personal-kpis .stat-card {
+                padding: 10px;
+            }
+        }
+
+        .theme-noel .dashboard-personal-layout .dash-hero {
+            background: linear-gradient(115deg, var(--theme-accent-secondary), color-mix(in srgb, var(--theme-accent-secondary) 82%, white) 58%, var(--theme-accent-secondary)) !important;
+        }
+
+        .theme-noel .dashboard-personal-layout .quick-att-btn:not(:disabled) {
+            background: var(--theme-accent);
+            border-color: color-mix(in srgb, var(--theme-accent) 70%, white);
+            color: var(--theme-accent-contrast);
+        }
+
+        .theme-noel .dashboard-personal-layout .quick-att-btn:not(:disabled):hover {
+            background: color-mix(in srgb, var(--theme-accent) 82%, white);
+        }
     </style>
 @endpush
 
 @section('content')
 
-    {{-- Seasonal theme greeting banner --}}
-    @include('themes.slots.dashboard-banner')
-
     @if ($isAdmin)
+
+        @include('themes.slots.dashboard-banner')
 
         {{-- ─── Dashboard Tabs ──────────────────────────────────────────────────── --}}
         <div class="dash-tabs flex items-center gap-1 text-sm font-medium mb-6 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-700" role="tablist" aria-label="Nội dung bảng điều khiển">
@@ -548,7 +806,7 @@
                                 <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center shrink-0">
                                     <i class="bi bi-clock-history text-sky-600 dark:text-sky-400"></i>
                                 </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Chấm công hộ</span>
+                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Chấm công</span>
                             </a>
                         @endcan
                         @can('view-reports')
@@ -1555,8 +1813,15 @@
             };
         @endphp
 
+        <div class="dashboard-personal-layout">
+        <div class="dashboard-personal-banner">
+            @include('themes.slots.dashboard-banner')
+        </div>
+
         {{-- ─── Hero Welcome Banner ────────────────────────────────────────────── --}}
-        <div class="rounded-2xl overflow-hidden mb-6 shadow-lg dash-hero" style="background: {{ $heroGradient }};">
+        <div class="dashboard-personal-top-grid">
+        <div class="dashboard-personal-main">
+        <div class="rounded-2xl overflow-hidden shadow-lg dash-hero {{ $employee && $canCheckinAttendance ? 'dashboard-personal-has-attendance' : '' }}" style="background: {{ $heroGradient }};">
             <div class="relative px-4 py-4 md:px-10 md:py-10 overflow-hidden ">
 
                 {{-- Decorative blobs --}}
@@ -1572,7 +1837,7 @@
                 <div class="relative grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
 
                     {{-- Identity --}}
-                    <div class="min-w-0 lg:col-span-2">
+                    <div class="dashboard-personal-identity min-w-0 lg:col-span-2">
                         <p class="text-white/60 text-sm font-medium mb-1 flex items-center gap-1.5">
                             <i class="bi {{ $greetIcon }}"></i>
                             {{ $greeting }},
@@ -1620,7 +1885,7 @@
                     {{-- Chấm công nhanh — hoà chung một khối gradient với phần chào mừng --}}
                     @if ($employee)
                         @can('checkin-attendance')
-                            <div class="lg:col-span-2">
+                            <div class="dashboard-personal-attendance lg:col-span-2">
                                 <div class="flex items-center justify-between gap-3 mb-3">
                                     <div class="flex items-center gap-2 text-sm font-semibold text-white/90">
                                         <i class="bi bi-fingerprint"></i>
@@ -1653,8 +1918,13 @@
                                                 ];
                                             }
                                         @endphp
-                                        <div class="rounded-xl px-4 py-3 lg:px-8 lg:py-8 flex flex-col gap-2"
-                                            style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);">
+                                        <div class="attendance-rank-frame attendance-rank-frame--{{ $attendanceTree['rank_key'] ?? 'rookie' }} rounded-xl px-4 py-3 lg:px-8 lg:py-8 flex flex-col gap-2"
+                                            aria-label="Khung chấm công hạng {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}">
+                                            <div class="attendance-rank-frame__identity">
+                                                <span class="attendance-rank-frame__kicker">HẠNG CHẤM CÔNG</span>
+                                                <span class="attendance-rank-frame__name">{{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}</span>
+                                            </div>
+                                            <img class="attendance-rank-frame__crest" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
                                             <div class="text-center">
                                                 <span
                                                     class="font-black text-4xl flex justify-center text-white items-center gap-1">
@@ -1727,8 +1997,13 @@
                                             @endif
                                         </div>
                                     @empty
-                                        <div class="rounded-xl px-4 py-3"
-                                            style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);">
+                                        <div class="attendance-rank-frame attendance-rank-frame--{{ $attendanceTree['rank_key'] ?? 'rookie' }} rounded-xl px-4 py-3"
+                                            aria-label="Khung chấm công hạng {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}">
+                                            <div class="attendance-rank-frame__identity">
+                                                <span class="attendance-rank-frame__kicker">HẠNG CHẤM CÔNG</span>
+                                                <span class="attendance-rank-frame__name">{{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}</span>
+                                            </div>
+                                            <img class="attendance-rank-frame__crest" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
                                             <p class="text-sm font-semibold text-white text-center">Ca ngoài lịch</p>
 
                                             <div id="attendanceMessage-0"
@@ -1773,7 +2048,7 @@
         @if ($employee)
 
             {{-- ─── Personal Stat Cards ──────────────────────────────────────────── --}}
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div class="dashboard-personal-kpis grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
                 {{-- Điểm của tôi --}}
                 <div class="stat-card flex flex-col gap-3 dash-card-1">
@@ -1793,8 +2068,8 @@
                     </div>
                     <div>
                         <p class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                            {{ number_format($myTotalScore) }}</p>
-                        <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">Tổng điểm của tôi</p>
+                            {{ number_format($myMonthScore) }}</p>
+                        <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">Điểm tháng này của tôi</p>
                     </div>
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between text-xs text-slate-400">
@@ -1804,7 +2079,7 @@
                         </div>
                         <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
                             <div class="h-full rounded-full dash-score-bar {{ $isInRedzone ? 'bg-rose-500' : 'bg-emerald-500' }}"
-                                style="width: {{ min(100, max(0, $myTotalScore)) }}%"></div>
+                                style="width: {{ min(100, max(0, $myMonthScore)) }}%"></div>
                         </div>
                     </div>
                 </div>
@@ -1864,8 +2139,21 @@
                 </div>
             </div>
 
+        @endif
+        </div>{{-- dashboard-personal-main --}}
+        <div class="dashboard-personal-aside">
+            @if ($employee)
+                @include('dashboard.partials.attendance-tree')
+            @endif
+            @include('dashboard.partials.personal-tasks')
+        </div>
+        </div>{{-- dashboard-personal-top-grid --}}
+
+        @if ($employee)
+            @include('dashboard.partials.personal-week')
+
             {{-- ─── Recent Penalties + Team Leaderboard ────────────────────────── --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="dashboard-personal-lower grid grid-cols-1 gap-6">
 
                 {{-- Vi phạm gần đây của tôi --}}
                 <div class="card dash-sect-l">
@@ -1941,67 +2229,6 @@
                     </div>
                 </div>
 
-                {{-- Thông báo của tôi --}}
-                <div class="card dash-sect-r">
-                    <div class="card-header flex items-center justify-between">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <i class="bi bi-bell-fill text-indigo-500 shrink-0"></i>
-                            <h3 class="font-semibold text-slate-900 dark:text-white truncate">
-                                Thông báo của tôi
-                            </h3>
-                            @if (($unreadNotificationsCount ?? 0) > 0)
-                                <span class="badge badge-danger shrink-0">{{ $unreadNotificationsCount }}</span>
-                            @endif
-                        </div>
-                        <a href="{{ route('notifications.index') }}"
-                            class="text-sm text-pcrm-600 dark:text-pcrm-400 hover:underline flex items-center gap-1 shrink-0 ml-3">
-                            Xem tất cả <i class="bi bi-arrow-right text-xs"></i>
-                        </a>
-                    </div>
-                    <div class="card-body p-0">
-                        @if (isset($recentNotifications) && $recentNotifications->isNotEmpty())
-                            <div class="divide-y divide-slate-100 dark:divide-slate-700/50">
-                                @foreach ($recentNotifications as $notif)
-                                    @php $isUnread = $notif->isUnread(); @endphp
-                                    <a href="{{ route('notifications.show', $notif) }}"
-                                        class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
-                                        <span
-                                            class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 {{ $notif->typeColor() }}">
-                                            <i class="bi {{ $notif->typeIcon() }} text-sm"></i>
-                                        </span>
-                                        <div class="min-w-0 flex-1">
-                                            <p
-                                                class="text-sm truncate
-                                                {{ $isUnread
-                                                    ? 'font-semibold text-slate-900 dark:text-white'
-                                                    : 'font-medium text-slate-500 dark:text-slate-400' }}">
-                                                {{ $notif->title }}
-                                            </p>
-                                            @if ($notif->body)
-                                                <p class="text-xs text-slate-400 truncate mt-0.5">{{ $notif->body }}</p>
-                                            @endif
-                                        </div>
-                                        <div class="flex items-center gap-2 shrink-0">
-                                            @if ($isUnread)
-                                                <span class="w-1.5 h-1.5 rounded-full bg-pcrm-500"></span>
-                                            @endif
-                                            <span
-                                                class="text-xs text-slate-400">{{ $notif->created_at->diffForHumans(null, true, true) }}</span>
-                                        </div>
-                                    </a>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="py-10 text-center">
-                                <div
-                                    class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                                    <i class="bi bi-bell-slash text-2xl text-slate-400"></i>
-                                </div>
-                                <p class="text-sm text-slate-500 dark:text-slate-400">Chưa có thông báo nào</p>
-                            </div>
-                        @endif
-                    </div>
-                </div>
 
             </div>
         @else
@@ -2022,6 +2249,7 @@
 
         @endif
 
+        </div>{{-- dashboard-personal-layout --}}
     @endif
 
 @endsection
@@ -2029,6 +2257,7 @@
 @if (!$isAdmin)
     @can('checkin-attendance')
         @push('modals')
+            @include('dashboard.partials.attendance-success-modal')
             <div id="quickEarlyConfirmModal"
                 class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
                 onclick="if(event.target===this)closeModal('quickEarlyConfirmModal')">
@@ -2052,6 +2281,7 @@
         @endpush
 
         @push('scripts')
+            @include('dashboard.partials.attendance-success-script')
             <script>
                 setInterval(function() {
                     var el = document.getElementById('quickAttClock');
@@ -2059,6 +2289,10 @@
                 }, 1000);
 
                 function quickShowAttendanceMessage(shiftScheduleId, message, isError) {
+                    if (isError) {
+                        pcrmAlert('error', 'Không thể chấm công', message || 'Vui lòng thử lại.');
+                        return;
+                    }
                     const el = document.getElementById('attendanceMessage-' + (shiftScheduleId ?? 0));
                     if (!el) return;
                     el.textContent = message;
@@ -2083,9 +2317,10 @@
                     const btn = document.getElementById(
                         (type === 'check-in' ? 'btnCheckIn-' : 'btnCheckOut-') + suffix
                     );
+                    if (btn?.disabled) return;
 
                     function proceed() {
-                        if (btn) btn.disabled = true;
+                        quickAttendanceSetLoading(btn, true, type);
 
                         function submit(lat, lng) {
                             fetch('{{ url('/attendance') }}/' + type, {
@@ -2109,16 +2344,16 @@
                                     status,
                                     body
                                 }) => {
-                                    quickShowAttendanceMessage(shiftScheduleId, body.message, status !== 200);
                                     if (status === 200) {
-                                        setTimeout(() => window.location.reload(), 1000);
-                                    } else if (btn) {
-                                        btn.disabled = false;
+                                        quickAttendanceCelebrate(type, body);
+                                    } else {
+                                        quickShowAttendanceMessage(shiftScheduleId, body.message || 'Không thể chấm công.', true);
+                                        quickAttendanceSetLoading(btn, false, type);
                                     }
                                 })
                                 .catch(() => {
                                     quickShowAttendanceMessage(shiftScheduleId, 'Có lỗi xảy ra, vui lòng thử lại.', true);
-                                    if (btn) btn.disabled = false;
+                                    quickAttendanceSetLoading(btn, false, type);
                                 });
                         }
 
@@ -2132,7 +2367,7 @@
                             () => {
                                 quickShowAttendanceMessage(shiftScheduleId,
                                     'Không thể lấy vị trí GPS. Vui lòng cấp quyền định vị cho trình duyệt.', true);
-                                if (btn) btn.disabled = false;
+                                quickAttendanceSetLoading(btn, false, type);
                             }, {
                                 enableHighAccuracy: true,
                                 timeout: 10000
@@ -2223,7 +2458,7 @@
                 }
 
                 // ── Chart defaults ─────────────────────────────────────────────────────
-                Chart.defaults.font.family = "'Be Vietnam Pro', sans-serif";
+                Chart.defaults.font.family = "'Inter Tight', sans-serif";
                 Chart.defaults.font.size = 12;
 
                 var tooltipPlugin = {

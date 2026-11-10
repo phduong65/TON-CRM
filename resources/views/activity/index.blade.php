@@ -131,7 +131,7 @@ $actSensitiveKeys = ['ip', 'device'];
                             <i class="bi bi-funnel text-xs"></i> Lọc
                         </button>
                         @if($actFilterActive)
-                        <a href="{{ route('activity.log') }}" class="btn-secondary h-9 px-3 text-sm inline-flex items-center gap-1 shrink-0">
+                        <a aria-label="Xóa bộ lọc" href="{{ route('activity.log') }}" class="btn-secondary h-9 px-3 text-sm inline-flex items-center gap-1 shrink-0">
                             <i class="bi bi-x text-sm"></i>
                         </a>
                         @endif

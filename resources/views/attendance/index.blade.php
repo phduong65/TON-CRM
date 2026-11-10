@@ -50,7 +50,7 @@
 
         {{-- ── Hero: đồng hồ ────────────────────────────────────────────────── --}}
         <div class="rounded-2xl overflow-hidden shadow-lg relative"
-             style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #1e3a8a 100%);">
+             style="background: linear-gradient(135deg, var(--hx-2563EB, #2563eb) 0%, var(--hx-1D4ED8, #1d4ed8) 50%, var(--hx-1E3A8A, #1e3a8a) 100%);">
 
             {{-- Decorative blobs --}}
             <div class="absolute inset-0 pointer-events-none">
@@ -85,6 +85,8 @@
                 @endif
             </div>
         </div>
+
+        @include('dashboard.partials.attendance-tree')
 
         {{-- ── 1 card / ca — chấm công riêng biệt theo từng ca (ca đang diễn ra) ───── --}}
         @foreach($activeShifts as $sched)
@@ -358,6 +360,7 @@
 @endsection
 
 @push('modals')
+    @include('dashboard.partials.attendance-success-modal')
     @include('components.shift-day-detail-modal')
 
     <div id="earlyConfirmModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
@@ -379,6 +382,7 @@
 @endpush
 
 @push('scripts')
+@include('dashboard.partials.attendance-success-script')
 <script>
 window.SCHED_PERMS = { canEdit: false, canDelete: false, canCreate: false, canSwap: false, hasUpcoming: false };
 
@@ -387,6 +391,10 @@ setInterval(function () {
 }, 1000);
 
 function showAttendanceMessage(shiftScheduleId, message, isError) {
+    if (isError) {
+        pcrmAlert('error', 'Không thể chấm công', message || 'Vui lòng thử lại.');
+        return;
+    }
     const el = document.getElementById('attendanceMessage-' + (shiftScheduleId ?? 0));
     if (!el) return;
     el.textContent = message;
@@ -412,10 +420,19 @@ function doAttendance(type, shiftScheduleId, boundaries) {
     const btnOut = document.getElementById('btnCheckOut-' + suffix);
     const wasCheckedIn = btnIn.disabled;
     const wasCheckedOut = btnOut.disabled && wasCheckedIn;
+    const actionButton = type === 'check-in' ? btnIn : btnOut;
+    if (actionButton.disabled) return;
 
     function proceed() {
         btnIn.disabled = true;
         btnOut.disabled = true;
+        quickAttendanceSetLoading(actionButton, true, type);
+
+        function restoreButtons() {
+            quickAttendanceSetLoading(actionButton, false, type);
+            btnIn.disabled = wasCheckedIn;
+            btnOut.disabled = !wasCheckedIn || wasCheckedOut;
+        }
 
         function submit(lat, lng) {
             fetch('{{ url("/attendance") }}/' + type, {
@@ -429,18 +446,16 @@ function doAttendance(type, shiftScheduleId, boundaries) {
             })
             .then(res => res.json().then(data => ({ status: res.status, body: data })))
             .then(({ status, body }) => {
-                showAttendanceMessage(shiftScheduleId, body.message, status !== 200);
                 if (status === 200) {
-                    setTimeout(() => window.location.reload(), 1000);
+                    quickAttendanceCelebrate(type, body);
                 } else {
-                    btnIn.disabled = wasCheckedIn;
-                    btnOut.disabled = !wasCheckedIn || wasCheckedOut;
+                    showAttendanceMessage(shiftScheduleId, body.message || 'Không thể chấm công.', true);
+                    restoreButtons();
                 }
             })
             .catch(() => {
                 showAttendanceMessage(shiftScheduleId, 'Có lỗi xảy ra, vui lòng thử lại.', true);
-                btnIn.disabled = wasCheckedIn;
-                btnOut.disabled = !wasCheckedIn || wasCheckedOut;
+                restoreButtons();
             });
         }
 
@@ -453,8 +468,7 @@ function doAttendance(type, shiftScheduleId, boundaries) {
             pos => submit(pos.coords.latitude, pos.coords.longitude),
             () => {
                 showAttendanceMessage(shiftScheduleId, 'Không thể lấy vị trí GPS. Vui lòng cấp quyền định vị cho trình duyệt.', true);
-                btnIn.disabled = wasCheckedIn;
-                btnOut.disabled = !wasCheckedIn || wasCheckedOut;
+                restoreButtons();
             },
             { enableHighAccuracy: true, timeout: 10000 }
         );

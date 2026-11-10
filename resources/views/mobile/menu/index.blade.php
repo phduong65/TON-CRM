@@ -4,37 +4,54 @@
 @section('breadcrumb', 'Menu')
 
 @section('content')
-<div class="relative pb-16">
+<div class="mobile-function-directory relative pb-16">
 
-    <div class="relative space-y-4 z-10">
+    <div class="mobile-function-content relative space-y-4 z-10">
         <!-- Thẻ hồ sơ -->
         @php
             $menuUser = auth()->user();
-            $menuRole = $menuUser->hasRole('admin') ? 'Quản trị' : ($menuUser->hasRole('director') ? 'Giám đốc' : ($menuUser->hasRole('manager') ? 'Quản lý' : ($menuUser->hasRole('team-leader') ? 'Trưởng nhóm' : 'Nhân viên')));
-            $menuBranch = $menuUser->employee?->branch?->name;
-            $menuPosition = $menuUser->employee?->position?->name ?? $menuRole;
         @endphp
-        <a href="{{ route('profile.show') }}" class="flex items-center gap-4 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-blue-100 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.08)] active:scale-[0.99] transition" aria-label="Xem hồ sơ {{ $menuUser->name }}">
-            @if($menuUser->avatar)
-                <img src="{{ asset($menuUser->avatar) }}" alt="" class="w-14 h-14 rounded-full object-cover shrink-0">
-            @else
-                <span class="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-600 flex items-center justify-center shrink-0"><i class="bi bi-person-fill text-[34px]"></i></span>
-            @endif
-            <span class="min-w-0 flex-1">
-                <span class="block text-lg font-extrabold text-[#0B1F5C] dark:text-white truncate">{{ $menuUser->name }}</span>
-                <span class="block text-sm text-[#475569] dark:text-slate-400 truncate">{{ $menuPosition }}</span>
-                @if ($menuBranch)<span class="block text-sm text-slate-500 dark:text-slate-400 truncate">{{ $menuBranch }}</span>@endif
-            </span>
-            <i class="bi bi-chevron-right text-slate-400"></i>
-        </a>
+        <header class="menu-page-header flex items-center gap-3 pt-1">
+            <a href="{{ route('dashboard') }}" class="menu-page-back flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" aria-label="Về trang tổng quan"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+            <h1 class="min-w-0 flex-1 font-heading text-[23px] font-extrabold leading-tight tracking-tight">Tất cả chức năng</h1>
+            <a href="{{ route('profile.show') }}" class="menu-page-avatar flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold" aria-label="Xem hồ sơ {{ $menuUser->name }}">
+                @if($menuUser->avatar)
+                    <img src="{{ asset($menuUser->avatar) }}" alt="" class="h-full w-full object-cover">
+                @else
+                    {{ mb_strtoupper(mb_substr($menuUser->name, 0, 1)) }}{{ mb_strtoupper(mb_substr(mb_strrchr($menuUser->name, ' ') ?: $menuUser->name, 1, 1)) }}
+                @endif
+            </a>
+        </header>
 
-        <h1 class="text-[24px] font-extrabold text-[#0B1F5C] dark:text-white tracking-tight px-1 pt-1">Tất cả chức năng</h1>
+        <div class="menu-search-wrap relative">
+            <label for="mobileMenuSearch" class="sr-only">Tìm chức năng</label>
+            <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-lg" aria-hidden="true"></i>
+            <input id="mobileMenuSearch" type="search" autocomplete="off" placeholder="Tìm chức năng, báo cáo..." class="menu-search-input h-13 w-full rounded-2xl border-0 bg-white pl-12 pr-4 text-sm outline-none dark:bg-slate-800 dark:text-white" aria-controls="mobileMenuCategories">
+        </div>
+
+        <section id="mobileMenuQuick" class="menu-quick-section" aria-labelledby="mobileMenuQuickTitle">
+            <h2 id="mobileMenuQuickTitle" class="mb-3 px-1 text-lg font-extrabold">Truy cập nhanh</h2>
+            <div class="grid grid-cols-4 gap-2">
+                @can('checkin-attendance')
+                    @if ($menuUser->canSeeSelfAttendance())
+                        <a href="{{ route('attendance.index') }}" class="menu-quick-link" aria-label="Chấm công"><span class="menu-quick-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span>Chấm công</span></a>
+                    @endif
+                @endcan
+                @can('view-own-schedule')
+                    <a href="{{ route('my-schedule.index') }}" class="menu-quick-link" aria-label="Lịch làm việc"><span class="menu-quick-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span><span>Lịch làm việc</span></a>
+                @endcan
+                @canany(['view-staff-requests', 'view-leave-requests', 'view-shift-swaps'])
+                    <a href="{{ route('staff-requests.index') }}" class="menu-quick-link" aria-label="Yêu cầu và phê duyệt"><span class="menu-quick-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><span>Yêu cầu</span></a>
+                @endcanany
+                <a href="{{ route('notifications.index') }}" class="menu-quick-link" aria-label="Thông báo"><span class="menu-quick-icon"><i class="bi bi-bell" aria-hidden="true"></i></span><span>Thông báo</span></a>
+            </div>
+        </section>
+
+        <div id="mobileMenuCategories" class="menu-categories space-y-3">
 
         {{-- Group 1: TỔNG QUAN --}}
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Tổng quan</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-grid-fill" aria-hidden="true"></i></span><span class="menu-category-name">Tổng quan</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 <a href="{{ route('dashboard') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                     <div class="flex items-center gap-2 min-w-0">
@@ -75,15 +92,25 @@
                     </div>
                     <i class="bi bi-box-arrow-up-right text-xs text-slate-400 dark:text-slate-550"></i>
                 </a>
+
+                @can('checkin-attendance')
+                    <a href="{{ route('profile.settings') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-emerald-100 dark:border-slate-800 shadow-sm active:scale-[0.98] transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 shrink-0 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                                <i class="bi bi-gear text-[24px]"></i>
+                            </div>
+                            <span class="text-[13px] font-semibold text-slate-900 dark:text-slate-200 leading-tight">Cài đặt cá nhân</span>
+                        </div>
+                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
+                    </a>
+                @endcan
             </div>
         </div>
 
         {{-- Group 3: CA LÀM VIỆC --}}
         @canany(['view-own-schedule', 'view-shifts', 'view-shift-schedules', 'view-holidays'])
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Ca làm việc</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span><span class="menu-category-name">Ca làm việc</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('view-own-schedule')
                     <a href="{{ route('my-schedule.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -139,9 +166,7 @@
         {{-- Group 4: CHẤM CÔNG --}}
         @canany(['checkin-attendance', 'view-own-attendance', 'view-attendance-locations', 'view-attendance', 'import-attendance', 'view-own-timesheet-confirmation', 'view-timesheet-confirmations', 'view-staff-requests', 'view-leave-requests', 'view-shift-swaps', 'view-annual-leave'])
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Chấm công</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span class="menu-category-name">Chấm công</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('checkin-attendance')
                     @if (auth()->user()->canSeeSelfAttendance())
@@ -265,9 +290,7 @@
         {{-- Group 2: NHÂN SỰ --}}
         @canany(['view-employees', 'view-teams', 'view-branches'])
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Nhân sự</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span><span class="menu-category-name">Nhân sự</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('view-employees')
                     <a href="{{ route('employees.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -310,9 +333,7 @@
 
         {{-- Group 5: THƯỞNG PHẠT --}}
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Thưởng phạt</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-trophy-fill" aria-hidden="true"></i></span><span class="menu-category-name">Thưởng phạt</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('view-penalties')
                     <a href="{{ route('penalties.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -396,9 +417,7 @@
         {{-- Group 6: DANH MỤC --}}
         @canany(['view-violations', 'view-regulations', 'view-reward-categories', 'view-reward-types'])
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Danh mục</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-collection-fill" aria-hidden="true"></i></span><span class="menu-category-name">Danh mục</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('view-violations')
                     <a href="{{ route('violations.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -454,9 +473,7 @@
         {{-- Group 7: HỆ THỐNG --}}
         @canany(['manage-settings', 'view-activity-log', 'view-log-viewer'])
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[10px] font-extrabold text-slate-400 dark:text-slate-550 uppercase tracking-wider">Hệ thống</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-gear-fill" aria-hidden="true"></i></span><span class="menu-category-name">Hệ thống</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('manage-settings')
                     <a href="{{ route('settings.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -510,9 +527,7 @@
         {{-- Group 8: NGƯỜI DÙNG --}}
         @canany(['manage-users', 'manage-roles'])
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Người dùng</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-person-gear" aria-hidden="true"></i></span><span class="menu-category-name">Người dùng</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
                 @can('manage-users')
                     <a href="{{ route('users.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -543,9 +558,7 @@
         
         {{-- Group: QUYỀN TRUY CẬP THIẾT BỊ --}}
         <div>
-            <div class="px-1 pb-2">
-                <span class="text-[13px] font-extrabold text-[#475569] dark:text-slate-400 uppercase tracking-wide">Quyền truy cập</span>
-            </div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><span class="menu-category-name">Quyền truy cập</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-1 gap-2.5">
                 <div class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                     <div class="flex items-center gap-3 min-w-0">
@@ -583,6 +596,10 @@
             </div>
         </div>
 
+        </div>{{-- mobileMenuCategories --}}
+
+        <p id="mobileMenuNoResults" class="hidden rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400" role="status">Không tìm thấy chức năng phù hợp.</p>
+
         {{-- Impersonate leave option --}}
         @if(session('impersonator_id'))
             <form action="{{ route('impersonate.leave') }}" method="POST" class="mt-4 px-2">
@@ -608,23 +625,23 @@
 <!-- Logout Confirmation Modal -->
 <div id="logoutConfirmModal" class="hidden fixed inset-0 bg-black/50 z-[130] flex items-center justify-center p-4"
      onclick="if(event.target===this) closeModal('logoutConfirmModal')">
-    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-sm overflow-hidden p-6 space-y-4 pcrm-animate-in">
+    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-xl w-full max-w-sm overflow-hidden p-6 space-y-4 pcrm-animate-in font-sans">
         <div class="text-center space-y-2">
             <div class="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto text-xl mb-1">
                 <i class="bi bi-box-arrow-right"></i>
             </div>
-            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Xác nhận đăng xuất?</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại không?</p>
+            <h3 class="text-base font-bold font-heading text-slate-900 dark:text-white">Xác nhận đăng xuất?</h3>
+            <p class="text-xs font-sans text-slate-500 dark:text-slate-400">Bạn có chắc chắn muốn đăng xuất khỏi tài khoản hiện tại không?</p>
         </div>
         <div class="grid grid-cols-2 gap-3 pt-2">
             <button type="button" onclick="closeModal('logoutConfirmModal')" 
-                    class="btn-secondary py-2.5 text-xs font-bold rounded-xl justify-center">
+                    class="w-full h-11 px-4 text-xs font-semibold font-sans rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition flex items-center justify-center active:scale-95">
                 Huỷ bỏ
             </button>
-            <form method="POST" action="{{ route('logout') }}" class="w-full">
+            <form method="POST" action="{{ route('logout') }}" class="w-full m-0 p-0">
                 @csrf
                 <button type="submit" 
-                        class="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                        class="w-full h-11 px-4 text-xs font-semibold font-sans rounded-xl border border-transparent bg-red-600 hover:bg-red-700 text-white shadow-sm flex items-center justify-center active:scale-95 transition">
                     Đăng xuất
                 </button>
             </form>
@@ -635,6 +652,40 @@
 
 @push('scripts')
 <script>
+(function () {
+    const search = document.getElementById('mobileMenuSearch');
+    const sections = [...document.querySelectorAll('#mobileMenuCategories > div')];
+    const quick = document.getElementById('mobileMenuQuick');
+    const empty = document.getElementById('mobileMenuNoResults');
+    if (!search) return;
+
+    const plain = value => (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    sections.forEach(section => {
+        const count = section.querySelector('.menu-category-count');
+        const items = section.querySelectorAll(':scope > .grid > a, :scope > .grid > div');
+        if (count) count.textContent = items.length;
+    });
+
+    search.addEventListener('input', () => {
+        const query = plain(search.value);
+        let matches = 0;
+        quick.classList.toggle('hidden', query.length > 0);
+        sections.forEach(section => {
+            const titleMatches = plain(section.querySelector('.menu-category-name')?.textContent).includes(query);
+            const items = [...section.querySelectorAll(':scope > .grid > a, :scope > .grid > div')];
+            let visible = 0;
+            items.forEach(item => {
+                const show = !query || titleMatches || plain(item.textContent).includes(query);
+                item.classList.toggle('hidden', !show);
+                if (show) visible++;
+            });
+            section.classList.toggle('hidden', visible === 0);
+            matches += visible;
+        });
+        empty.classList.toggle('hidden', matches > 0);
+    });
+})();
+
 function setPermissionToggleUI(btnId, granted) {
     const btn = document.getElementById(btnId);
     if (!btn) return;

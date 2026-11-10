@@ -183,56 +183,6 @@ class ThemeSeeder extends Seeder
                 ],
             ],
             [
-                'name'     => 'Phụ nữ Việt Nam 20/10',
-                'slug'     => 'phu-nu-viet-nam-20-10',
-                'level'    => 1,
-                'status'   => 'scheduled',
-                'priority' => 70,
-                'start_at' => '2026-10-15 00:00:00',
-                'end_at'   => '2026-10-22 23:59:59',
-                'scope'    => ['login', 'app_header', 'dashboard_greeting'],
-                'config'   => [
-                    'colors'   => ['accent' => '#BE185D', 'accentContrast' => '#FFFFFF', 'bgTint' => 'transparent'],
-                    'content'  => [
-                        'loginGreeting'     => '💐 Chúc mừng Ngày Phụ nữ Việt Nam 20/10',
-                        'loginSubtitle'     => 'Tri ân và chúc mừng phái đẹp TON Capital luôn xinh đẹp và tỏa sáng!',
-                        'dashboardGreeting' => '💐 Chúc mừng Ngày Phụ nữ Việt Nam 20/10, :name!',
-                        'trustLine'         => 'Hệ thống nội bộ TON Capital · Bảo mật thông tin',
-                    ],
-                    'visual'   => [
-                        'decorations' => ['delicate-floral'],
-                        'background'  => 'default',
-                        'animation'   => ['enabled' => false, 'preset' => 'none'],
-                    ],
-                    'settings' => ['maxDecorationCoverage' => 0.10, 'allowPrimaryCtaOverride' => false],
-                ],
-            ],
-            [
-                'name'     => 'Giáng sinh / Noel',
-                'slug'     => 'noel',
-                'level'    => 2,
-                'status'   => 'scheduled',
-                'priority' => 80,
-                'start_at' => '2026-12-15 00:00:00',
-                'end_at'   => '2026-12-26 23:59:59',
-                'scope'    => ['login', 'app_header', 'dashboard_greeting'],
-                'config'   => [
-                    'colors'   => ['accent' => '#059669', 'accentContrast' => '#FFFFFF', 'bgTint' => 'transparent'],
-                    'content'  => [
-                        'loginGreeting'     => '🎄 Chúc mừng Giáng sinh',
-                        'loginSubtitle'     => 'Kính chúc bạn và gia đình một mùa Giáng sinh an lành và ấm áp!',
-                        'dashboardGreeting' => '🎄 Chúc mừng Giáng sinh ấm áp, :name!',
-                        'trustLine'         => 'Hệ thống nội bộ TON Capital · Bảo mật thông tin',
-                    ],
-                    'visual'   => [
-                        'decorations' => ['pine-branch'],
-                        'background'  => 'default',
-                        'animation'   => ['enabled' => false, 'preset' => 'none'],
-                    ],
-                    'settings' => ['maxDecorationCoverage' => 0.15, 'allowPrimaryCtaOverride' => false],
-                ],
-            ],
-            [
                 'name'     => 'Sinh nhật TON Capital',
                 'slug'     => 'sinh-nhat-ton-capital',
                 'level'    => 3,
@@ -262,5 +212,10 @@ class ThemeSeeder extends Seeder
         foreach ($themes as $t) {
             Theme::updateOrCreate(['slug' => $t['slug']], $t);
         }
+
+        // Theme tháng 10 (20/10 + Halloween) tách seeder riêng để deploy độc lập
+        $this->call(SeasonalOctoberThemesSeeder::class);
+        $this->call(ChristmasThemeSeeder::class);
+        $this->call(HolidayThemeArtworkSeeder::class);
     }
 }

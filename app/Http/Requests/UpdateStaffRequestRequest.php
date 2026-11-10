@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\ShiftSchedule;
+use App\Models\Employee;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -79,6 +80,13 @@ class UpdateStaffRequestRequest extends FormRequest
         $validator->after(function ($validator) {
             $staffRequest = $this->route('staffRequest');
             $type         = $staffRequest->type;
+
+            if ($type === 'overtime') {
+                $employee = Employee::find($staffRequest->employee_id);
+                if ($employee && !$employee->canSubmitOvertimeRequest()) {
+                    $validator->errors()->add('type', 'Công ty hiện chưa áp dụng tăng ca cho nhân viên chính thức.');
+                }
+            }
 
             if (!in_array($type, StoreStaffRequestRequest::SHIFT_AWARE_TYPES, true)) {
                 return;

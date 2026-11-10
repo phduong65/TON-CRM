@@ -27,6 +27,8 @@ class ShiftSchedulesController extends Controller
 
     public function index(Request $request)
     {
+        \App\Support\ShiftDayCellPresenter::flush();
+
         $weekStart = $request->filled('week')
             ? Carbon::parse($request->week)->startOfWeek(Carbon::MONDAY)
             : now()->startOfWeek(Carbon::MONDAY);
@@ -574,7 +576,7 @@ class ShiftSchedulesController extends Controller
         $validated = $validator->validate();
 
         $employeeIds = $validated['scope'] === 'team'
-            ? Employee::whereIn('team_id', $validated['team_ids'])->pluck('id')
+            ? Employee::whereIn('team_id', $validated['team_ids'])->where('is_active', true)->pluck('id')
             : collect($validated['employee_ids']);
 
         if ($employeeIds->isEmpty()) {

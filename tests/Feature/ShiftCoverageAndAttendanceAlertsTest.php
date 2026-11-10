@@ -300,6 +300,12 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
             'status'      => 'scheduled',
         ]);
 
+        // Có check-out mà thiếu check-in → cảnh báo
+        \App\Models\AttendanceLog::create([
+            'employee_id' => $emp->id, 'shift_schedule_id' => $schedule->id,
+            'work_date' => $yesterday, 'check_out_at' => now()->subDays(2)->setTime(14, 0),
+        ]);
+
         $alertService = app(AttendanceAlertService::class);
         $result = $alertService->scanAlerts($emp->id);
 
@@ -313,6 +319,22 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
         $this->assertEquals('open', $alert->status);
     }
 
+    public function test_scan_alerts_ignores_shift_without_any_punch()
+    {
+        $emp = Employee::create([
+            'code' => 'EMP_NOPUNCH', 'name' => 'NV Không Chấm', 'branch_id' => $this->branch->id, 'team_id' => $this->team->id, 'is_active' => true,
+        ]);
+        ShiftSchedule::create([
+            'employee_id' => $emp->id, 'branch_id' => $this->branch->id, 'team_id' => $this->team->id,
+            'shift_id' => $this->morningShift->id, 'work_date' => now()->subDays(2)->toDateString(), 'status' => 'scheduled',
+        ]);
+
+        $result = app(AttendanceAlertService::class)->scanAlerts($emp->id);
+
+        $this->assertEquals(0, $result['missing_check_in_created']);
+        $this->assertSame(0, AttendanceAlert::count());
+    }
+
     public function test_employee_popup_shows_once_then_dismiss_marks_seen_for_admin()
     {
         $user = User::factory()->create(['status' => 'active']);
@@ -320,9 +342,13 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
             'code' => 'EMP_POPUP', 'name' => 'NV Popup', 'branch_id' => $this->branch->id,
             'team_id' => $this->team->id, 'user_id' => $user->id, 'is_active' => true,
         ]);
-        ShiftSchedule::create([
+        $popupSchedule = ShiftSchedule::create([
             'employee_id' => $emp->id, 'branch_id' => $this->branch->id, 'team_id' => $this->team->id,
             'shift_id' => $this->morningShift->id, 'work_date' => now()->subDays(2)->toDateString(), 'status' => 'scheduled',
+        ]);
+        \App\Models\AttendanceLog::create([
+            'employee_id' => $emp->id, 'shift_schedule_id' => $popupSchedule->id,
+            'work_date' => now()->subDays(2)->toDateString(), 'check_in_at' => now()->subDays(2)->setTime(11, 0),
         ]);
 
         // Lần đầu truy cập: popup hiện (cảnh báo chưa xem)
@@ -344,8 +370,8 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
             ->assertOk()->assertDontSee('attendanceAlertDetailsModal');
 
         // Admin thấy "đã xem lúc ..."
-        $this->actingAs($this->adminUser)->get(route('attendance-alerts.index'))
-            ->assertOk()->assertSee('NV đã xem lúc');
+        $this->actingAs($this->adminUser)->get(route('attendance-alerts.index', ['status' => 'seen']))
+            ->assertOk()->assertSee('NV đã xác nhận lúc');
     }
 
     public function test_alternative_shift_group_check_in_suppresses_alert_for_group()

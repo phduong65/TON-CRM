@@ -1523,5 +1523,80 @@ class ShiftScheduleTest extends TestCase
             return $employees->contains('id', $otherEmp->id) && !$employees->contains('id', $this->employee->id);
         });
     }
-}
 
+    public function test_day_detail_data_is_not_inlined_in_onclick_and_hides_sensitive_fields_from_staff(): void
+    {
+        $workDate = now()->startOfWeek(Carbon::MONDAY)->toDateString();
+        ShiftSchedule::create([
+            'employee_id' => $this->employee->id, 'shift_id' => $this->shift->id, 'work_date' => $workDate,
+            'status' => 'scheduled', 'assignment_type' => 'fixed', 'note' => 'GHI-CHU-NOI-BO',
+            'assigned_by' => $this->manager->id,
+        ]);
+        AttendanceLog::create([
+            'employee_id' => $this->employee->id, 'work_date' => $workDate,
+            'check_in_at' => $workDate . ' 08:05:00', 'check_in_method' => 'gps_ip',
+        ]);
+
+        $staffRole = Role::firstOrCreate(['name' => 'staff']);
+        $staffRole->givePermissionTo(Permission::firstOrCreate(['name' => 'view-shift-schedules']));
+        $staff = User::factory()->create();
+        $staff->assignRole('staff');
+
+        $html = $this->actingAs($staff)->get(route('shift-schedules.index'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('JSON.parse', implode('', preg_grep('/onclick="openDayDetailModal/', explode("\n", $html))));
+        $this->assertStringNotContainsString('batch_id', $html);
+        preg_match('/id="shiftDayCellsData">(.*?)<\/script>/s', $html, $m);
+        $this->assertStringNotContainsString('gps_ip', $m[1]);
+        $this->assertStringNotContainsString('assigned_by":"', $m[1]);
+        $this->assertStringContainsString('id="shiftDayCellsData"', $html);
+
+        $managerHtml = $this->actingAs($this->manager)->get(route('shift-schedules.index'))->assertOk()->getContent();
+        preg_match('/id="shiftDayCellsData">(.*?)<\/script>/s', $managerHtml, $m2);
+        $this->assertStringContainsString('gps_ip', $m2[1]);
+    }
+
+    public function test_day_detail_gives_each_shift_its_own_attendance_log(): void
+    {
+        $workDate = now()->startOfWeek(Carbon::MONDAY)->toDateString();
+        $evening  = Shift::create([
+            'code' => 'EVE', 'name' => 'Ca Tối', 'start_time' => '18:00', 'end_time' => '23:59',
+            'work_mode' => 'onsite', 'is_active' => true,
+        ]);
+        $morningSchedule = ShiftSchedule::create([
+            'employee_id' => $this->employee->id, 'shift_id' => $this->shift->id, 'work_date' => $workDate,
+            'status' => 'scheduled', 'assignment_type' => 'fixed', 'assigned_by' => $this->manager->id,
+        ]);
+        $eveningSchedule = ShiftSchedule::create([
+            'employee_id' => $this->employee->id, 'shift_id' => $evening->id, 'work_date' => $workDate,
+            'status' => 'scheduled', 'assignment_type' => 'rotation', 'assigned_by' => $this->manager->id,
+        ]);
+        AttendanceLog::create([
+            'employee_id' => $this->employee->id, 'shift_schedule_id' => $morningSchedule->id,
+            'work_date' => $workDate, 'check_in_at' => $workDate . ' 08:05:00',
+            'check_out_at' => $workDate . ' 12:00:00',
+        ]);
+
+        $this->actingAs($this->manager);
+        \App\Support\ShiftDayCellPresenter::flush();
+        $schedules = ShiftSchedule::with(['shift', 'attendanceLog'])->whereIn('id', [$morningSchedule->id, $eveningSchedule->id])->orderBy('id')->get();
+        $key = \App\Support\ShiftDayCellPresenter::register($schedules, true);
+        $cells = json_decode(\App\Support\ShiftDayCellPresenter::toJson(), true)[$key];
+
+        $this->assertSame('08:05:00', $cells[0]['attendance']['check_in_at']);
+        $this->assertNull($cells[1]['attendance']);
+
+        // Ca tối chấm công riêng → không đè lên giờ của ca sáng.
+        AttendanceLog::create([
+            'employee_id' => $this->employee->id, 'shift_schedule_id' => $eveningSchedule->id,
+            'work_date' => $workDate, 'check_in_at' => $workDate . ' 18:02:00',
+        ]);
+        \App\Support\ShiftDayCellPresenter::flush();
+        $schedules = ShiftSchedule::with(['shift', 'attendanceLog'])->whereIn('id', [$morningSchedule->id, $eveningSchedule->id])->orderBy('id')->get();
+        $key = \App\Support\ShiftDayCellPresenter::register($schedules, true);
+        $cells = json_decode(\App\Support\ShiftDayCellPresenter::toJson(), true)[$key];
+
+        $this->assertSame('08:05:00', $cells[0]['attendance']['check_in_at']);
+        $this->assertSame('18:02:00', $cells[1]['attendance']['check_in_at']);
+    }
+}
