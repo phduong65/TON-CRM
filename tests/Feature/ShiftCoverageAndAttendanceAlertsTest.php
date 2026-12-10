@@ -369,6 +369,8 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
         $this->actingAs($user)->get(route('dashboard'))
             ->assertOk()->assertDontSee('attendanceAlertDetailsModal');
 
+        // Đổi người dùng giữa chừng: xoá phiên cũ (AuthenticateSession so băm mật khẩu của phiên với người dùng mới).
+        $this->flushSession();
         // Admin thấy "đã xem lúc ..."
         $this->actingAs($this->adminUser)->get(route('attendance-alerts.index', ['status' => 'seen']))
             ->assertOk()->assertSee('NV đã xác nhận lúc');
@@ -452,6 +454,67 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
         $this->assertEquals('excused', $alert->status);
         $this->assertEquals('Nhân viên đi công tác gặp khách hàng ngoài chi nhánh', $alert->resolution_note);
         $this->assertEquals($this->adminUser->id, $alert->resolved_by);
+    }
+
+    public function test_manager_can_manage_attendance_alerts_across_all_branches(): void
+    {
+        $managerRole = Role::firstOrCreate(['name' => 'manager', 'guard_name' => 'web']);
+        (new \Database\Seeders\ShiftCoverageAndAttendanceAlertsPermissionsSeeder())->run();
+        $this->assertTrue($managerRole->fresh()->hasPermissionTo('manage-attendance-alerts'));
+
+        $manager = User::factory()->create(['status' => 'active']);
+        $manager->assignRole($managerRole);
+        Employee::create([
+            'code' => 'MGR_ALERT_SCOPE', 'name' => 'Quản lý chi nhánh',
+            'user_id' => $manager->id, 'branch_id' => $this->branch->id,
+            'team_id' => $this->team->id, 'is_active' => true,
+        ]);
+
+        $otherBranch = Branch::create(['name' => 'CN Khác', 'code' => 'CN_OTHER_ALERT', 'is_active' => true]);
+        $ownAlert = $this->createAlertForBranch($this->branch, 'OWN_ALERT_EMP');
+        $otherAlert = $this->createAlertForBranch($otherBranch, 'OTHER_ALERT_EMP');
+
+        $this->actingAs($this->adminUser)->get(route('attendance-alerts.index'))
+            ->assertOk()->assertSee('OWN_ALERT_EMP')->assertSee('OTHER_ALERT_EMP')
+            ->assertSee('aria-label="2 cảnh báo ca cần xử lý"', false);
+
+        $ownAlert->update(['status' => 'seen']);
+        $this->flushSession(); // đổi người dùng: tránh AuthenticateSession so băm mật khẩu của phiên cũ
+        $this->actingAs($manager)->get(route('attendance-alerts.index'))
+            ->assertOk()->assertSee('OWN_ALERT_EMP')->assertSee('OTHER_ALERT_EMP')
+            ->assertSee('aria-label="2 cảnh báo ca cần xử lý"', false);
+
+        $this->actingAs($manager)->post(route('attendance-alerts.excuse', $otherAlert), [
+            'resolution_note' => 'Đã xác minh tại chi nhánh khác',
+        ])->assertRedirect();
+        $this->assertSame('excused', $otherAlert->fresh()->status);
+
+        $this->actingAs($manager)->post(route('attendance-alerts.excuse-all'), [
+            'resolution_note' => 'Đã xác minh các cảnh báo còn lại',
+        ])->assertRedirect();
+        $this->assertSame('excused', $ownAlert->fresh()->status);
+    }
+
+    private function createAlertForBranch(Branch $branch, string $code): AttendanceAlert
+    {
+        $employee = Employee::create([
+            'code' => $code, 'name' => $code,
+            'branch_id' => $branch->id, 'is_active' => true,
+        ]);
+        $schedule = ShiftSchedule::create([
+            'employee_id' => $employee->id, 'branch_id' => $branch->id,
+            'shift_id' => $this->morningShift->id,
+            'work_date' => now()->subDay()->toDateString(), 'status' => 'scheduled',
+        ]);
+        AttendanceLog::create([
+            'employee_id' => $employee->id, 'shift_schedule_id' => $schedule->id,
+            'work_date' => now()->subDay()->toDateString(), 'check_in_at' => now()->subDay()->setTime(11, 0),
+        ]);
+
+        return AttendanceAlert::create([
+            'employee_id' => $employee->id, 'shift_schedule_id' => $schedule->id,
+            'alert_type' => 'missing_check_out', 'status' => 'open', 'triggered_at' => now(),
+        ]);
     }
 
     public function test_operational_schedule_page_loads_successfully()

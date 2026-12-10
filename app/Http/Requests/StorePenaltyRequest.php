@@ -14,7 +14,12 @@ class StorePenaltyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'violation_id'              => 'required|exists:violations,id',
+            'violation_id'              => ['required', 'exists:violations,id', function (string $attribute, mixed $value, \Closure $fail) {
+                // Vi phạm hệ thống (tích hợp đánh giá khách) không dùng cho phiếu phạt tay.
+                if (! \App\Models\Violation::selectableManually()->whereKey($value)->exists()) {
+                    $fail('Vi phạm này là vi phạm hệ thống, không dùng được khi tạo phiếu phạt thủ công.');
+                }
+            }],
             'employee_id'               => 'required|exists:employees,id',
             'points_deducted'           => 'required|integer|min:0|max:100',
             'money_deducted'            => 'nullable|numeric|min:0',

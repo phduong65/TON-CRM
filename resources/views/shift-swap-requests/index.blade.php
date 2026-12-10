@@ -38,12 +38,12 @@
                 <table class="table-base min-w-[900px]">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã yêu cầu</th>
-                            <th class="table-th" data-mcard-title>Người yêu cầu</th>
-                            <th class="table-th">Ca đề xuất đổi</th>
-                            <th class="table-th">Đổi với</th>
-                            <th class="table-th">Ca muốn nhận</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="code" label="Mã yêu cầu" />
+                            <x-th-sort column="requester" label="Người yêu cầu" data-mcard-title />
+                            <x-th-sort column="requester_shift" label="Ca đề xuất đổi" />
+                            <x-th-sort column="target" label="Đổi với" />
+                            <x-th-sort column="target_shift" label="Ca muốn nhận" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>

@@ -57,7 +57,8 @@ class Notification extends Model
             'account'       => ['label' => 'Tài khoản', 'icon' => 'bi-person-check-fill', 'types' => ['account_registered', 'account_approved', 'account_rejected']],
             'attendance'    => ['label' => 'Chấm công', 'icon' => 'bi-wifi-off', 'types' => ['attendance_ip_mismatch', 'shift_checkin_reminder', 'shift_checkout_reminder', 'shift_checkin_missing', 'shift_checkout_missing']],
             'timesheet'     => ['label' => 'Xác nhận công', 'icon' => 'bi-clipboard2-check-fill', 'types' => ['timesheet_confirmed_proxy']],
-            'general'       => ['label' => 'Chung', 'icon' => 'bi-bell-fill', 'types' => ['general']],
+            'payroll'       => ['label' => 'Lương', 'icon' => 'bi-cash-stack', 'types' => ['payslip_published', 'payslip_question', 'payslip_answered']],
+            'general'       => ['label' => 'Chung', 'icon' => 'bi-bell-fill', 'types' => ['general', 'hr_document', 'hr_announcement', 'hr_contract', 'hr_inbox']],
         ];
     }
 
@@ -153,6 +154,24 @@ class Notification extends Model
 
     public function actionUrl(): ?string
     {
+        if ($this->type === 'hr_inbox') {
+            return route('hr-inbox.index', ['due' => 'overdue']);
+        }
+        if ($this->type === 'hr_contract') {
+            return route('hr-contracts.index', ['status' => 'expiring']);
+        }
+        if ($this->type === 'hr_document' && !empty($this->data['document_version_id'])) {
+            return route('hr-documents.show', $this->data['document_version_id']);
+        }
+        if ($this->type === 'hr_announcement' && !empty($this->data['announcement_id'])) {
+            return route('hr-announcements.show', $this->data['announcement_id']);
+        }
+        if (in_array($this->type, ['payslip_published', 'payslip_answered'], true) && !empty($this->data['payslip_id'])) {
+            return route('my-payslips.show', $this->data['payslip_id']);
+        }
+        if ($this->type === 'payslip_question' && !empty($this->data['payslip_id'])) {
+            return route('payslips.show', $this->data['payslip_id']);
+        }
         return $this->penaltyUrl() ?? $this->rewardUrl() ?? $this->reportUrl()
             ?? $this->redzoneUrl()
             ?? $this->leaveRequestUrl() ?? $this->shiftSwapUrl() ?? $this->staffRequestUrl()
@@ -189,6 +208,7 @@ class Notification extends Model
             'shift_checkin_reminder', 'shift_checkout_reminder' => 'bi-alarm-fill',
             'shift_checkin_missing', 'shift_checkout_missing' => 'bi-exclamation-circle-fill',
             'timesheet_confirmed_proxy' => 'bi-clipboard2-check-fill',
+            'payslip_published', 'payslip_question', 'payslip_answered' => 'bi-cash-stack',
             default            => 'bi-bell-fill',
         };
     }

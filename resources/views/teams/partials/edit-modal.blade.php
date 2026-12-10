@@ -21,7 +21,7 @@
                 </div>
                 <div>
                     <label class="form-label">Chi nhánh <span class="text-red-500">*</span></label>
-                    <select id="editTeamBranch" name="branch_id" class="form-input" required>
+                    <select id="editTeamBranch" name="branch_id" class="form-input" required onchange="filterTeamParents('editTeamParent', this.value)">
                         <option value="">-- Chọn chi nhánh --</option>
                         @foreach($branches as $branch)
                             <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -34,6 +34,23 @@
                 <label class="form-label">Tên đội nhóm <span class="text-red-500">*</span></label>
                 <input type="text" id="editTeamName" name="name" class="form-input" required>
                 @error('name') <p class="form-error">{{ $message }}</p> @enderror
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
+                    <label class="form-label" for="editTeamParent">Thuộc phòng ban cha</label>
+                    <select id="editTeamParent" name="parent_id" class="form-input">
+                        <option value="">-- Không (cấp cao nhất) --</option>
+                        @foreach(($parentOptions ?? collect()) as $po)
+                            <option value="{{ $po->id }}" data-branch="{{ $po->branch_id }}" >{{ $po->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('parent_id') <p class="form-error">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="form-label" for="editTeamSort">Thứ tự</label>
+                    <input type="number" id="editTeamSort" name="sort_order" min="0" max="9999" class="form-input" placeholder="0">
+                    @error('sort_order') <p class="form-error">{{ $message }}</p> @enderror
+                </div>
             </div>
             <div>
                 <label class="form-label">Mô tả</label>

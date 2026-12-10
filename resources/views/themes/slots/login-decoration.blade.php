@@ -5,7 +5,7 @@
     }
     $visual = $theme['visual'];
     $colors = $theme['colors'] ?? [];
-    $accent = $colors['accent'] ?? '#2563EB';
+    $accent = $colors['accent'] ?? '#12296A';
     $slug = $theme['slug'] ?? '';
     $animEnabled = !empty($visual['animation']['enabled']);
 @endphp

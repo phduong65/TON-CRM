@@ -41,6 +41,17 @@
         if (mobileCrest && tree?.rank_image_url) mobileCrest.src = tree.rank_image_url;
         const mobileRankName = card?.querySelector('[data-mobile-attendance-rank-name]');
         if (mobileRankName && tree?.rank_name) mobileRankName.textContent = tree.rank_name;
+        document.querySelectorAll('.attendance-crest-trigger').forEach(button => {
+            if (tree?.rank_name) button.setAttribute('aria-label', 'Xem lớn huy hiệu ' + tree.rank_name);
+            const crest = button.querySelector('img');
+            if (crest && tree?.rank_image_url) crest.src = tree.rank_image_url;
+        });
+        document.querySelectorAll('.attendance-rank-frame').forEach(frame => {
+            rankKeys.forEach(key => frame.classList.remove('attendance-rank-frame--' + key));
+            frame.classList.add('attendance-rank-frame--' + rankKey);
+            const name = frame.querySelector('.attendance-rank-frame__name');
+            if (name && tree?.rank_name) name.textContent = tree.rank_name;
+        });
         const mobileRankIcon = card?.querySelector('[data-mobile-attendance-rank-icon]');
         if (mobileRankIcon) mobileRankIcon.className = 'bi ' + ({rookie:'bi-stars',regular:'bi-flower1',pro:'bi-lightning-charge-fill',master:'bi-shield-fill-check',legend:'bi-gem'}[rankKey]);
         modal.dataset.attendanceRank = rankKey;
@@ -104,6 +115,15 @@
                 const rankNext = document.querySelector('[data-attendance-rank-next]');
                 if (rankNext) rankNext.textContent = tree.next_rank_name
                     ? 'Còn ' + tree.rank_points_to_next + ' điểm đến ' + tree.next_rank_name : 'Đã đạt rank cao nhất';
+                const rankProgressLabel = document.querySelector('[data-attendance-rank-progress-label]');
+                if (rankProgressLabel) rankProgressLabel.textContent = tree.next_rank_name ? 'Tiến độ đến rank tiếp theo' : 'Đã đạt hạng cao nhất';
+                const rankRatio = document.querySelector('[data-attendance-rank-ratio]');
+                if (rankRatio) rankRatio.textContent = tree.rank_target_points
+                    ? tree.rank_points + ' / ' + tree.rank_target_points + ' điểm' : '100%';
+                const rankProgress = document.querySelector('[data-attendance-rank-progress]');
+                if (rankProgress) rankProgress.setAttribute('aria-valuenow', tree.rank_progress_percent);
+                const rankProgressFill = document.querySelector('[data-attendance-rank-progress-fill]');
+                if (rankProgressFill) rankProgressFill.style.width = tree.rank_progress_percent + '%';
             }
             treeContainer.classList.add(isLate ? 'is-wilting' : type === 'check-out' ? 'is-completing' : 'is-growing');
         }, 550);

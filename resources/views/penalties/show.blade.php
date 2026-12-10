@@ -14,10 +14,16 @@
     $canApprove = $penalty->status === 'pending' && $user->can('approve-penalties');
     $canRevoke = $penalty->status === 'approved' && $user->can('revoke-penalties');
     $hasPendingAppeal = $penalty->appeals->contains('status', 'pending');
+    $isOwnerOrMember = $penalty->employee?->user_id === $user->id
+        || $penalty->members->contains(fn($m) => !$m->refunded_at && $m->employee?->user_id === $user->id);
+    $hasMyPendingAppeal = $penalty->appeals->contains(fn($a) => $a->status === 'pending' && $a->appellant_id === $user->id);
     $canAppeal = $penalty->status === 'approved' && $user->can('create-appeals')
-        && $penalty->employee?->user_id === $user->id && !$hasPendingAppeal;
+        && \App\Models\Appeal::isWithinWindow($penalty) && $isOwnerOrMember && !$hasMyPendingAppeal;
 
-    $membersPoints = $penalty->members->sum('points_deducted');
+    // Phiếu đang approved: chỉ tính điểm còn bị trừ (loại liên đới đã hoàn riêng). Phiếu revoked: giữ tổng gốc.
+    $membersPoints = $penalty->status === 'approved'
+        ? $penalty->members->whereNull('refunded_at')->sum('points_deducted')
+        : $penalty->members->sum('points_deducted');
     $totalPoints = $penalty->total_points_deducted + $membersPoints;
     $peopleCount = 1 + $penalty->members->count();
 @endphp
@@ -100,7 +106,7 @@
                     @php $mainEmp = $penalty->employee; @endphp
                     <li class="flex items-center gap-3 px-5 py-3.5">
                         <x-employee-avatar :employee="$mainEmp" size="w-10 h-10" text="text-sm"
-                            fallback="bg-[#E9EEFF] text-[#2F55E7] dark:bg-[#2F55E7]/20 dark:text-[#809ff9]" />
+                            fallback="bg-[#E9EEFF] text-[#12296A] dark:bg-[#12296A]/20 dark:text-[#809ff9]" />
                         <div class="min-w-0 flex-1">
                             @if ($mainEmp)
                                 <a href="{{ route('employees.show', $mainEmp) }}" class="font-semibold text-slate-900 dark:text-white hover:text-pcrm-600 dark:hover:text-pcrm-400">{{ $mainEmp->name }}</a>
@@ -132,7 +138,10 @@
                                 </p>
                             </div>
                             <span class="badge-neutral hidden sm:inline-flex">Liên đới</span>
-                            <span class="points-chip">-{{ number_format($member->points_deducted) }}</span>
+                            @if ($member->refunded_at)
+                                <span class="badge-success" title="Đã hoàn lúc {{ $member->refunded_at->format('d/m/Y H:i') }}">Đã hoàn</span>
+                            @endif
+                            <span class="points-chip {{ $member->refunded_at ? 'line-through opacity-60' : '' }}">-{{ number_format($member->points_deducted) }}</span>
                         </li>
                     @endforeach
                 </ul>

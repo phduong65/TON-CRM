@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Mail\AccountApprovedMail;
 use App\Mail\AccountRejectedMail;
 use App\Models\User;
+use App\Support\TableSort;
+use App\Services\Hr\Accounts\StaffAccountService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +94,14 @@ class UsersController extends Controller
             ->pluck(DB::raw('count(*)'), 'roles.name')
             ->all();
 
+        TableSort::apply($query, $request, [
+            'name' => 'users.name',
+            'role' => fn ($q, $dir) => $q->orderBy(DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')->selectRaw('MIN(roles.name)')->whereColumn('model_has_roles.model_id', 'users.id')->where('model_has_roles.model_type', User::class), $dir),
+            'status' => 'users.status',
+            'employee_status' => fn ($q, $dir) => $q->orderBy(\App\Models\Employee::query()->select('is_active')->whereColumn('employees.user_id', 'users.id')->limit(1), $dir),
+            'direct_permissions' => fn ($q, $dir) => $q->orderBy(DB::table('model_has_permissions')->selectRaw('COUNT(*)')->whereColumn('model_has_permissions.model_id', 'users.id')->where('model_has_permissions.model_type', User::class), $dir),
+            'created_at' => 'users.created_at',
+        ]);
         $users = $query->paginate(15)->withQueryString();
         $roles = Role::with('permissions')->orderBy('name')->get();
         $permissionGroups = $this->permissionGroups();
@@ -174,7 +184,17 @@ class UsersController extends Controller
             $updateData['password'] = Hash::make($request->password);
         }
 
+        $oldEmail = $user->email;
         $user->update($updateData);
+        if (mb_strtolower($oldEmail) !== mb_strtolower($user->email)) {
+            // Đổi email: huỷ token đặt mật khẩu gắn email cũ + thu hồi phiên (cùng quy tắc với Hồ sơ nhân sự).
+            $accounts = app(\App\Services\Hr\Accounts\StaffAccountService::class);
+            $accounts->purgeTokens($oldEmail, $user->email);
+            $keep = $user->id === auth()->id() ? $request->session()->getId() : null;
+            $accounts->revokeSessions($user, $keep);
+            activity()->causedBy(auth()->user())->performedOn($user)->inLog('staff_account')
+                ->withProperties(['old_email' => $oldEmail, 'new_email' => $user->email])->log('changed_staff_account_email');
+        }
         $user->syncRoles([$request->role]);
         // Chỉ đồng bộ quyền riêng khi form thực sự có mục "Quyền riêng" (cờ sync_permissions).
         // Request thiếu cờ (form/client cũ không gửi permissions[]) không được xoá sạch quyền riêng.
@@ -257,6 +277,10 @@ class UsersController extends Controller
 
         $newStatus = $user->status === 'active' ? 'inactive' : 'active';
         $user->update(['status' => $newStatus]);
+        if ($newStatus === 'inactive') {
+            // Khóa phải đá luôn các phiên đang mở (web, remember-cookie, token API).
+            app(StaffAccountService::class)->revokeSessions($user);
+        }
 
         $statusLabel = $newStatus === 'inactive' ? 'Tạm khóa' : 'Kích hoạt';
         activity()->causedBy(auth()->user())
@@ -288,6 +312,7 @@ class UsersController extends Controller
             ])
             ->log('Xóa người dùng ' . $user->name . ' (' . $user->email . ')');
 
+        app(StaffAccountService::class)->revokeSessions($user);
         $user->delete();
 
         return redirect()->route('users.index')

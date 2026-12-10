@@ -2,7 +2,7 @@
      onclick="if(event.target===this)closeModal('excuseAlertModal')">
     <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="excuseAlertTitle">
         <div class="pcrm-dialog-head">
-            <span class="pcrm-dialog-icon bg-[#e9eeff] text-[#2f55e7] dark:bg-[#2f55e7]/20 dark:text-[#809ff9]" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+            <span class="pcrm-dialog-icon bg-[#e9eeff] text-[#12296A] dark:bg-[#12296A]/20 dark:text-[#809ff9]" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
             <div class="min-w-0 flex-1">
                 <h3 id="excuseAlertTitle" class="pcrm-dialog-title">Miễn cảnh báo chấm công</h3>
                 <p class="pcrm-dialog-sub">Xác nhận nhân viên không cần bổ sung log</p>

@@ -123,12 +123,12 @@
             <thead>
                 <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
                     <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">#</th>
-                    <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap" data-mcard-title>Người dùng</th>
-                    <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Vai trò</th>
-                    <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Trạng thái TK</th>
-                    <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">TT Nhân viên</th>
-                    <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Quyền riêng</th>
-                    <th class="px-4 py-3 text-left font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Đăng ký</th>
+                    <x-th-sort column="name" label="Người dùng" data-mcard-title />
+                    <x-th-sort column="role" label="Vai trò" />
+                    <x-th-sort column="status" label="Trạng thái TK" />
+                    <x-th-sort column="employee_status" label="TT Nhân viên" />
+                    <x-th-sort column="direct_permissions" label="Quyền riêng" />
+                    <x-th-sort column="created_at" label="Đăng ký" />
                     <th class="px-4 py-3 text-right font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Thao tác</th>
                 </tr>
             </thead>

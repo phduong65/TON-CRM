@@ -5,21 +5,44 @@
 @section('breadcrumb', 'Ca làm việc & Chấm công / Phép năm')
 
 @section('page-subtitle')
-    Số ngày phép năm (được hưởng/đã dùng/còn lại) của tất cả nhân viên văn phòng đủ điều kiện —
-    +1 ngày cho mỗi tháng làm việc trọn vẹn, tối đa 12 ngày/năm, tính lại từ 1/1 mỗi năm.
+    Theo dõi phép được hưởng, đã dùng và còn lại của nhân viên văn phòng đủ điều kiện.
 @endsection
 
 @section('content')
-    <div class="card">
-        <x-table-toolbar>
-            <button onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
-                <i class="bi bi-funnel"></i>
-                <span>Bộ lọc</span>
-                @if(request()->anyFilled(['branch_id', 'search']))
-                    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-pcrm-600 rounded-full animate-pulse"></span>
-                @endif
-            </button>
-        </x-table-toolbar>
+    @php
+        $formatDays = fn ($value) => rtrim(rtrim(number_format((float) $value, 1, '.', ','), '0'), '.');
+    @endphp
+    <section class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Tổng quan phép năm">
+        <div class="rounded-2xl bg-pcrm-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Nhân viên đủ điều kiện</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-people" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($rows->count()) }}</p><p class="mt-1 text-xs text-white/85">Theo bộ lọc hiện tại</p></div>
+        <div class="rounded-2xl bg-slate-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Tổng phép được hưởng</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-calendar2-check" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ $formatDays($rows->sum('entitled')) }} <span class="text-sm font-medium text-white/80">ngày</span></p><p class="mt-1 text-xs text-white/85">Phép năm {{ $year }}</p></div>
+        <div class="rounded-2xl bg-amber-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Đã sử dụng</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-calendar-minus" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ $formatDays($rows->sum('used')) }} <span class="text-sm font-medium text-white/80">ngày</span></p><p class="mt-1 text-xs text-white/85">Tổng phép đã dùng</p></div>
+        <div class="rounded-2xl bg-emerald-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Phép còn lại</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-calendar-heart" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ $formatDays($rows->sum('remaining')) }} <span class="text-sm font-medium text-white/80">ngày</span></p><p class="mt-1 text-xs text-white/85">Tổng số ngày còn lại</p></div>
+    </section>
+    <div class="card overflow-hidden">
+        <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Danh sách phép năm</h2>
+                    <span class="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ number_format($rows->count()) }} nhân viên</span>
+                </div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">Mỗi tháng làm việc trọn vẹn được hưởng 1 ngày, tối đa 12 ngày/năm; tính lại từ 1/1.</p>
+            </div>
+        </div>
+        <form action="{{ route('annual-leave.index') }}" method="GET" class="flex flex-wrap items-end gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/30 sm:px-6">
+            <div class="min-w-0 w-full sm:flex-1 sm:min-w-48">
+                <label for="annualLeaveSearch" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Tìm nhân viên</label>
+                <div class="relative"><i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i><input id="annualLeaveSearch" type="search" name="search" value="{{ request('search') }}" placeholder="Tên, mã nhân viên..." class="form-input h-10 w-full pl-8 text-sm"></div>
+            </div>
+            <div class="w-[calc(50%-0.375rem)] sm:w-48">
+                <label for="annualLeaveBranch" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Chi nhánh</label>
+                <select id="annualLeaveBranch" name="branch_id" class="form-input h-10 w-full text-sm"><option value="">Tất cả chi nhánh</option>@foreach($branches as $b)<option value="{{ $b->id }}" @selected(request('branch_id') == $b->id)>{{ $b->name }}</option>@endforeach</select>
+            </div>
+            <div class="w-[calc(50%-0.375rem)] sm:w-32">
+                <label for="annualLeaveYear" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Năm</label>
+                <select id="annualLeaveYear" name="year" class="form-input h-10 w-full text-sm">@foreach($yearOptions as $y)<option value="{{ $y }}" @selected($year == $y)>{{ $y }}</option>@endforeach</select>
+            </div>
+            <div class="flex items-center gap-2"><button type="submit" class="btn-primary h-10 px-4 text-sm"><i class="bi bi-funnel" aria-hidden="true"></i> Lọc</button>@if(request()->anyFilled(['branch_id', 'search']))<a href="{{ route('annual-leave.index', ['year' => $year]) }}" class="btn-secondary h-10 px-3 text-sm">Xóa lọc</a>@endif</div>
+        </form>
 
         <div class="card-body p-0">
             <div class="table-container border-0 rounded-none">
@@ -44,10 +67,7 @@
                         @endphp
                         <tr class="table-tr-hover">
                             <td class="table-td">
-                                <a href="{{ route('employees.show', $row['employee']) }}" class="font-medium hover:underline">
-                                    {{ $row['employee']->name }}
-                                </a>
-                                <p class="text-xs text-slate-400">{{ $row['employee']->code }}</p>
+                                <div class="flex items-center gap-2.5"><x-employee-avatar :employee="$row['employee']" size="w-9 h-9" /><div class="min-w-0"><a href="{{ route('employees.show', $row['employee']) }}" class="font-semibold text-slate-800 hover:underline dark:text-slate-100">{{ $row['employee']->name }}</a><p class="text-xs text-slate-400">{{ $row['employee']->code }}</p></div></div>
                             </td>
                             <td class="table-td text-sm">
                                 {{ $row['employee']->branch?->name ?? '—' }}
@@ -61,16 +81,14 @@
                                 </span>
                             </td>
                             <td class="table-td">
-                                <div class="w-full max-w-[140px] h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                                    <div class="h-full bg-pcrm-500" style="width: {{ $percent }}%"></div>
-                                </div>
+                                <div class="flex items-center gap-2"><div class="w-full max-w-[140px] h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden" role="progressbar" aria-label="Tỷ lệ phép đã dùng" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $percent }}"><div class="h-full rounded-full bg-pcrm-500" style="width: {{ $percent }}%"></div></div><span class="text-xs tabular-nums text-slate-500">{{ $percent }}%</span></div>
                             </td>
                         </tr>
                         @empty
                         <tr>
                             <td colspan="6" class="table-td text-center py-8 text-slate-400">
                                 <i class="bi bi-calendar-x text-3xl mb-2 block opacity-40"></i>
-                                <p>Không có nhân viên văn phòng nào đủ điều kiện nghỉ phép năm</p>
+                                <p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p><p class="mt-1 text-xs">Thử điều chỉnh bộ lọc để xem danh sách phép năm.</p>
                             </td>
                         </tr>
                         @endforelse
@@ -81,87 +99,3 @@
     </div>
 @endsection
 
-@push('modals')
-    <!-- Overlay for filter drawer -->
-    <div id="filterDrawerOverlay" class="fixed inset-0 bg-black/40 z-40 hidden opacity-0 transition-opacity duration-300 pointer-events-none" onclick="toggleFilterDrawer(false)"></div>
-
-    <!-- Right-Side Filter Drawer -->
-    <aside id="filterDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
-        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
-            <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
-                <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
-            </h3>
-            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
-        </div>
-        <form action="{{ route('annual-leave.index') }}" method="GET" class="flex-1 flex flex-col overflow-y-auto">
-            <div class="p-5 space-y-4 flex-1">
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Năm</label>
-                    <select name="year" class="form-input text-sm w-full">
-                        @foreach($yearOptions as $y)
-                            <option value="{{ $y }}" @selected($year == $y)>{{ $y }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Chi nhánh</label>
-                    <select name="branch_id" class="form-input text-sm w-full">
-                        <option value="">Tất cả</option>
-                        @foreach($branches as $b)
-                            <option value="{{ $b->id }}" @selected(request('branch_id') == $b->id)>{{ $b->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Tìm kiếm</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Tên, mã NV..." class="form-input text-sm w-full">
-                </div>
-            </div>
-            <div class="p-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-950/20 flex-shrink-0">
-                <button type="button" onclick="resetFilters()" class="btn-secondary flex-1 py-2.5 px-3 text-xs font-bold">Đặt lại</button>
-                <button type="submit" class="btn-primary flex-1 py-2.5 px-3 text-xs font-bold">Áp dụng</button>
-            </div>
-        </form>
-    </aside>
-@endpush
-
-@push('scripts')
-<script>
-function toggleFilterDrawer(open) {
-    const drawer = document.getElementById('filterDrawer');
-    const overlay = document.getElementById('filterDrawerOverlay');
-    if (open) {
-        overlay.classList.remove('hidden');
-        overlay.offsetHeight; // trigger reflow
-        overlay.classList.add('opacity-100', 'pointer-events-auto');
-        drawer.classList.remove('translate-x-full');
-    } else {
-        overlay.classList.remove('opacity-100', 'pointer-events-auto');
-        drawer.classList.add('translate-x-full');
-        setTimeout(() => {
-            if (drawer.classList.contains('translate-x-full')) {
-                overlay.classList.add('hidden');
-            }
-        }, 300);
-    }
-}
-
-function resetFilters() {
-    const drawer = document.getElementById('filterDrawer');
-    const inputs = drawer.querySelectorAll('input, select');
-    inputs.forEach(input => {
-        if (input.type === 'text' || input.type === 'date' || input.type === 'hidden') {
-            input.value = '';
-        } else if (input.tagName === 'SELECT') {
-            if (input.name !== 'year') {
-                input.selectedIndex = 0;
-            }
-        }
-    });
-    toggleFilterDrawer(false);
-    drawer.querySelector('form').submit();
-}
-</script>
-@endpush

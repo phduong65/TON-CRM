@@ -140,13 +140,13 @@
                         <div>
                             <label class="form-label">Màu Accent chủ đạo (Hex)</label>
                             <div class="flex items-center gap-3">
-                                <input type="color" id="createAccentPicker" value="#2F55E7"
+                                <input type="color" id="createAccentPicker" value="#12296A"
                                        oninput="document.getElementById('createAccent').value = this.value"
                                        class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer p-0.5 bg-white dark:bg-slate-800">
                                 <div class="relative flex-1">
-                                    <input type="text" name="accent_color" id="createAccent" value="{{ old('accent_color', '#2F55E7') }}"
+                                    <input type="text" name="accent_color" id="createAccent" value="{{ old('accent_color', '#12296A') }}"
                                            oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)) document.getElementById('createAccentPicker').value = this.value"
-                                           class="form-input text-sm font-mono pl-3" placeholder="#2F55E7">
+                                           class="form-input text-sm font-mono pl-3" placeholder="#12296A">
                                 </div>
                             </div>
                         </div>
@@ -309,7 +309,7 @@
                 slug: 'sinh-nhat-ton-capital-moi',
                 level: '3',
                 priority: 85,
-                accent: '#2F55E7',
+                accent: '#12296A',
                 greeting: '🎉 Chúc mừng sinh nhật TON Capital',
                 sub: 'Cùng chúc mừng ngày thành lập và chặng đường phát triển vững mạnh!',
                 dash: '🎉 Chúc mừng sinh nhật TON Capital, :name!',

@@ -13,8 +13,7 @@
     $rankImageVersion = is_file($rankImagePath) ? filemtime($rankImagePath) : 1;
 @endphp
 @if ($tree)
-    <section class="attendance-tree-card relative overflow-hidden rounded-2xl border border-emerald-300/80 bg-gradient-to-br from-[#d9f5e5] via-[#f1fadf] to-[#ffeeb3] p-4 shadow-md ring-1 ring-emerald-900/5 dark:border-emerald-800/70 dark:from-[#174234] dark:via-[#123328] dark:to-[#0d261d] dark:ring-white/5" data-attendance-stage="{{ $treeStage }}" data-attendance-rank="{{ $tree['rank_key'] ?? 'rookie' }}" data-attendance-character="{{ $tree['character_name'] ?? 'Cây xanh' }}" aria-labelledby="attendanceTreeTitle">
-        <div class="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-emerald-100/60 blur-2xl pointer-events-none dark:bg-emerald-700/15" aria-hidden="true"></div>
+    <section class="attendance-tree-card relative overflow-hidden rounded-2xl border border-emerald-300/80 bg-emerald-50 p-4 shadow-md ring-1 ring-emerald-900/5 dark:border-emerald-800/70 dark:bg-emerald-950 dark:ring-white/5" data-attendance-stage="{{ $treeStage }}" data-attendance-rank="{{ $tree['rank_key'] ?? 'rookie' }}" data-attendance-character="{{ $tree['character_name'] ?? 'Cây xanh' }}" aria-labelledby="attendanceTreeTitle">
         <div class="relative flex items-start justify-between gap-2">
             <h2 id="attendanceTreeTitle" class="flex items-center gap-2 text-sm font-bold text-emerald-950 dark:text-emerald-100">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"><i class="bi bi-droplet-fill" aria-hidden="true"></i></span>
@@ -30,7 +29,6 @@
         <div class="relative mt-2 flex items-center gap-3">
             <button type="button" data-attendance-showcase-open="streak" class="attendance-showcase-trigger flex h-32 w-28 shrink-0 items-end justify-center sm:h-36 sm:w-32" aria-label="Xem lớn linh vật streak {{ $tree['character_name'] ?? 'Cây xanh' }}">
                 <img data-attendance-tree-image src="{{ asset($tree['image']) }}?v={{ $treeImageVersion }}" alt="{{ ($tree['character_name'] ?? 'Cây xanh') . ': ' . $stageLabel }}" width="144" height="144" loading="lazy" decoding="async" class="h-full w-full object-contain object-bottom">
-                <span class="attendance-showcase-trigger__zoom" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
             </button>
             <div class="min-w-0 flex-1">
                 <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/70 dark:text-emerald-200/70">{{ $tree['character_name'] ?? 'Cây xanh' }} · Tháng {{ $tree['month'] ?? now()->format('m/Y') }}</p>
@@ -50,34 +48,42 @@
                 <div data-attendance-tree-progress-fill class="h-full rounded-full {{ $treeWilted ? 'bg-red-700 dark:bg-red-400' : 'bg-emerald-700 dark:bg-emerald-400' }} transition-[width] duration-500" style="width: {{ $progressPercent }}%"></div>
             </div>
         </div>
-        <div class="relative mt-3 flex items-center gap-3 rounded-xl border border-white/70 bg-white/70 px-3 py-2 dark:border-emerald-800 dark:bg-emerald-950/35" aria-label="Rank chấm công tích luỹ">
-            <button type="button" data-attendance-showcase-open="rank" class="attendance-showcase-trigger attendance-showcase-trigger--rank h-14 w-14 shrink-0" aria-label="Xem lớn huy hiệu {{ $tree['rank_name'] }}">
-                <img data-attendance-rank-image src="{{ asset($rankImage) }}?v={{ $rankImageVersion }}" alt="" width="60" height="60" loading="lazy" decoding="async" class="{{ empty($tree['rank_image']) ? 'hidden' : '' }} h-full w-full object-contain">
-                <span class="attendance-showcase-trigger__zoom" aria-hidden="true"><i class="bi bi-arrows-angle-expand"></i></span>
-            </button>
-            <div class="min-w-0">
-                <a href="{{ route('attendance.achievements') }}" class="text-[10px] font-bold uppercase tracking-wide text-emerald-800/70 underline-offset-2 hover:underline focus-visible:underline dark:text-emerald-200/70">Rank tích luỹ <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-                <p data-attendance-rank-name class="text-sm font-bold text-emerald-950 dark:text-white">{{ $tree['rank_name'] }}</p>
-                <p class="text-xs text-emerald-900/70 dark:text-emerald-100/70"><span data-attendance-rank-score>{{ $tree['rank_points'] }}</span> điểm · <span data-attendance-rank-next>{{ $tree['next_rank_name'] ? 'Còn ' . $tree['rank_points_to_next'] . ' điểm đến ' . $tree['next_rank_name'] : 'Đã đạt rank cao nhất' }}</span></p>
+        <div class="relative mt-3 rounded-xl border border-white/70 bg-white/70 px-3 py-2.5 dark:border-emerald-800 dark:bg-emerald-950/35" aria-label="Rank chấm công tích luỹ">
+            <div class="flex items-center gap-3">
+                <button type="button" data-attendance-showcase-open="rank" class="attendance-showcase-trigger attendance-showcase-trigger--rank h-14 w-14 shrink-0" aria-label="Xem lớn huy hiệu {{ $tree['rank_name'] }}">
+                    <img data-attendance-rank-image src="{{ asset($rankImage) }}?v={{ $rankImageVersion }}" alt="" width="60" height="60" loading="lazy" decoding="async" class="{{ empty($tree['rank_image']) ? 'hidden' : '' }} h-full w-full object-contain">
+                </button>
+                <div class="min-w-0">
+                    <a href="{{ route('attendance.achievements') }}" class="text-[10px] font-bold uppercase tracking-wide text-emerald-800/70 underline-offset-2 hover:underline focus-visible:underline dark:text-emerald-200/70">Rank tích luỹ <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                    <p data-attendance-rank-name class="text-sm font-bold text-emerald-950 dark:text-white">{{ $tree['rank_name'] }}</p>
+                    <p class="text-xs text-emerald-900/70 dark:text-emerald-100/70"><span data-attendance-rank-score>{{ $tree['rank_points'] }}</span> điểm · <span data-attendance-rank-next>{{ $tree['next_rank_name'] ? 'Còn ' . $tree['rank_points_to_next'] . ' điểm đến ' . $tree['next_rank_name'] : 'Đã đạt rank cao nhất' }}</span></p>
+                </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold text-emerald-900/75 dark:text-emerald-100/75">
+                <span data-attendance-rank-progress-label>{{ $tree['next_rank_name'] ? 'Tiến độ đến rank tiếp theo' : 'Đã đạt hạng cao nhất' }}</span>
+                <span data-attendance-rank-ratio class="shrink-0 tabular-nums">{{ $tree['rank_target_points'] ? $tree['rank_points'] . ' / ' . $tree['rank_target_points'] . ' điểm' : '100%' }}</span>
+            </div>
+            <div data-attendance-rank-progress class="attendance-rank-progress mt-1.5 h-2 overflow-hidden rounded-full" role="progressbar" aria-label="Tiến độ điểm đến rank tiếp theo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $tree['rank_progress_percent'] }}">
+                <span data-attendance-rank-progress-fill class="block h-full rounded-full transition-[width] duration-500" style="width: {{ $tree['rank_progress_percent'] }}%"></span>
             </div>
         </div>
     </section>
     <dialog id="attendanceShowcaseDialog" class="attendance-showcase-dialog" aria-labelledby="attendanceShowcaseTitle" aria-describedby="attendanceShowcaseDescription">
-        <div class="attendance-showcase-panel">
-            <button type="button" class="attendance-showcase-close" data-attendance-showcase-close aria-label="Đóng chế độ xem lớn"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-            <p class="attendance-showcase-eyebrow" id="attendanceShowcaseEyebrow"></p>
-            <h2 class="attendance-showcase-title" id="attendanceShowcaseTitle"></h2>
+        <div class="attendance-showcase-panel pcrm-modal-panel">
+            <header class="pcrm-modal-header" data-modal-header>
+                <div><p class="attendance-showcase-eyebrow" id="attendanceShowcaseEyebrow"></p><h2 class="attendance-showcase-title" id="attendanceShowcaseTitle"></h2></div>
+                <button type="button" class="pcrm-dialog-close" data-attendance-showcase-close aria-label="Đóng chế độ xem lớn"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </header>
+            <div class="pcrm-modal-body" data-modal-body>
             <div class="attendance-showcase-stage" aria-hidden="true">
-                <span class="attendance-showcase-spark attendance-showcase-spark--one">✦</span>
-                <span class="attendance-showcase-spark attendance-showcase-spark--two">✦</span>
-                <span class="attendance-showcase-spark attendance-showcase-spark--three">✦</span>
-                <span class="attendance-showcase-spark attendance-showcase-spark--four">✦</span>
                 <img id="attendanceShowcaseImage" src="" alt="">
             </div>
             <p class="attendance-showcase-metric" id="attendanceShowcaseMetric"></p>
             <p class="attendance-showcase-description" id="attendanceShowcaseDescription"></p>
+            <p class="attendance-showcase-progress-label" id="attendanceShowcaseProgressLabel"></p>
             <div class="attendance-showcase-progress" id="attendanceShowcaseProgress" role="progressbar" aria-label="Tiến độ streak" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="attendanceShowcaseProgressFill"></span></div>
-            <p class="attendance-showcase-hint">Chạm bên ngoài hoặc nhấn Esc để đóng</p>
+            </div>
+            <footer class="pcrm-modal-footer" data-modal-footer><p class="attendance-showcase-hint">Chạm bên ngoài hoặc nhấn Esc để đóng</p><button type="button" class="btn-secondary" onclick="this.closest('dialog').close()">Đóng</button></footer>
         </div>
     </dialog>
     @push('scripts')
@@ -91,16 +97,18 @@
                 const image = dialog.querySelector('#attendanceShowcaseImage');
                 const metric = dialog.querySelector('#attendanceShowcaseMetric');
                 const description = dialog.querySelector('#attendanceShowcaseDescription');
+                const progressLabel = dialog.querySelector('#attendanceShowcaseProgressLabel');
                 const progress = dialog.querySelector('#attendanceShowcaseProgress');
                 const progressFill = dialog.querySelector('#attendanceShowcaseProgressFill');
                 let previousOverflow = '';
 
-                card.querySelectorAll('[data-attendance-showcase-open]').forEach(button => {
+                document.querySelectorAll('[data-attendance-showcase-open]').forEach(button => {
                     button.addEventListener('click', () => {
                         const kind = button.dataset.attendanceShowcaseOpen;
                         const isRank = kind === 'rank';
                         const sourceImage = card.querySelector(isRank ? '[data-attendance-rank-image]' : '[data-attendance-tree-image]');
-                        const percent = Math.max(0, Math.min(100, Number(card.querySelector('[data-attendance-tree-percent]')?.textContent?.replace('%', '')) || 0));
+                        const currentProgress = card.querySelector(isRank ? '[data-attendance-rank-progress]' : '[data-attendance-tree-progress]');
+                        const percent = Math.max(0, Math.min(100, Number(currentProgress?.getAttribute('aria-valuenow')) || 0));
                         dialog.dataset.showcaseKind = kind;
                         dialog.dataset.showcaseRank = card.dataset.attendanceRank || 'rookie';
                         dialog.dataset.showcaseStage = card.dataset.attendanceStage || 'seed';
@@ -114,13 +122,28 @@
                         description.textContent = isRank
                             ? card.querySelector('[data-attendance-rank-next]')?.textContent?.trim() || ''
                             : card.querySelector('[data-attendance-tree-quote]')?.textContent?.trim() || '';
-                        progress.hidden = isRank;
+                        progress.hidden = false;
+                        progress.setAttribute('aria-label', isRank ? 'Tiến độ điểm đến rank tiếp theo' : 'Tiến độ streak');
+                        progressLabel.textContent = isRank
+                            ? card.querySelector('[data-attendance-rank-ratio]')?.textContent?.trim() || ''
+                            : percent + '% đến trạng thái tiếp theo';
                         progress.setAttribute('aria-valuenow', String(percent));
                         progressFill.style.width = percent + '%';
-                        previousOverflow = document.body.style.overflow;
-                        document.body.style.overflow = 'hidden';
-                        dialog.showModal();
-                        dialog.querySelector('[data-attendance-showcase-close]').focus();
+                        const openDialog = () => {
+                            previousOverflow = document.body.style.overflow;
+                            document.body.style.overflow = 'hidden';
+                            dialog.showModal();
+                            dialog.querySelector('[data-attendance-showcase-close]').focus();
+                        };
+                        if (button.classList.contains('attendance-crest-trigger')) {
+                            button.classList.add('is-bursting');
+                            window.setTimeout(() => button.classList.remove('is-bursting'), 650);
+                            if (window.matchMedia('(hover: none)').matches) {
+                                window.setTimeout(openDialog, 180);
+                                return;
+                            }
+                        }
+                        openDialog();
                     });
                 });
                 dialog.querySelector('[data-attendance-showcase-close]').addEventListener('click', () => dialog.close());

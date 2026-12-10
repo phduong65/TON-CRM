@@ -39,6 +39,15 @@ class ShiftSwapRequestsController extends Controller
             $query->where('status', $request->status);
         }
 
+        \App\Support\TableSort::apply($query, $request, [
+            'code' => 'shift_swap_requests.code',
+            'requester' => fn ($q, $dir) => $q->orderBy(\App\Models\Employee::select('name')->whereColumn('employees.id', 'shift_swap_requests.requester_employee_id')->limit(1), $dir),
+            'requester_shift' => fn ($q, $dir) => $q->orderBy(\App\Models\ShiftSchedule::select('work_date')->whereColumn('shift_schedules.id', 'shift_swap_requests.requester_schedule_id')->limit(1), $dir),
+            'target' => fn ($q, $dir) => $q->orderBy(\App\Models\Employee::select('name')->whereColumn('employees.id', 'shift_swap_requests.target_employee_id')->limit(1), $dir),
+            'target_shift' => fn ($q, $dir) => $q->orderBy(\App\Models\ShiftSchedule::select('work_date')->whereColumn('shift_schedules.id', 'shift_swap_requests.target_schedule_id')->limit(1), $dir),
+            'status' => 'shift_swap_requests.status',
+        ]);
+
         $swapRequests = $query->paginate(15)->withQueryString();
         $employees    = $isApprover ? Employee::where('is_active', true)->orderBy('name')->get() : collect();
 

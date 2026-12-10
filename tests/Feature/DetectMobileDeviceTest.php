@@ -12,7 +12,7 @@ class DetectMobileDeviceTest extends TestCase
 
     public function test_desktop_user_agent_loads_default_view()
     {
-        $user = User::factory()->create(['status' => 'approved']);
+        $user = User::factory()->create(['status' => 'active']);
         
         $response = $this->actingAs($user)
             ->withHeaders([
@@ -27,7 +27,7 @@ class DetectMobileDeviceTest extends TestCase
 
     public function test_mobile_user_agent_uses_mobile_view_by_default()
     {
-        $user = User::factory()->create(['status' => 'approved']);
+        $user = User::factory()->create(['status' => 'active']);
 
         $response = $this->actingAs($user)
             ->withHeaders([
@@ -43,7 +43,7 @@ class DetectMobileDeviceTest extends TestCase
 
     public function test_auto_mode_on_mobile_device_returns_mobile()
     {
-        $user = User::factory()->create(['status' => 'approved']);
+        $user = User::factory()->create(['status' => 'active']);
 
         // Đã ghim desktop trước đó, sau đó chọn 'auto' trên thiết bị mobile
         // -> xoá ghim, quay lại tự nhận theo thiết bị = mobile.
@@ -60,7 +60,7 @@ class DetectMobileDeviceTest extends TestCase
 
     public function test_view_mode_query_param_overrides_detection()
     {
-        $user = User::factory()->create(['status' => 'approved']);
+        $user = User::factory()->create(['status' => 'active']);
         
         // Force desktop on mobile device
         $response = $this->actingAs($user)
@@ -76,7 +76,7 @@ class DetectMobileDeviceTest extends TestCase
 
     public function test_mobile_legacy_view_requires_explicit_override()
     {
-        $user = User::factory()->create(['status' => 'approved']);
+        $user = User::factory()->create(['status' => 'active']);
 
         $response = $this->actingAs($user)
             ->get('/dashboard?view_mode=mobile');
@@ -88,7 +88,7 @@ class DetectMobileDeviceTest extends TestCase
 
     public function test_auto_mode_clears_legacy_override()
     {
-        $user = User::factory()->create(['status' => 'approved']);
+        $user = User::factory()->create(['status' => 'active']);
 
         $response = $this->actingAs($user)
             ->withSession(['view_mode' => 'mobile'])

@@ -24,11 +24,11 @@
 
 <div data-employee-combobox class="relative" {{ $attributes }}>
     @if($label)
-        <label class=" form-label">{{ $label }}</label>
+        <label for="{{ $comboId }}_input" class="form-label">{{ $label }}</label>
     @endif
     <div class="relative">
         <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-        <input type="text" class="emp-combobox-input form-input pl-7 pr-7 {{ $compact ? 'h-9 text-sm' : '' }}"
+        <input type="text" id="{{ $comboId }}_input" class="emp-combobox-input form-input pl-7 pr-7 {{ $compact ? 'h-9 text-sm' : '' }}"
                placeholder="{{ $placeholder }}" value="{{ $selectedLabel }}" autocomplete="off"
                role="combobox" aria-expanded="false" aria-controls="{{ $comboId }}_dropdown">
         <input type="hidden" name="{{ $name }}" class="emp-combobox-value" value="{{ $selected }}">
@@ -54,14 +54,23 @@
         function renderList(root, items) {
             const dropdown = root.querySelector('.emp-combobox-dropdown');
             if (!items.length) {
-                dropdown.innerHTML = '<div class="px-3 py-2 text-slate-400">Không tìm thấy nhân viên</div>';
+                dropdown.textContent = '';
+                const empty = document.createElement('div');
+                empty.className = 'px-3 py-2 text-slate-400';
+                empty.textContent = 'Không tìm thấy nhân viên';
+                dropdown.appendChild(empty);
             } else {
-                dropdown.innerHTML = items.slice(0, 8).map(function (e) {
-                    const safeLabel = e.label.replace(/"/g, '&quot;');
-                    return '<button type="button" data-id="' + e.id + '" data-label="' + safeLabel + '" ' +
-                        'class="emp-combobox-item w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-200">' +
-                        e.label + '</button>';
-                }).join('');
+                // Dựng bằng DOM + textContent: tên NV là dữ liệu người dùng nhập, không được chèn thành HTML (XSS).
+                dropdown.textContent = '';
+                items.slice(0, 8).forEach(function (e) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.id = String(e.id);
+                    btn.dataset.label = e.label;
+                    btn.className = 'emp-combobox-item w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 dark:text-slate-200';
+                    btn.textContent = e.label;
+                    dropdown.appendChild(btn);
+                });
             }
             dropdown.classList.remove('hidden');
         }

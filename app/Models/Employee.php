@@ -6,6 +6,7 @@ use App\Models\Setting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Employee extends Model
@@ -25,6 +26,7 @@ class Employee extends Model
         'joined_at',
         'employment_type',
         'is_office',
+        'resigned_on',
     ];
 
     protected function casts(): array
@@ -32,12 +34,27 @@ class Employee extends Model
         return [
             'is_active'  => 'boolean',
             'joined_at'  => 'date',
+            'resigned_on' => 'date',
             'is_office'  => 'boolean',
         ];
     }
 
     protected static function booted(): void
     {
+        // Ngày nghỉ việc: tự đặt khi chuyển sang nghỉ (nếu chưa có), xoá khi kích hoạt lại
+        static::saving(function (Employee $employee) {
+            if (! $employee->exists || ! $employee->isDirty('is_active')) {
+                return;
+            }
+            if (! $employee->is_active) {
+                if (empty($employee->resigned_on)) {
+                    $employee->resigned_on = today()->toDateString();
+                }
+            } else {
+                $employee->resigned_on = null;
+            }
+        });
+
         // Nhân viên chuyển sang nghỉ việc → tự huỷ các ca từ hôm nay trở đi (bỏ qua ca đã có chấm công)
         static::updated(function (Employee $employee) {
             if ($employee->wasChanged('is_active') && !$employee->is_active) {
@@ -68,6 +85,52 @@ class Employee extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function hrProfile(): HasOne
+    {
+        return $this->hasOne(EmployeeProfile::class);
+    }
+
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(EmployeeAssignment::class);
+    }
+
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(EmployeeContract::class);
+    }
+
+    public function documentWaivers(): HasMany
+    {
+        return $this->hasMany(EmployeeDocumentWaiver::class);
+    }
+
+    public function assetAssignments(): HasMany
+    {
+        return $this->hasMany(AssetAssignment::class);
+    }
+
+    public function openAssetAssignments(): HasMany
+    {
+        return $this->hasMany(AssetAssignment::class)->whereNull('returned_on');
+    }
+
+    public function onboardings(): HasMany
+    {
+        return $this->hasMany(Onboarding::class);
+    }
+
+    /** Hội nhập đang chạy hoặc đã hoàn tất (không tính đã huỷ). */
+    public function activeOnboarding(): HasOne
+    {
+        return $this->hasOne(Onboarding::class)->whereIn('status', ['active', 'completed'])->latestOfMany();
+    }
+
+    public function hrFiles(): HasMany
+    {
+        return $this->hasMany(EmployeeFile::class);
     }
 
     public function branch(): BelongsTo

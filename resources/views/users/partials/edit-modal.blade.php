@@ -73,7 +73,7 @@
             </div>
 
             <div class="pcrm-dialog-foot">
-                <p class="text-sm text-slate-500 dark:text-slate-400"><strong data-perm-total class="text-[#2F55E7] dark:text-[#809ff9] tabular-nums">0</strong> quyền riêng</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400"><strong data-perm-total class="text-[#12296A] dark:text-[#809ff9] tabular-nums">0</strong> quyền riêng</p>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="closeModal('editUserModal')" class="btn-secondary">Hủy</button>
                     <button type="submit" id="editUserSubmitBtn" class="btn-primary"><i class="bi bi-check2"></i> Lưu thay đổi</button>

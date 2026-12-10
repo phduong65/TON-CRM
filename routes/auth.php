@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Auth\AccountSetupController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
@@ -17,12 +18,16 @@ Route::middleware('guest')->group(function () {
     Route::get('forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])
         ->name('password.request');
     Route::post('forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])
-        ->name('password.email');
+        ->name('password.email')->middleware('throttle:5,1');
     Route::get('reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])
         ->name('password.reset');
     Route::post('reset-password', [ResetPasswordController::class, 'reset'])
-        ->name('password.update');
+        ->name('password.update')->middleware('throttle:6,1');
 });
+
+// Nhân viên mới đặt mật khẩu bằng link trong email mời (M13) — không bắt buộc là khách để link vẫn dùng được khi đang đăng nhập máy khác.
+Route::get('account-setup/{token}', [AccountSetupController::class, 'show'])->name('account-setup.show');
+Route::post('account-setup/{token}', [AccountSetupController::class, 'store'])->name('account-setup.store')->middleware('throttle:6,1');
 
 // Logout
 Route::post('logout', [LoginController::class, 'logout'])->name('logout');

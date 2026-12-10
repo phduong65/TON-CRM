@@ -15,7 +15,7 @@
             <td align="center">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px; background-color:#FFFFFF; border-radius:16px; overflow:hidden; box-shadow:0 4px 16px rgba(15,23,42,0.06);">
                     <tr>
-                        <td style="background-color:#2563EB; padding:20px 28px;">
+                        <td style="background-color:#12296A; padding:20px 28px;">
                             <span style="color:#FFFFFF; font-size:16px; font-weight:700;">{{ config('app.name') }}</span>
                         </td>
                     </tr>

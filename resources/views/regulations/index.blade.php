@@ -64,11 +64,11 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Tên quy chế</th>
-                            <th class="table-th">Mô tả</th>
-                            <th class="table-th text-center">Số lỗi vi phạm</th>
-                            <th class="table-th">Hiệu lực từ</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="name" label="Tên quy chế" />
+                            <x-th-sort column="description" label="Mô tả" />
+                            <x-th-sort column="violations_count" label="Số lỗi vi phạm" class="text-center" />
+                            <x-th-sort column="effective_date" label="Hiệu lực từ" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             @canany(['update-regulations', 'delete-regulations'])
                             <th class="table-th text-center">Thao tác</th>
                             @endcanany

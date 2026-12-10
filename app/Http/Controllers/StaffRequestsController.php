@@ -14,6 +14,7 @@ use App\Models\ShiftSwapRequest;
 use App\Models\StaffRequest;
 use App\Models\Team;
 use App\Services\AnnualLeaveService;
+use App\Services\Hr\Approvals\TeamApproverResolver;
 use App\Services\NotificationService;
 use App\Support\Concerns\PreventsDuplicateSubmission;
 use App\Support\Concerns\ResolvesOvernightCheckOutDate;
@@ -60,6 +61,14 @@ class StaffRequestsController extends Controller
     /** Loại yêu cầu có tác động lên AttendanceLog (cần đảo ngược khi xoá đơn đã duyệt). */
     private const ATTENDANCE_AFFECTING_TYPES = ['attendance_correction', 'time_change', 'late_early', 'overtime'];
 
+    private ?TeamApproverResolver $resolver = null;
+
+    /** Người duyệt theo đội — memo trong 1 request (controller được dựng mới cho mỗi request). */
+    private function resolver(): TeamApproverResolver
+    {
+        return $this->resolver ??= app(TeamApproverResolver::class);
+    }
+
     public function index(Request $request)
     {
         $user = auth()->user();
@@ -67,9 +76,11 @@ class StaffRequestsController extends Controller
         $canApproveLeave = $user->can('approve-leave-requests');
         $canApproveSwap  = $user->can('approve-shift-swaps');
         $isApprover      = $canApproveStaff || $canApproveLeave || $canApproveSwap;
+        // Người duyệt theo đội (chỉ cộng thêm): thấy đơn nghỉ + yêu cầu của mình và của nhân viên trong đội mình duyệt.
+        $isTeamApprover  = !$isApprover && $this->resolver()->isTeamApprover($user);
 
         $ownEmployeeId  = $user->employee?->id ?? 0;
-        $employeeFilter = $isApprover ? $request->input('employee_id') : $ownEmployeeId;
+        $employeeFilter = ($isApprover || $isTeamApprover) ? $request->input('employee_id') : $ownEmployeeId;
         $branchFilter   = $isApprover ? $request->input('branch_id') : null;
         $teamFilter     = $isApprover ? $request->input('team_id') : null;
         $statusFilter   = $request->input('status');
@@ -88,11 +99,21 @@ class StaffRequestsController extends Controller
         $rows = collect();
 
         $leaveQuery = LeaveRequest::with(['employee.branch', 'employee.team', 'employee.user', 'reviewer']);
-        $employeeFilter ? $leaveQuery->where('employee_id', $employeeFilter) : (!$isApprover && $leaveQuery->where('employee_id', $ownEmployeeId));
+        if ($isTeamApprover) {
+            $this->resolver()->scopeTeamRequests($leaveQuery, $user, $ownEmployeeId);
+        }
+        $employeeFilter ? $leaveQuery->where('employee_id', $employeeFilter) : (!$isApprover && !$isTeamApprover && $leaveQuery->where('employee_id', $ownEmployeeId));
         ($branchFilter || $teamFilter) && $leaveQuery->whereHas('employee', $applyEmployeeScope);
 
         $swapQuery = ShiftSwapRequest::with(['requesterEmployee.branch', 'requesterEmployee.user', 'targetEmployee', 'requesterSchedule.shift', 'targetSchedule.shift', 'reviewer']);
-        if ($employeeFilter) {
+        if ($isTeamApprover) {
+            // Đơn đổi ca không thuộc phạm vi người duyệt theo đội — chỉ thấy đơn của chính mình.
+            if ($employeeFilter && (int) $employeeFilter !== (int) $ownEmployeeId) {
+                $swapQuery->whereRaw('1 = 0');
+            } else {
+                $swapQuery->where(fn($q) => $q->where('requester_employee_id', $ownEmployeeId)->orWhere('target_employee_id', $ownEmployeeId));
+            }
+        } elseif ($employeeFilter) {
             $swapQuery->where(fn($q) => $q->where('requester_employee_id', $employeeFilter)->orWhere('target_employee_id', $employeeFilter));
         } elseif (!$isApprover) {
             $swapQuery->where(fn($q) => $q->where('requester_employee_id', $ownEmployeeId)->orWhere('target_employee_id', $ownEmployeeId));
@@ -102,7 +123,10 @@ class StaffRequestsController extends Controller
         }
 
         $staffQuery = StaffRequest::with(['employee.branch', 'employee.team', 'employee.user', 'reviewer']);
-        $employeeFilter ? $staffQuery->where('employee_id', $employeeFilter) : (!$isApprover && $staffQuery->where('employee_id', $ownEmployeeId));
+        if ($isTeamApprover) {
+            $this->resolver()->scopeTeamRequests($staffQuery, $user, $ownEmployeeId);
+        }
+        $employeeFilter ? $staffQuery->where('employee_id', $employeeFilter) : (!$isApprover && !$isTeamApprover && $staffQuery->where('employee_id', $ownEmployeeId));
         ($branchFilter || $teamFilter) && $staffQuery->whereHas('employee', $applyEmployeeScope);
 
         if ($monthFilter) {
@@ -152,7 +176,26 @@ class StaffRequestsController extends Controller
             $rows = $rows->where('type_key', $typeFilter)->values();
         }
 
-        $rows = $rows->sort(function ($a, $b) {
+        // Sort theo cột (?sort=&dir=) — dữ liệu gộp từ 3 bảng và phân trang bằng PHP nên sort trên các dòng đã
+        // chuẩn hoá (whitelist khoá). Khoá lạ bị bỏ qua; ngang nhau thì rơi về thứ tự mặc định bên dưới.
+        $sortValues = [
+            'code'     => fn($r) => mb_strtolower((string) $r['code']),
+            'employee' => fn($r) => mb_strtolower((string) ($r['employee']?->name ?? '')),
+            'type'     => fn($r) => mb_strtolower((string) $r['type_label']),
+            'status'   => fn($r) => (string) $r['status'],
+        ];
+        $sortKey = $request->query('sort');
+        $sortKey = is_string($sortKey) && isset($sortValues[$sortKey]) ? $sortKey : null;
+        $sortDir = $sortKey && strtolower((string) $request->query('dir')) === 'desc' ? -1 : 1;
+        $request->attributes->set('table_sort', ['sort' => $sortKey, 'dir' => $sortDir === -1 ? 'desc' : 'asc']);
+
+        $rows = $rows->sort(function ($a, $b) use ($sortKey, $sortValues, $sortDir) {
+            if ($sortKey) {
+                $cmp = $sortValues[$sortKey]($a) <=> $sortValues[$sortKey]($b);
+                if ($cmp !== 0) {
+                    return $cmp * $sortDir;
+                }
+            }
             $aPending = $a['status'] === 'pending' ? 0 : 1;
             $bPending = $b['status'] === 'pending' ? 0 : 1;
 
@@ -191,7 +234,7 @@ class StaffRequestsController extends Controller
         // ngày/nhân viên, không còn tải sẵn toàn bộ ca của cửa sổ 14 ngày trước - 90 ngày sau.
         $officeFlags = $balanceScope->mapWithKeys(fn(Employee $e) => [$e->id => (bool) $e->is_office]);
 
-        return view('staff-requests.index', compact('requests', 'statusCounts', 'employees', 'allEmployees', 'branches', 'teams', 'isApprover', 'canApproveStaff', 'canApproveLeave', 'canApproveSwap', 'typeCounts', 'annualLeaveBalances', 'officeFlags'));
+        return view('staff-requests.index', compact('requests', 'statusCounts', 'employees', 'allEmployees', 'branches', 'teams', 'isApprover', 'isTeamApprover', 'canApproveStaff', 'canApproveLeave', 'canApproveSwap', 'typeCounts', 'annualLeaveBalances', 'officeFlags'));
     }
 
     public function details(string $type, int $id)
@@ -205,7 +248,7 @@ class StaffRequestsController extends Controller
 
         if ($type === 'leave') {
             $lr = LeaveRequest::with(['employee.branch', 'employee.team', 'employee.user', 'reviewer', 'shiftSchedules.shift', 'shiftSchedule.shift'])->findOrFail($id);
-            if (!$isApprover && $lr->employee_id !== $ownEmployeeId) {
+            if (!$isApprover && $lr->employee_id !== $ownEmployeeId && !$this->resolver()->canApprove($user, $lr->employee, 'approve-leave-requests')) {
                 abort(403);
             }
             $data = $this->normalizeLeave($lr);
@@ -217,7 +260,7 @@ class StaffRequestsController extends Controller
             $data = $this->normalizeSwap($swap);
         } else {
             $sr = StaffRequest::with(['employee.branch', 'employee.team', 'employee.user', 'reviewer'])->findOrFail($id);
-            if (!$isApprover && $sr->employee_id !== $ownEmployeeId) {
+            if (!$isApprover && $sr->employee_id !== $ownEmployeeId && !$this->resolver()->canApprove($user, $sr->employee, 'approve-staff-requests')) {
                 abort(403);
             }
             $data = $this->normalizeStaff($sr);
@@ -262,6 +305,7 @@ class StaffRequestsController extends Controller
             'can_purge'          => auth()->user()->can('delete-leave-requests'),
             'reversal_note'      => $lr->status === 'approved' ? $this->leaveReversalNote($lr) : null,
             'approve_permission' => 'approve-leave-requests',
+            'can_approve'        => $this->resolver()->canApprove(auth()->user(), $lr->employee, 'approve-leave-requests'),
         ];
     }
 
@@ -352,6 +396,7 @@ class StaffRequestsController extends Controller
                 ? 'Sẽ hoán lịch làm việc trở lại giữa ' . ($swap->requesterEmployee?->name ?? '—') . ' và ' . ($swap->targetEmployee?->name ?? '—') . '.'
                 : null,
             'approve_permission' => 'approve-shift-swaps',
+            'can_approve'        => auth()->user()->can('approve-shift-swaps'),
         ];
     }
 
@@ -390,6 +435,7 @@ class StaffRequestsController extends Controller
             'can_purge'          => auth()->user()->can('delete-staff-requests'),
             'reversal_note'      => $sr->status === 'approved' ? $this->staffReversalNote($sr) : null,
             'approve_permission' => 'approve-staff-requests',
+            'can_approve'        => $this->resolver()->canApprove(auth()->user(), $sr->employee, 'approve-staff-requests'),
             // Dữ liệu gọn để JS đổ vào modal Sửa — chỉ truyền khi được phép sửa, tránh lộ payload
             // của những phiếu không liên quan ra HTML không cần thiết.
             'edit_data'          => $canEdit ? [
@@ -568,6 +614,8 @@ class StaffRequestsController extends Controller
 
     public function approve(Request $request, StaffRequest $staffRequest)
     {
+        abort_unless($this->resolver()->canApprove(auth()->user(), $staffRequest->employee, 'approve-staff-requests'), 403);
+
         $outcome = $request->input('outcome', 'actual');
 
         DB::transaction(function () use (&$staffRequest, $outcome) {
@@ -617,6 +665,7 @@ class StaffRequestsController extends Controller
 
     public function reject(Request $request, StaffRequest $staffRequest)
     {
+        abort_unless($this->resolver()->canApprove(auth()->user(), $staffRequest->employee, 'approve-staff-requests'), 403);
         abort_if($staffRequest->status !== 'pending', 403, 'Yêu cầu không ở trạng thái chờ duyệt.');
 
         $request->validate(['rejection_reason' => 'required|string|max:500']);

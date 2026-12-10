@@ -1,0 +1,7 @@
+@php $groups = collect($positions)->map(fn ($list) => collect($list)->where('branch', $branchName)->values())->filter(fn ($l) => $l->isNotEmpty()); @endphp
+<div class="mb-4 flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-pcrm-50 text-pcrm-700 dark:bg-slate-800 dark:text-pcrm-200"><i class="bi bi-person-badge" aria-hidden="true"></i></span><div><h3 class="text-sm font-bold text-slate-900 dark:text-white">Chức vụ theo nhân sự</h3><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Danh sách chức danh và nhân sự đang được phân công tại chi nhánh.</p></div></div>
+<div class="table-container overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"><table class="table-base min-w-full"><thead><tr><th class="table-th">Đơn vị</th><th class="table-th">Chức danh</th><th class="table-th">Đang giữ</th><th class="table-th">Nhân sự</th></tr></thead><tbody>
+@forelse($groups as $positionName => $list)
+<tr class="table-tr-hover"><td class="table-td">{{ $branchName }}</td><td class="table-td font-semibold">{{ $positionName }}</td><td class="table-td tabular-nums">{{ $list->filter(fn ($person) => $person['employee']->is_active)->count() }}</td><td class="table-td"><div class="flex flex-wrap gap-2">@foreach($list as $p) @include('org-chart.partials.person-chip', ['p' => $p]) @endforeach</div></td></tr>
+@empty<tr><td colspan="4" class="table-td py-6 text-center text-slate-500">Chưa có nhân sự nào.</td></tr>@endforelse
+</tbody></table></div>

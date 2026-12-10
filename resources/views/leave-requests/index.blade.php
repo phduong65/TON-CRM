@@ -36,12 +36,12 @@
                 <table class="table-base min-w-[800px]">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã đơn</th>
-                            @if($isApprover)<th class="table-th" data-mcard-title>Nhân viên</th>@endif
-                            <th class="table-th">Loại</th>
-                            <th class="table-th">Thời gian nghỉ</th>
-                            <th class="table-th">Lý do</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="code" label="Mã đơn" />
+                            @if($isApprover)<x-th-sort column="employee" label="Nhân viên" data-mcard-title />@endif
+                            <x-th-sort column="type" label="Loại" />
+                            <x-th-sort column="period" label="Thời gian nghỉ" />
+                            <x-th-sort column="reason" label="Lý do" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>
@@ -92,7 +92,7 @@
                             <td class="table-td text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     @if($lr->status === 'pending')
-                                        @can('approve-leave-requests')
+                                        @if($canApproveMap[$lr->id] ?? false)
                                         <form action="{{ route('leave-requests.approve', $lr) }}" method="POST" class="inline">
                                             @csrf
                                             <button type="submit" class="btn-ghost btn-sm text-emerald-600 dark:text-emerald-400" title="Duyệt">
@@ -103,7 +103,7 @@
                                                 class="btn-ghost btn-sm text-red-600 dark:text-red-400" title="Từ chối">
                                             <i class="bi bi-x-lg"></i>
                                         </button>
-                                        @endcan
+                                        @endif
                                     @else
                                         <span class="text-xs text-slate-400">
                                             {{ $lr->reviewer?->name ? 'bởi ' . $lr->reviewer->name : '—' }}

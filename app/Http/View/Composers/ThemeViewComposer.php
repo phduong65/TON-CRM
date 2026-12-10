@@ -23,7 +23,7 @@ class ThemeViewComposer
         $surface = 'login';
         $viewName = $view->getName();
 
-        if (str_starts_with($viewName, 'dashboard') || str_starts_with($viewName, 'layouts.admin')) {
+        if (str_starts_with($viewName, 'dashboard') || in_array($viewName, ['layouts.admin', 'mobile.layouts.admin'], true)) {
             $surface = 'dashboard_greeting';
         }
 

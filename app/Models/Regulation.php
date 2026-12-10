@@ -18,6 +18,7 @@ class Regulation extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_system' => 'boolean',
             'effective_date' => 'date',
         ];
     }

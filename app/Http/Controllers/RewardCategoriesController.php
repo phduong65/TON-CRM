@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreRewardCategoryRequest;
 use App\Http\Requests\UpdateRewardCategoryRequest;
 use App\Models\RewardCategory;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 
 class RewardCategoriesController extends Controller
 {
     public function index(Request $request)
     {
-        $query = RewardCategory::withCount('rewardTypes')->orderBy('name');
+        $query = RewardCategory::withCount('rewardTypes');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -20,6 +21,13 @@ class RewardCategoriesController extends Controller
         if ($request->filled('status')) {
             $query->where('is_active', $request->status === 'active');
         }
+
+        TableSort::apply($query, $request, [
+            'name' => 'reward_categories.name',
+            'description' => 'reward_categories.description',
+            'reward_types_count' => 'reward_types_count',
+            'status' => 'reward_categories.is_active',
+        ], 'name');
 
         $categories = $query->paginate(15)->withQueryString();
 

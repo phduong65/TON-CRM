@@ -41,7 +41,7 @@ class EmployeeProfilePrivacyTest extends TestCase
         $staffRole   = Role::firstOrCreate(['name' => 'staff']);
 
         $adminRole->givePermissionTo($viewEmployees);
-        $managerRole->givePermissionTo($viewEmployees);
+        $managerRole->givePermissionTo([$viewEmployees, Permission::firstOrCreate(['name' => 'manage-hr-all-branches'])]);
         $staffRole->givePermissionTo($viewEmployees);
 
         $this->adminUser = User::factory()->create();
@@ -75,7 +75,7 @@ class EmployeeProfilePrivacyTest extends TestCase
 
     public function test_unauthenticated_cannot_view_employee_profile(): void
     {
-        $response = $this->get(route('employees.show', $this->employeeA));
+        $response = $this->get(route('employees.show', ['employee' => $this->employeeA, 'tab' => 'performance']));
 
         $response->assertRedirect(route('login'));
     }
@@ -92,7 +92,7 @@ class EmployeeProfilePrivacyTest extends TestCase
     public function test_admin_sees_sensitive_data_on_any_employee_profile(): void
     {
         $response = $this->actingAs($this->adminUser)
-            ->get(route('employees.show', $this->employeeA));
+            ->get(route('employees.show', ['employee' => $this->employeeA, 'tab' => 'performance']));
 
         $response->assertOk();
         $response->assertSee('Tổng điểm');
@@ -103,7 +103,7 @@ class EmployeeProfilePrivacyTest extends TestCase
     public function test_manager_sees_sensitive_data_on_any_employee_profile(): void
     {
         $response = $this->actingAs($this->managerUser)
-            ->get(route('employees.show', $this->employeeB));
+            ->get(route('employees.show', ['employee' => $this->employeeB, 'tab' => 'performance']));
 
         $response->assertOk();
         $response->assertSee('Tổng điểm');
@@ -116,7 +116,7 @@ class EmployeeProfilePrivacyTest extends TestCase
     public function test_employee_sees_own_sensitive_data(): void
     {
         $response = $this->actingAs($this->staffUserA)
-            ->get(route('employees.show', $this->employeeA));
+            ->get(route('employees.show', ['employee' => $this->employeeA, 'tab' => 'performance']));
 
         $response->assertOk();
         $response->assertSee('Tổng điểm');
@@ -134,7 +134,7 @@ class EmployeeProfilePrivacyTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->staffUserA)
-            ->get(route('employees.show', $this->employeeA));
+            ->get(route('employees.show', ['employee' => $this->employeeA, 'tab' => 'performance']));
 
         $response->assertOk();
         $response->assertSee('Vi phạm nội quy');
@@ -146,22 +146,21 @@ class EmployeeProfilePrivacyTest extends TestCase
     public function test_employee_cannot_see_sensitive_data_of_another_employee(): void
     {
         $response = $this->actingAs($this->staffUserA)
-            ->get(route('employees.show', $this->employeeB));
+            ->get(route('employees.show', ['employee' => $this->employeeB, 'tab' => 'performance']));
 
-        $response->assertOk();
-        $response->assertSee('Chỉ bản thân nhân viên');
+        $response->assertForbidden();
         $response->assertDontSee('Tổng điểm');
         $response->assertDontSee('Lịch sử xử phạt');
         $response->assertDontSee('Lịch sử điểm thưởng/phạt');
     }
 
-    public function test_employee_can_still_see_basic_info_of_another_employee(): void
+    public function test_employee_cannot_open_another_personnel_record(): void
     {
         $response = $this->actingAs($this->staffUserA)
-            ->get(route('employees.show', $this->employeeB));
+            ->get(route('employees.show', ['employee' => $this->employeeB, 'tab' => 'performance']));
 
-        $response->assertOk();
-        $response->assertSee('Trần Thị B');
+        $response->assertForbidden();
+        $response->assertDontSee('Trần Thị B');
     }
 
     public function test_score_records_of_another_employee_are_not_visible(): void
@@ -174,9 +173,9 @@ class EmployeeProfilePrivacyTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->staffUserA)
-            ->get(route('employees.show', $this->employeeB));
+            ->get(route('employees.show', ['employee' => $this->employeeB, 'tab' => 'performance']));
 
-        $response->assertOk();
+        $response->assertForbidden();
         $response->assertDontSee('Lý do bí mật của B');
     }
 
@@ -230,16 +229,15 @@ class EmployeeProfilePrivacyTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_staff_without_linked_employee_sees_privacy_notice_on_profile(): void
+    public function test_staff_without_linked_employee_cannot_open_personnel_record(): void
     {
         $unlinkedUser = User::factory()->create();
         $unlinkedUser->assignRole('staff');
 
         $response = $this->actingAs($unlinkedUser)
-            ->get(route('employees.show', $this->employeeA));
+            ->get(route('employees.show', ['employee' => $this->employeeA, 'tab' => 'performance']));
 
-        $response->assertOk();
-        $response->assertSee('Chỉ bản thân nhân viên');
+        $response->assertForbidden();
         $response->assertDontSee('Tổng điểm');
     }
 }

@@ -110,7 +110,7 @@ class ProfileController extends Controller
                 ->with('scroll_to_password', true);
         }
 
-        $user->update(['password' => $request->password]);
+        $user->forceFill(['password' => $request->password, 'must_change_password' => false, 'password_set_at' => now()])->save();
 
         activity()->causedBy($user)
             ->performedOn($user)

@@ -94,13 +94,13 @@
                         <div>
                             <label class="form-label">Màu Accent chủ đạo (Hex)</label>
                             <div class="flex items-center gap-3">
-                                <input type="color" id="editAccentPicker" value="#2F55E7"
+                                <input type="color" id="editAccentPicker" value="#12296A"
                                        oninput="document.getElementById('editAccent').value = this.value"
                                        class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer p-0.5 bg-white dark:bg-slate-800">
                                 <div class="relative flex-1">
                                     <input type="text" name="accent_color" id="editAccent"
                                            oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)) document.getElementById('editAccentPicker').value = this.value"
-                                           class="form-input text-sm font-mono pl-3" placeholder="#2F55E7">
+                                           class="form-input text-sm font-mono pl-3" placeholder="#12296A">
                                 </div>
                             </div>
                         </div>
@@ -185,7 +185,7 @@
         const colors = config.colors || {};
         const content = config.content || {};
 
-        const accent = colors.accent || '#2F55E7';
+        const accent = colors.accent || '#12296A';
         document.getElementById('editAccent').value = accent;
         document.getElementById('editAccentPicker').value = accent;
         document.querySelectorAll('#editThemeModal [data-theme-color-key]').forEach(function(input) {

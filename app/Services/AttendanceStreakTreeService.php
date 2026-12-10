@@ -181,6 +181,8 @@ class AttendanceStreakTreeService
             'quote' => $quote,
             'rank_points' => $rankPoints,
             'rank_points_to_next' => $nextRankMilestone === null ? 0 : $nextRankMilestone - $rankPoints,
+            'rank_target_points' => $nextRankMilestone,
+            'rank_progress_percent' => $nextRankMilestone === null ? 100 : (int) round(min(100, $rankPoints / $nextRankMilestone * 100)),
             'rank_name' => $rank['name'],
             'rank_key' => $rank['image'],
             'rank_image' => 'assets/images/attendance-ranks/' . $rank['image'] . '.png',

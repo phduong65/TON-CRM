@@ -40,15 +40,15 @@
     {{-- Header dòng 1 --}}
     <tr>
         @foreach($metaHeaders as $h)
-            <td rowspan="2" style="background-color:#2563eb; color:#ffffff; font-weight:bold; font-size:11px; padding:6px 4px; text-align:center; border:1px solid #1d4ed8;">{{ $h }}</td>
+            <td rowspan="2" style="background-color:#12296A; color:#ffffff; font-weight:bold; font-size:11px; padding:6px 4px; text-align:center; border:1px solid #0E2158;">{{ $h }}</td>
         @endforeach
 
         @foreach($days as $day)
-            <td style="background-color:#1e40af; color:#ffffff; font-weight:bold; font-size:10px; padding:4px 2px; text-align:center; border:1px solid #1d4ed8;">{{ $day->format('d/m') }}</td>
+            <td style="background-color:#1e40af; color:#ffffff; font-weight:bold; font-size:10px; padding:4px 2px; text-align:center; border:1px solid #0E2158;">{{ $day->format('d/m') }}</td>
         @endforeach
 
         @foreach($summaryGroups as $g)
-            <td rowspan="2" style="background-color:#2563eb; color:#ffffff; font-weight:bold; font-size:10px; padding:4px; text-align:center; border:1px solid #1d4ed8;">{{ $g['label'] }}</td>
+            <td rowspan="2" style="background-color:#12296A; color:#ffffff; font-weight:bold; font-size:10px; padding:4px; text-align:center; border:1px solid #0E2158;">{{ $g['label'] }}</td>
         @endforeach
     </tr>
 

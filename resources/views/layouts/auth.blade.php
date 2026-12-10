@@ -40,14 +40,14 @@
         .auth-input::placeholder { color: #9CA3AF; }
         .auth-input:focus {
             outline: none;
-            border-color: var(--theme-accent, var(--hx-2563EB, #2563EB));
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent, var(--hx-2563EB, #2563EB)) 12%, transparent);
+            border-color: var(--theme-accent, var(--hx-12296A, #12296A));
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent, var(--hx-12296A, #12296A)) 12%, transparent);
         }
         .auth-input.has-error { border-color: #DC2626; }
         .auth-btn-primary {
             height: 48px;
             border-radius: 10px;
-            background-color: var(--theme-accent, var(--hx-2563EB, #2563EB));
+            background-color: var(--theme-accent, var(--hx-12296A, #12296A));
             color: #FFFFFF;
             font-weight: 600;
             transition: background-color 180ms ease, transform 120ms ease, box-shadow 180ms ease;
@@ -180,7 +180,7 @@
                 <div class="auth-card-illustration relative w-full flex-1 overflow-hidden flex items-center justify-center">
                     <div class="relative z-10 flex flex-col items-center justify-center px-10 text-center">
                         <div class="mt-1 max-w-md">
-                            <p class="font-sans text-xl font-bold tracking-tight text-[#142672]">Nhân sự rõ ràng, vận hành vững vàng</p>
+                            <p class="font-sans text-xl font-bold tracking-tight text-pcrm-900">Nhân sự rõ ràng, vận hành vững vàng</p>
                             <p class="mt-2 text-sm leading-relaxed text-slate-600">Hồ sơ, ca làm, chấm công và quy trình kỷ luật trong một hệ thống thống nhất.</p>
                         </div>
                     </div>

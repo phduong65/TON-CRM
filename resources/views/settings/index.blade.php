@@ -6,12 +6,37 @@
 @section('breadcrumb', 'Hệ thống / Cài đặt')
 
 @section('content')
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    @php
+        $settingSections = ['appearance', 'hr', 'general', 'attendance', 'overtime', 'confirmation', 'zones', 'reset', 'notifications', 'scheduler', 'system'];
+        $activeSection = in_array(request('section'), $settingSections, true) ? request('section') : 'appearance';
+    @endphp
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 mb-5" aria-label="Thông tin cấu hình hiện tại">
+        @foreach([
+            ['Điểm đầu tháng', ($settings->get('default_score_per_month')->value ?? 100).' điểm', 'Mỗi nhân viên đang làm', 'bi-award', 'bg-blue-800'],
+            ['Cảnh báo Redzone', ($settings->get('consecutive_redzone_months')->value ?? 2).' tháng', 'Liên tiếp để cảnh báo', 'bi-shield-exclamation', 'bg-rose-800'],
+            ['Xác thực chấm công', (($settings->get('attendance_verify_gps')->value ?? '1') != '0' ? 'GPS' : '').((($settings->get('attendance_verify_gps')->value ?? '1') != '0' && ($settings->get('attendance_verify_wifi')->value ?? '1') != '0') ? ' + ' : '').(($settings->get('attendance_verify_wifi')->value ?? '1') != '0' ? 'WiFi' : '').((($settings->get('attendance_verify_gps')->value ?? '1') == '0' && ($settings->get('attendance_verify_wifi')->value ?? '1') == '0') ? 'Đã tắt' : ''), 'Phương thức đang bật', 'bi-geo-alt', 'bg-emerald-800'],
+            ['Thông báo đẩy', $firebaseEnabled ? 'Đã cấu hình' : 'Chưa cấu hình', 'Firebase Cloud Messaging', 'bi-bell', 'bg-indigo-800'],
+        ] as [$label, $value, $description, $icon, $background])
+            <div class="{{ $background }} rounded-xl p-4 text-white shadow-sm">
+                <div class="flex items-center gap-2 text-xs font-semibold"><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>{{ $label }}</div>
+                <div class="mt-3 text-xl font-bold">{{ $value }}</div>
+                <p class="mt-1 text-xs text-white/80">{{ $description }}</p>
+            </div>
+        @endforeach
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-5">
         <!-- Settings Form -->
-        <div class="lg:col-span-2 space-y-6">
+        <div class="order-2 min-w-0 space-y-6">
+
+            @include('settings.partials.appearance')
+            <section id="setting-hr" class="card scroll-mt-24 {{ $activeSection === 'hr' ? '' : 'hidden' }}"><div class="card-header"><h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2"><i class="bi bi-person-vcard text-pcrm-500" aria-hidden="true"></i> Hồ sơ nhân sự</h3></div><form method="POST" action="{{ route('settings.update') }}" class="card-body space-y-4">@csrf
+                <label class="form-label" for="hr-required-fields">Trường dùng để kiểm tra hồ sơ còn thiếu</label>
+                <input id="hr-required-fields" name="settings[hr_required_profile_fields]" class="form-input" value="{{ old('settings.hr_required_profile_fields', $settings->get('hr_required_profile_fields')->value ?? 'date_of_birth,address,emergency_phone') }}">
+                <p class="text-xs text-slate-500">Các khóa hợp lệ, cách nhau bằng dấu phẩy: date_of_birth, address, emergency_phone, emergency_name. Để trống để tắt nhắc thiếu.</p><button class="btn-primary" type="submit">Lưu cấu hình hồ sơ</button>
+            </form></section>
 
             {{-- ── Thông tin chung ── --}}
-            <div class="card">
+            <div id="setting-general" class="card scroll-mt-24 {{ $activeSection === 'general' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-gear text-pcrm-500"></i> Cấu hình chung
@@ -87,7 +112,7 @@
             </div>
 
             {{-- ── Xác thực chấm công ── --}}
-            <div class="card">
+            <div id="setting-attendance" class="card scroll-mt-24 {{ $activeSection === 'attendance' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-geo-alt text-pcrm-500"></i> Xác thực chấm công
@@ -137,7 +162,7 @@
 
             {{-- ── Xác nhận công ── --}}
             {{-- ── Chính sách tăng ca ── --}}
-            <div class="card">
+            <div id="setting-overtime" class="card scroll-mt-24 {{ $activeSection === 'overtime' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-clock-history text-pcrm-500"></i> Chính sách tăng ca
@@ -164,7 +189,7 @@
             </div>
 
             {{-- ── Xác nhận công ── --}}
-            <div class="card">
+            <div id="setting-confirmation" class="card scroll-mt-24 {{ $activeSection === 'confirmation' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-calendar-check text-pcrm-500"></i> Xác nhận công
@@ -196,7 +221,7 @@
             </div>
 
             {{-- ── Cấu hình Zone điểm ── --}}
-            <div class="card">
+            <div id="setting-zones" class="card scroll-mt-24 {{ $activeSection === 'zones' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-bar-chart text-pcrm-500"></i> Phân vùng điểm (Zone System)
@@ -205,32 +230,32 @@
                 <div class="card-body">
 
                     {{-- Zone preview bar --}}
-                    <div class="grid grid-cols-4 gap-2 mb-5 text-center text-xs">
-                        <div class="rounded-xl p-3 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 text-center text-xs">
+                        <div class="rounded-xl p-3 bg-emerald-800 text-white">
                             <div class="text-2xl mb-1">🟢</div>
-                            <div class="font-bold text-emerald-700 dark:text-emerald-400">Greenzone</div>
-                            <div class="text-emerald-600 dark:text-emerald-500 mt-0.5">
+                            <div class="font-bold text-white">Greenzone</div>
+                            <div class="text-white/85 mt-0.5">
                                 ≥ {{ $settings->get('greenzone_min')->value ?? 90 }}đ
                             </div>
                         </div>
-                        <div class="rounded-xl p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
+                        <div class="rounded-xl p-3 bg-amber-700 text-white">
                             <div class="text-2xl mb-1">🟡</div>
-                            <div class="font-bold text-yellow-700 dark:text-yellow-400">Yellowzone</div>
-                            <div class="text-yellow-600 dark:text-yellow-500 mt-0.5">
+                            <div class="font-bold text-white">Yellowzone</div>
+                            <div class="text-white/85 mt-0.5">
                                 {{ $settings->get('yellowzone_min')->value ?? 80 }}–{{ ($settings->get('greenzone_min')->value ?? 90) - 1 }}đ
                             </div>
                         </div>
-                        <div class="rounded-xl p-3 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
+                        <div class="rounded-xl p-3 bg-orange-800 text-white">
                             <div class="text-2xl mb-1">🟠</div>
-                            <div class="font-bold text-orange-700 dark:text-orange-400">Orangezone</div>
-                            <div class="text-orange-600 dark:text-orange-500 mt-0.5">
+                            <div class="font-bold text-white">Orangezone</div>
+                            <div class="text-white/85 mt-0.5">
                                 {{ $settings->get('orangezone_min')->value ?? 70 }}–{{ ($settings->get('yellowzone_min')->value ?? 80) - 1 }}đ
                             </div>
                         </div>
-                        <div class="rounded-xl p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                        <div class="rounded-xl p-3 bg-rose-800 text-white">
                             <div class="text-2xl mb-1">🔴</div>
-                            <div class="font-bold text-red-700 dark:text-red-400">Redzone</div>
-                            <div class="text-red-600 dark:text-red-500 mt-0.5">
+                            <div class="font-bold text-white">Redzone</div>
+                            <div class="text-white/85 mt-0.5">
                                 < {{ $settings->get('orangezone_min')->value ?? 70 }}đ
                             </div>
                         </div>
@@ -300,7 +325,7 @@
             </div>
 
             {{-- ── Reset điểm hàng tháng ── --}}
-            <div class="card">
+            <div id="setting-reset" class="card scroll-mt-24 {{ $activeSection === 'reset' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-calendar-check text-pcrm-500"></i> Reset điểm hàng tháng
@@ -329,7 +354,7 @@
             </div>
 
             {{-- ── Kiểm tra kết nối Firebase (Web Push) ── --}}
-            <div class="card">
+            <div id="setting-notifications" class="card scroll-mt-24 {{ $activeSection === 'notifications' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-bell text-pcrm-500"></i> Thông báo đẩy (Firebase Cloud Messaging)
@@ -361,7 +386,7 @@
             </div>
 
             {{-- ── Kiểm tra Cron Job (Laravel Scheduler) ── --}}
-            <div class="card">
+            <div id="setting-scheduler" class="card scroll-mt-24 {{ $activeSection === 'scheduler' ? '' : 'hidden' }}">
                 <div class="card-header">
                     <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                         <i class="bi bi-clock-history text-pcrm-500"></i> Cron Job (Scheduler)
@@ -381,10 +406,7 @@
                 </div>
             </div>
 
-        </div>
-
-        <!-- Sidebar Info -->
-        <div class="space-y-4">
+            <section id="setting-system" class="space-y-4 {{ $activeSection === 'system' ? '' : 'hidden' }}" aria-label="Thông tin hệ thống">
             <div class="card">
                 <div class="card-header">
                     <h4 class="font-semibold text-slate-900 dark:text-white">Thông tin hệ thống</h4>
@@ -471,6 +493,38 @@
                     </form>
                 </div>
             </div>
+            </section>
+
+        </div>
+
+        <!-- Sidebar Info -->
+        <div class="order-1 space-y-4">
+            <nav class="card" aria-label="Các nhóm cài đặt">
+                <div class="card-header"><h2 class="text-sm font-semibold text-slate-900 dark:text-white">Danh mục cài đặt</h2></div>
+                <div class="space-y-0.5 p-2">
+                    @foreach([
+                        ['setting-appearance', 'bi-palette', 'Giao diện'],
+                        ['setting-hr', 'bi-person-vcard', 'Hồ sơ nhân sự'],
+                        ['setting-general', 'bi-gear', 'Cấu hình chung'],
+                        ['setting-attendance', 'bi-geo-alt', 'Xác thực chấm công'],
+                        ['setting-overtime', 'bi-clock-history', 'Chính sách tăng ca'],
+                        ['setting-confirmation', 'bi-calendar-check', 'Xác nhận công'],
+                        ['setting-zones', 'bi-bar-chart', 'Phân vùng điểm'],
+                        ['setting-reset', 'bi-arrow-repeat', 'Điểm hàng tháng'],
+                        ['setting-notifications', 'bi-bell', 'Thông báo đẩy'],
+                        ['setting-scheduler', 'bi-clock', 'Tác vụ tự động'],
+                        ['setting-system', 'bi-info-circle', 'Thông tin hệ thống'],
+                    ] as [$anchor, $icon, $label])
+                        @php $isActiveSection = $activeSection === \Illuminate\Support\Str::after($anchor, 'setting-'); @endphp
+                        <a href="{{ route('settings.index', ['section' => \Illuminate\Support\Str::after($anchor, 'setting-')]) }}" @if($isActiveSection) aria-current="page" @endif class="flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm transition-colors {{ $isActiveSection ? 'bg-[var(--theme-accent)] font-semibold text-[var(--theme-accent-contrast)] shadow-sm' : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-pcrm-600 dark:text-slate-300 dark:hover:bg-slate-700' }}">
+                            <i class="bi {{ $icon }} w-4 shrink-0 text-center {{ $isActiveSection ? 'text-inherit' : 'text-pcrm-500' }}" aria-hidden="true"></i>
+                            <span class="flex-1">{{ $label }}</span>
+                            @if($isActiveSection)<i class="bi bi-chevron-right text-xs opacity-80" aria-hidden="true"></i>@endif
+                        </a>
+                    @endforeach
+                </div>
+            </nav>
+
         </div>
     </div>
 

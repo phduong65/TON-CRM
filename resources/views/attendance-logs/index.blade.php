@@ -8,13 +8,13 @@
     Lịch sử check-in/check-out của nhân viên
     @if($isDefaultTodayView)
     <span class="badge badge-info ml-1">Hôm nay</span>
-    <a href="{{ route('attendance-logs.index', ['all' => 1]) }}" class="text-xs text-pcrm-600 dark:text-pcrm-400 hover:underline ml-1">Xem tất cả</a>
+    <a href="{{ route('attendance-logs.index', ['all' => 1, 'view' => 'history']) }}" class="text-xs text-pcrm-600 dark:text-pcrm-400 hover:underline ml-1">Xem tất cả</a>
     @endif
 @endsection
 
 @can('create-attendance-logs')
 @section('page-actions')
-    <button type="button" onclick="openModal('createAttendanceLogModal')" class="btn-primary h-9 text-xs font-black gap-1.5">
+    <button type="button" onclick="openModal('createAttendanceLogModal')" class="btn-primary h-11 gap-2 px-5 text-sm font-semibold">
         <i class="bi bi-person-check"></i>
         <span>Chấm công</span>
     </button>
@@ -22,11 +22,71 @@
 @endcan
 
 @section('content')
+    @php
+        $attendanceView = in_array(request('view'), ['today', 'history'], true)
+            ? request('view')
+            : (request()->anyFilled(['all', 'date_from', 'date_to', 'sort', 'page']) ? 'history' : 'today');
+    @endphp
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <nav class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto" aria-label="Chế độ xem chấm công">
+            <a href="{{ route('attendance-logs.index', array_merge(request()->except(['view', 'page', 'today_page']), ['view' => 'today'])) }}" @if($attendanceView === 'today') aria-current="page" @endif class="{{ $attendanceView === 'today' ? 'btn-primary' : 'btn-secondary' }} h-11 justify-center px-5 text-sm"><i class="bi bi-calendar-day" aria-hidden="true"></i> Nhân sự hôm nay</a>
+            <a href="{{ route('attendance-logs.index', array_merge(request()->except(['view', 'page', 'today_page']), ['view' => 'history'])) }}" @if($attendanceView === 'history') aria-current="page" @endif class="{{ $attendanceView === 'history' ? 'btn-primary' : 'btn-secondary' }} h-11 justify-center px-5 text-sm"><i class="bi bi-clock-history" aria-hidden="true"></i> Lịch sử chấm công</a>
+        </nav>
+        <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary h-11 justify-center px-5 text-sm"><i class="bi bi-funnel" aria-hidden="true"></i> Bộ lọc @if(request()->anyFilled(['branch_id', 'team_id', 'employee_id', 'date_from', 'date_to']))<span class="h-2 w-2 rounded-full bg-pcrm-600" aria-label="Đang áp dụng bộ lọc"></span>@endif</button>
+    </div>
+    <div @if($attendanceView !== 'today') hidden @endif>
+    <section class="card mb-5 overflow-hidden" aria-label="Nhân sự làm việc hôm nay">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
+            <div><h2 class="text-sm font-bold">Nhân sự hôm nay <span class="ml-1 font-normal text-slate-500">{{ now()->format('d/m/Y') }}</span></h2><p class="mt-1 text-xs text-slate-500">Theo chi nhánh, đội nhóm và nhân viên đang lọc · Bấm để xem danh sách.</p></div>
+            <a href="{{ route('shift-schedules.index') }}" class="btn-secondary h-11 px-5 text-sm"><i class="bi bi-calendar-week" aria-hidden="true"></i> Xem lịch xếp ca</a>
+        </div>
+        <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
+            <a href="{{ route('attendance-logs.index', array_merge(request()->except(['today_list', 'today_page', 'page', 'view']), ['view' => 'today', 'today_list' => 'working'])) }}#today-attendance" @if($todayList === 'working') aria-current="page" @endif class="rounded-xl bg-emerald-800 p-4 text-white {{ $todayList === 'working' ? 'ring-2 ring-emerald-400 ring-offset-2' : '' }}"><div class="flex items-center justify-between gap-3"><span class="text-sm font-semibold">Đang làm</span><i class="bi bi-person-check text-lg" aria-hidden="true"></i></div><p class="mt-2 text-2xl font-bold">{{ number_format($todayWorkingCount) }}</p><p class="mt-1 text-xs text-white/80">Đã check-in, chưa check-out</p></a>
+            <a href="{{ route('attendance-logs.index', array_merge(request()->except(['today_list', 'today_page', 'page', 'view']), ['view' => 'today', 'today_list' => 'scheduled'])) }}#today-attendance" @if($todayList === 'scheduled') aria-current="page" @endif class="rounded-xl bg-pcrm-800 p-4 text-white {{ $todayList === 'scheduled' ? 'ring-2 ring-pcrm-400 ring-offset-2' : '' }}"><div class="flex items-center justify-between gap-3"><span class="text-sm font-semibold">Có ca hôm nay</span><i class="bi bi-calendar-check text-lg" aria-hidden="true"></i></div><p class="mt-2 text-2xl font-bold">{{ number_format($todayScheduledCount) }}</p><p class="mt-1 text-xs text-white/80">Nhân viên có lịch ca chưa hủy</p></a>
+            <div class="rounded-xl bg-amber-800 p-4 text-white"><div class="flex items-center justify-between gap-3"><span class="text-sm font-semibold">Chưa check-in</span><i class="bi bi-clock-history text-lg" aria-hidden="true"></i></div><p class="mt-2 text-2xl font-bold">{{ number_format($todayUncheckedShifts) }}</p><p class="mt-1 text-xs text-white/80">Ca hôm nay chưa ghi nhận vào</p></div>
+            <div class="rounded-xl bg-indigo-800 p-4 text-white"><div class="flex items-center justify-between gap-3"><span class="text-sm font-semibold">Đã check-out</span><i class="bi bi-check2-circle text-lg" aria-hidden="true"></i></div><p class="mt-2 text-2xl font-bold">{{ number_format($todayCompletedCount) }}</p><p class="mt-1 text-xs text-white/80">Lượt đã ra của ngày công hôm nay</p></div>
+        </div>
+        <div id="today-attendance" class="border-t border-slate-200 dark:border-slate-700">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3"><h3 class="text-sm font-semibold">{{ $todayList === 'scheduled' ? 'Danh sách nhân viên có ca hôm nay' : 'Danh sách nhân viên đang làm' }}</h3><span class="text-xs text-slate-500">{{ $todayList === 'scheduled' ? 'Mỗi dòng là một ca' : 'Bao gồm ca qua đêm chưa check-out' }}</span></div>
+            <div class="overflow-x-auto"><table class="w-full min-w-[650px] text-sm"><thead><tr><th class="table-th">Nhân viên</th><th class="table-th">Chi nhánh / đội nhóm</th><th class="table-th">Ca làm việc</th><th class="table-th">{{ $todayList === 'scheduled' ? 'Chấm công' : 'Giờ check-in' }}</th></tr></thead><tbody>
+                @forelse($todayRows as $row)
+                    @php
+                        $person = $row->employee;
+                        $schedule = $todayList === 'scheduled' ? $row : $row->shiftSchedule;
+                        $shift = $schedule?->effectiveShift();
+                        $attendance = $todayList === 'scheduled' ? $row->attendanceLog : $row;
+                    @endphp
+                    <tr class="border-t border-slate-100 dark:border-slate-700"><td class="px-5 py-3"><p class="font-semibold">{{ $person?->name ?? '—' }}</p><p class="text-xs text-slate-500">{{ $person?->code }}</p></td><td class="px-4 py-3">{{ $person?->branch?->name ?? '—' }}<p class="text-xs text-slate-500">{{ $person?->team?->name ?? '—' }}</p></td><td class="px-4 py-3">{{ $schedule?->shift?->name ?? ($schedule ? 'Ca linh hoạt' : 'Chưa gắn ca') }} @if($shift?->start_time)<p class="text-xs text-slate-500">{{ substr($shift->start_time, 0, 5) }} – {{ substr($shift->end_time, 0, 5) }}</p>@endif</td><td class="px-4 py-3">@if($todayList === 'working')<span class="badge badge-success">{{ $attendance->check_in_at?->format('H:i · d/m') }}</span>@elseif($attendance?->check_in_at)<span class="badge {{ $attendance->check_out_at ? 'badge-neutral' : 'badge-success' }}">{{ $attendance->check_out_at ? 'Đã check-out' : 'Đã check-in' }}</span>@else<span class="badge badge-neutral">Chưa check-in</span>@endif</td></tr>
+                @empty<tr><td colspan="4" class="px-5 py-8 text-center text-sm text-slate-500">{{ $todayList === 'scheduled' ? 'Chưa có nhân viên được xếp ca hôm nay.' : 'Chưa có lượt check-in đang mở.' }}</td></tr>@endforelse
+            </tbody></table></div>
+            @if($todayRows->hasPages())<div class="border-t border-slate-200 p-4 dark:border-slate-700">{{ $todayRows->links() }}</div>@endif
+        </div>
+    </section>
+    </div>
+    <div @if($attendanceView !== 'history') hidden @endif>
+    <div class="mb-5">
+        <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div><h2 class="text-sm font-bold text-slate-900 dark:text-white">Tổng quan chấm công</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Số liệu theo bộ lọc hiện tại · {{ $isDefaultTodayView ? 'Hôm nay, '.now()->format('d/m/Y') : ((request()->filled('date_from') || request()->filled('date_to')) ? (request('date_from') ?: '…').' – '.(request('date_to') ?: '…') : 'Toàn bộ thời gian') }}</p></div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach([
+                ['Lượt chấm công', $summary->total, 'bi-calendar-check', 'bg-blue-800', 'Tổng lượt trong phạm vi lọc'],
+                ['Nhân viên', $summary->employees, 'bi-people', 'bg-indigo-800', 'Có bản ghi chấm công'],
+                ['Chưa check-out', $summary->open_shifts, 'bi-clock-history', 'bg-amber-800', 'Đã vào, chưa ghi nhận ra'],
+                ['Trễ / về sớm', $summary->late_or_early, 'bi-exclamation-circle', 'bg-rose-800', 'Lượt có ghi nhận trễ hoặc sớm'],
+            ] as [$label, $value, $icon, $background, $description])
+                <div class="{{ $background }} rounded-xl p-4 text-white shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-semibold"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>{{ $label }}</div>
+                    <p class="mt-2 text-2xl font-bold tabular-nums">{{ number_format((int) $value) }}</p><p class="mt-1 text-xs text-white/80">{{ $description }}</p>
+                </div>
+            @endforeach
+        </div>
+    </div>
     <div class="card">
-        <x-table-toolbar :paginator="$logs">
+        <x-table-toolbar :paginator="$logs" label="lượt chấm công">
             <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
                 <i class="bi bi-funnel"></i>
-                <span>Bộ lọc</span>
+                <span>Bộ lọc chấm công</span>
                 @if(request()->anyFilled(['branch_id', 'team_id', 'employee_id', 'date_from', 'date_to', 'all']))
                     <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-pcrm-600 rounded-full animate-pulse"></span>
                 @endif
@@ -71,16 +131,16 @@
                 <table class="table-base min-w-[900px]">
                     <thead>
                         <tr>
-                            <th class="table-th">Ngày</th>
-                            <th class="table-th" data-mcard-title>Nhân viên</th>
-                            <th class="table-th">Ca</th>
-                            <th class="table-th text-center">Check-in</th>
-                            <th class="table-th text-center">Check-out</th>
+                            <x-th-sort column="date" label="Ngày" />
+                            <x-th-sort column="employee" label="Nhân viên" data-mcard-title />
+                            <x-th-sort column="shift" label="Ca" />
+                            <x-th-sort column="check_in" label="Check-in" class="text-center" />
+                            <x-th-sort column="check_out" label="Check-out" class="text-center" />
                             <th class="table-th text-center">Giờ công</th>
                             <th class="table-th text-center">Công</th>
-                            <th class="table-th text-center">Tăng ca</th>
-                            <th class="table-th text-center">Trễ/Sớm</th>
-                            <th class="table-th text-center">Phương thức</th>
+                            <x-th-sort column="overtime" label="Tăng ca" class="text-center" />
+                            <x-th-sort column="late" label="Trễ/Sớm" class="text-center" />
+                            <x-th-sort column="method" label="Phương thức" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>
@@ -107,12 +167,12 @@
                             $isPartTime = $log->employee?->employment_type === 'part_time';
                         @endphp
                         <tr class="table-tr-hover">
-                            <td class="table-td text-sm">{{ $log->work_date->format('d/m/Y') }}</td>
+                            <td class="table-td text-sm"><span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">{{ $log->work_date->format('d/m/Y') }}</span></td>
                             <td class="table-td">
                                 <div class="flex items-center gap-2.5">
                                     <x-employee-avatar :employee="$log->employee" size="w-8 h-8" />
                                     <div class="min-w-0">
-                                        <p class="font-medium">{{ $log->employee?->name ?? '—' }}</p>
+                                        <p class="font-semibold text-slate-900 dark:text-slate-100">{{ $log->employee?->name ?? '—' }}</p>
                                         <p class="text-xs text-slate-400">{{ $log->employee?->team?->name ?? '—' }}</p>
                                     </div>
                                 </div>
@@ -206,7 +266,9 @@
                         <tr>
                             <td colspan="11" class="table-td text-center py-8 text-slate-400">
                                 <i class="bi bi-calendar-x text-3xl mb-2 block opacity-40"></i>
-                                <p>Chưa có dữ liệu chấm công</p>
+                                <p class="font-semibold text-slate-700 dark:text-slate-200">Chưa có dữ liệu chấm công</p>
+                                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $isDefaultTodayView ? 'Chưa có lượt chấm công hôm nay. Bạn có thể xem tất cả hoặc chọn khoảng thời gian khác.' : 'Thử thay đổi bộ lọc hoặc khoảng thời gian để xem dữ liệu.' }}</p>
+                                @if($isDefaultTodayView)<a href="{{ route('attendance-logs.index', ['all' => 1]) }}" class="btn-secondary mt-4 inline-flex">Xem tất cả chấm công</a>@endif
                             </td>
                         </tr>
                         @endforelse
@@ -221,6 +283,7 @@
         @endif
     </div>
     <x-bulk-delete module="attendance-logs" />
+    </div>
 @endsection
 
 @can('create-attendance-logs')
@@ -533,6 +596,8 @@ document.addEventListener('click', function(e) {
             </button>
         </div>
         <form action="{{ route('attendance-logs.index') }}" method="GET" class="flex-1 flex flex-col overflow-y-auto">
+            <input type="hidden" name="view" value="{{ $attendanceView }}">
+            @if($attendanceView === 'today')<input type="hidden" name="today_list" value="{{ $todayList }}">@endif
             @if($isDefaultTodayView)
                 <input type="hidden" name="all" value="1">
             @endif

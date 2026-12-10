@@ -113,6 +113,8 @@ class AttendanceStreakTreeServiceTest extends TestCase
             $this->assertSame($name, $rank['rank_name']);
             $this->assertSame('assets/images/attendance-ranks/' . $image . '.png', $rank['rank_image']);
             $this->assertSame($remaining, $rank['rank_points_to_next']);
+            $this->assertSame($points === 900 ? null : $points + $remaining, $rank['rank_target_points']);
+            $this->assertSame($points === 900 ? 100 : (int) round($points / ($points + $remaining) * 100), $rank['rank_progress_percent']);
         }
 
         $late = $this->service()->fromSchedules(

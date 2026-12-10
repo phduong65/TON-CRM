@@ -2,7 +2,7 @@
      onclick="if(event.target===this)closeModal('excuseAllModal')">
     <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="excuseAllTitle">
         <div class="pcrm-dialog-head">
-            <span class="pcrm-dialog-icon bg-[#e9eeff] text-[#2f55e7] dark:bg-[#2f55e7]/20 dark:text-[#809ff9]" aria-hidden="true"><i class="bi bi-check2-all"></i></span>
+            <span class="pcrm-dialog-icon bg-[#e9eeff] text-[#12296A] dark:bg-[#12296A]/20 dark:text-[#809ff9]" aria-hidden="true"><i class="bi bi-check2-all"></i></span>
             <div class="min-w-0 flex-1">
                 <h3 id="excuseAllTitle" class="pcrm-dialog-title">Miễn tất cả cảnh báo</h3>
                 <p class="pcrm-dialog-sub">Mở khoá chấm công cho mọi nhân viên trong danh sách đang lọc</p>

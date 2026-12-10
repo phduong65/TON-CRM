@@ -70,11 +70,11 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Ngày</th>
-                            <th class="table-th">Tên ngày lễ</th>
-                            <th class="table-th text-center">Có lương</th>
-                            <th class="table-th text-right">Thưởng</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="date" label="Ngày" />
+                            <x-th-sort column="name" label="Tên ngày lễ" />
+                            <x-th-sort column="is_paid" label="Có lương" class="text-center" />
+                            <x-th-sort column="bonus" label="Thưởng" class="text-right" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             @canany(['edit-holidays', 'delete-holidays'])
                             <th class="table-th text-center">Thao tác</th>
                             @endcanany

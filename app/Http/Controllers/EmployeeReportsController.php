@@ -15,6 +15,7 @@ use App\Models\Team;
 use App\Models\Violation;
 use App\Services\NotificationService;
 use App\Support\Concerns\PreventsDuplicateSubmission;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -35,8 +36,7 @@ class EmployeeReportsController extends Controller
                 'members.employee',
                 'violation',
                 'creator',
-            ])
-            ->orderBy('created_at', 'desc');
+            ]);
 
         if (!$canApprove) {
             $query->where('created_by', auth()->id());
@@ -60,6 +60,16 @@ class EmployeeReportsController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+
+        TableSort::apply($query, $request, [
+            'code' => 'employee_reports.code',
+            'reported' => fn($q, $d) => $q->orderBy(Employee::select('name')->whereColumn('employees.id', 'employee_reports.reported_employee_id')->limit(1), $d),
+            'reporter' => fn($q, $d) => $q->orderBy(Employee::select('name')->whereColumn('employees.id', 'employee_reports.reporter_employee_id')->limit(1), $d),
+            'violation' => fn($q, $d) => $q->orderBy(Violation::select('name')->whereColumn('violations.id', 'employee_reports.violation_id')->limit(1), $d),
+            'points' => 'employee_reports.reward_points',
+            'created_at' => 'employee_reports.created_at',
+            'status' => 'employee_reports.status',
+        ], 'created_at', 'desc');
 
         $reports = $query->paginate(15)->withQueryString();
 

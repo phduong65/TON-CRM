@@ -1,0 +1,50 @@
+@php
+    $values = $contract?->toArray() ?? [];
+    foreach (['drafted_on', 'signed_on', 'starts_on', 'ends_on'] as $date) $values[$date] = $contract?->$date?->format('Y-m-d') ?? (in_array($date, ['drafted_on', 'starts_on']) ? today()->toDateString() : null);
+    $values['type'] = $values['type'] ?? 'indefinite';
+    $values['employee_id'] = $values['employee_id'] ?? request('employee_id');
+    $values['allowances'] = $contract?->allowances ?? \App\Models\EmployeeContract::DEFAULT_ALLOWANCES;
+    if(old('_modal') === $modalId) $values = array_merge($values, old());
+    $departments = $employees->pluck('team.name')->filter()->unique();
+@endphp
+@include('hr.partials.modal-start')
+<form method="POST" action="{{ $contract ? route('hr-contracts.update', $contract) : route('hr-contracts.store') }}" enctype="multipart/form-data" class="pcrm-modal-form" data-contract-form>
+@csrf @if($contract) @method('PUT') @endif<input type="hidden" name="_modal" value="{{ $modalId }}">
+<div class="pcrm-modal-body space-y-5" data-modal-body>
+@include('hr.partials.errors')
+<div class="flex items-start gap-3 rounded-xl bg-pcrm-50 px-4 py-3 text-sm text-pcrm-800 dark:bg-pcrm-950 dark:text-pcrm-100"><i class="bi bi-info-circle mt-0.5" aria-hidden="true"></i><p>Lưu hợp đồng để xem văn bản, tải Word và bổ sung bản ký.</p></div>
+<div class="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-700"><span class="grid h-9 w-9 place-items-center rounded-lg bg-pcrm-50 text-pcrm-700 dark:bg-pcrm-950 dark:text-pcrm-200"><i class="bi bi-file-earmark-person" aria-hidden="true"></i></span><div><h3 class="text-sm font-bold">Thông tin hợp đồng</h3><p class="mt-0.5 text-xs text-slate-500">Nhân viên, loại hợp đồng và thời hạn</p></div></div>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+<div><label class="form-label" for="{{ $modalId }}-branch-filter">Chi nhánh</label><select class="form-input" id="{{ $modalId }}-branch-filter" data-contract-branch-filter><option value="">Tất cả chi nhánh</option>@foreach(($branches ?? collect()) as $branchOption)<option value="{{ $branchOption->id }}">{{ $branchOption->name }}</option>@endforeach</select></div>
+<div class="sm:col-span-2"><label class="form-label" for="{{ $modalId }}-employee-search">Tìm nhân viên</label><div class="relative"><i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i><input type="search" class="form-input pl-8" id="{{ $modalId }}-employee-search" data-contract-employee-search placeholder="Gõ tên hoặc mã nhân viên..." autocomplete="off"></div></div>
+<div class="sm:col-span-2"><label class="form-label" for="{{ $modalId }}-employee">Nhân viên *</label><select class="form-input" id="{{ $modalId }}-employee" name="employee_id" data-contract-employee required><option value="">Chọn nhân viên</option>@foreach($employees as $employee)<option value="{{ $employee->id }}" data-branch="{{ $employee->branch_id }}" data-team="{{ $employee->team_id }}" data-position="{{ $employee->position_id }}" data-group="{{ $employee->is_office ? 'office' : 'operations' }}" data-title="{{ $employee->position?->name }}" data-department="{{ $employee->team?->name }}" @selected((string)($values['employee_id'] ?? '') === (string)$employee->id)>{{ $employee->code }} · {{ $employee->name }} · {{ $employee->branch?->name }}</option>@endforeach</select></div>
+@include('hr-contracts.partials.input', ['field' => 'number', 'label' => 'Số hợp đồng *', 'required' => true])
+<div class="sm:col-span-2"><label class="form-label" for="{{ $modalId }}-type">Loại hợp đồng *</label><select class="form-input" name="type" id="{{ $modalId }}-type" data-contract-type required>@if(!isset(\App\Models\EmployeeContract::TYPES[$values['type']]))<option value="{{ $values['type'] }}">{{ $values['type'] }}</option>@endif @foreach(\App\Models\EmployeeContract::TYPES as $key => $label)<option value="{{ $key }}" @selected($values['type'] === $key)>{{ $label }}</option>@endforeach</select></div>
+@include('hr-contracts.partials.input', ['field' => 'drafted_on', 'label' => 'Ngày lập *', 'type' => 'date', 'required' => true])
+@include('hr-contracts.partials.input', ['field' => 'signed_on', 'label' => 'Ngày ký', 'type' => 'date'])
+@include('hr-contracts.partials.input', ['field' => 'starts_on', 'label' => 'Ngày hiệu lực *', 'type' => 'date', 'required' => true])
+@include('hr-contracts.partials.input', ['field' => 'ends_on', 'label' => 'Ngày hết hạn', 'type' => 'date'])
+@include('hr-contracts.partials.input', ['field' => 'position_title', 'label' => 'Chức danh *', 'required' => true])
+<div><label class="form-label" for="{{ $modalId }}-department">Phòng ban / đội nhóm</label><select id="{{ $modalId }}-department" name="department" class="form-input"><option value="">Chọn phòng ban</option>@if(!empty($values['department']) && !$departments->contains($values['department']))<option value="{{ $values['department'] }}" selected>{{ $values['department'] }}</option>@endif @foreach($departments as $department)<option value="{{ $department }}" @selected(($values['department'] ?? '') === $department)>{{ $department }}</option>@endforeach</select></div>
+</div>
+<div class="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-700"><span class="grid h-9 w-9 place-items-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"><i class="bi bi-wallet2" aria-hidden="true"></i></span><div><h3 class="text-sm font-bold">Lương và phụ cấp</h3><p class="mt-0.5 text-xs text-slate-500">Thu nhập thỏa thuận và căn cứ đóng bảo hiểm</p></div></div>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+@include('hr-contracts.partials.input', ['field' => 'base_salary', 'label' => 'Mức lương theo HĐ (đồng/tháng)', 'type' => 'number'])
+@include('hr-contracts.partials.input', ['field' => 'performance_salary', 'label' => 'Lương hiệu suất mục tiêu (đồng/tháng)', 'type' => 'number'])
+</div>
+<fieldset class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-900/40">
+<legend class="px-2 text-sm font-bold">Phụ cấp, khoản bổ sung</legend>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3"><p class="max-w-md text-xs leading-5 text-slate-500">Thiết lập khoản cố định, theo ngày công và khoản dùng tính lương BHXH.</p><button class="btn-secondary btn-sm" type="button" data-add-allowance><i class="bi bi-plus-circle" aria-hidden="true"></i> Thêm phụ cấp</button></div>
+<input type="hidden" name="allowances" value="">
+<div class="grid grid-cols-1 gap-3 sm:grid-cols-2" data-allowances>
+@foreach($values['allowances'] ?? [] as $index => $allowance) @include('hr-contracts.partials.allowance') @endforeach
+</div>
+<template data-allowance-template>@include('hr-contracts.partials.allowance', ['index' => '__INDEX__', 'allowance' => []])</template>
+</fieldset>
+<div><label class="form-label" for="{{ $modalId }}-template">Mẫu văn bản hợp đồng</label><select name="template_id" id="{{ $modalId }}-template" class="form-input" data-contract-template><option value="">Tự chọn theo loại hợp đồng, phòng ban và chức danh</option>@foreach($templates as $template)<option value="{{ $template->id }}" data-types="{{ json_encode($template->type_codes) }}" data-group="{{ $template->employment_group }}" data-branch="{{ $template->branch_id }}" data-teams="{{ json_encode($template->team_ids ?? []) }}" data-positions="{{ json_encode($template->position_ids ?? []) }}" @selected((string)($values['template_id'] ?? '') === (string)$template->id)>{{ $template->name }}</option>@endforeach</select><p class="mt-2 text-xs text-slate-500" data-template-hint></p></div>
+<div class="rounded-xl border border-pcrm-100 bg-pcrm-50 p-4 text-sm leading-6 text-pcrm-900 dark:border-pcrm-800 dark:bg-pcrm-950 dark:text-pcrm-100" aria-live="polite"><p class="mb-1 flex items-center gap-2 text-sm font-bold"><i class="bi bi-calculator" aria-hidden="true"></i> Tổng hợp thu nhập</p><p data-contract-summary></p></div>
+<section data-form-uploads data-preview-url="{{ route('hr-contracts.preview-draft') }}"><div class="mb-3 flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-lg bg-pcrm-50 text-pcrm-700 dark:bg-pcrm-950 dark:text-pcrm-200"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></span><div><h3 class="text-sm font-bold">Bản ký hợp đồng</h3><p class="mt-0.5 text-xs text-slate-500">Tệp đã chọn sẽ được lưu cùng hợp đồng</p></div></div><div data-form-dropzone class="rounded-xl border-2 border-dashed border-pcrm-200 bg-pcrm-50 p-4 dark:border-slate-600 dark:bg-slate-900/40"><div class="flex flex-wrap items-center gap-3"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-lg text-pcrm-700 dark:bg-slate-800 dark:text-pcrm-200"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></span><div class="min-w-0 flex-1"><p class="text-sm font-semibold">Kéo thả tệp vào đây hoặc chọn từ máy</p><p class="mt-1 text-xs leading-5 text-slate-500">PDF, JPG, PNG, DOCX, XLSX, XLS · tối đa 10 MB/tệp, 10 tệp và 50 MB/lần. Bản ký cũ được giữ lại.</p></div><input type="file" id="{{ $modalId }}-files" name="files[]" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.xls" class="sr-only peer" data-form-files><label for="{{ $modalId }}-files" class="btn-primary cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-pcrm-600"><i class="bi bi-plus-lg" aria-hidden="true"></i> Chọn tệp</label></div></div><p data-form-upload-error role="alert" class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-200"></p><div data-form-file-list class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div></section>
+</div>
+<footer class="pcrm-modal-footer" data-modal-footer><button class="btn-secondary" type="button" onclick="closeModal('{{ $modalId }}')">Hủy</button><button class="btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> {{ $contract ? 'Lưu thay đổi' : 'Lập hợp đồng' }}</button></footer>
+</form>
+@include('hr.partials.modal-end')

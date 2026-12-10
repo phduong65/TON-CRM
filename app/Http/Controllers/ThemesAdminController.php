@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\Theme;
 use App\Models\ThemeAuditLog;
 use App\Services\Theme\ThemeResolverService;
+use App\Support\TableSort;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +27,7 @@ class ThemesAdminController extends Controller
     ];
 
     private const COLOR_DEFAULTS = [
-        'accent' => '#2563EB',
+        'accent' => '#12296A',
         'accentSecondary' => '#4F46E5',
         'accentContrast' => '#FFFFFF',
         'bgTint' => 'transparent',
@@ -67,9 +69,16 @@ class ThemesAdminController extends Controller
             $query->where('level', (int) $request->level);
         }
 
+        // Mặc định giữ nguyên: ưu tiên cao trước, rồi mới cập nhật gần nhất; TableSort reorder() khi người dùng chọn cột.
+        $query->orderByDesc('priority')->orderByDesc('updated_at');
+        TableSort::apply($query, $request, [
+            'name' => 'themes.name',
+            'level' => 'themes.level',
+            'schedule' => 'themes.start_at',
+            'status' => 'themes.status',
+        ], null);
+
         $themes = $query
-            ->orderByDesc('priority')
-            ->orderByDesc('updated_at')
             ->paginate(15)
             ->withQueryString();
 
@@ -91,6 +100,34 @@ class ThemesAdminController extends Controller
             'conflicts',
             'stats'
         ));
+    }
+
+    /**
+     * Đặt / khôi phục màu chủ đạo của theme mặc định (áp dụng khi không có theme lễ nào đang chạy).
+     */
+    public function updateDefaultColor(Request $request): RedirectResponse
+    {
+        $reset = $request->boolean('reset');
+        $request->validate([
+            'accent_color' => $reset ? 'nullable' : ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ], [
+            'accent_color.required' => 'Vui lòng chọn màu.',
+            'accent_color.regex'    => 'Màu phải có dạng #RRGGBB.',
+        ]);
+
+        $old = ThemeResolverService::defaultAccent();
+        $new = $reset ? ThemeResolverService::DEFAULT_ACCENT : strtoupper($request->input('accent_color'));
+
+        Setting::setValue(ThemeResolverService::DEFAULT_ACCENT_SETTING, $new);
+        $this->resolver->clearCache();
+
+        activity()->causedBy(auth()->user())
+            ->withProperties(['old' => $old, 'new' => $new])
+            ->log('updated_default_theme_color');
+
+        return redirect()->route('themes.index')->with('success', $reset
+            ? 'Đã khôi phục màu chủ đề mặc định.'
+            : "Đã đổi màu chủ đề mặc định sang {$new}.");
     }
 
     public function store(Request $request): RedirectResponse

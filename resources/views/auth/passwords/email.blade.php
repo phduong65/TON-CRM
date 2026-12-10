@@ -39,7 +39,7 @@
         </div>
 
         <p class="text-center text-sm text-[#6B7280]">
-            <a href="{{ route('login') }}" class="font-medium text-[#2563EB] hover:text-[#1D4ED8]">
+            <a href="{{ route('login') }}" class="font-medium text-[#12296A] hover:text-[#0E2158]">
                 <i class="bi bi-arrow-left"></i> Quay lại đăng nhập
             </a>
         </p>

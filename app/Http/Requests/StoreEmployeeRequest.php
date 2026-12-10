@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\HasPersonnelProfileRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreEmployeeRequest extends FormRequest
 {
+    use HasPersonnelProfileRules;
+
     public function authorize(): bool
     {
         return true;
@@ -15,6 +18,8 @@ class StoreEmployeeRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->personnelProfileRules(),
+            'reason' => 'nullable|string|max:500',
             'code' => ['required', 'string', 'max:50', Rule::unique('employees', 'code')->whereNull('deleted_at')],
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('employees', 'email')->whereNull('deleted_at'), 'unique:users,email'],

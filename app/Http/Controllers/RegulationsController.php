@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Regulation;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 
 class RegulationsController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Regulation::withCount('violations')->orderBy('name');
+        $query = Regulation::withCount('violations');
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -19,6 +20,14 @@ class RegulationsController extends Controller
         if ($request->filled('status')) {
             $query->where('is_active', $request->status === '1');
         }
+
+        TableSort::apply($query, $request, [
+            'name' => 'regulations.name',
+            'description' => 'regulations.description',
+            'violations_count' => 'violations_count',
+            'effective_date' => 'regulations.effective_date',
+            'status' => 'regulations.is_active',
+        ], 'name');
 
         $regulations = $query->paginate(15)->withQueryString();
         return view('regulations.index', compact('regulations'));
@@ -43,6 +52,10 @@ class RegulationsController extends Controller
 
     public function update(Request $request, Regulation $regulation)
     {
+        if ($regulation->is_system) {
+            return back()->with('error', 'Quy chế hệ thống của tích hợp đánh giá khách, không thể sửa.');
+        }
+
         $validated = $request->validate([
             'name'           => 'required|string|max:255',
             'description'    => 'nullable|string',
@@ -60,6 +73,10 @@ class RegulationsController extends Controller
 
     public function destroy(Regulation $regulation)
     {
+        if ($regulation->is_system) {
+            return back()->with('error', 'Quy chế hệ thống của tích hợp đánh giá khách, không thể vô hiệu hoá hay xoá.');
+        }
+
         $regulation->update(['is_active' => false]);
         return back()->with('success', 'Quy chế đã được vô hiệu hóa!');
     }

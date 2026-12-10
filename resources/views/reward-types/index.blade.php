@@ -68,12 +68,12 @@
                     <thead>
                         <tr>
                             <th class="table-th w-12">#</th>
-                            <th class="table-th" data-mcard-title>Tên loại thưởng</th>
-                            <th class="table-th">Danh mục</th>
-                            <th class="table-th">Mô tả</th>
-                            <th class="table-th text-center">Điểm mặc định</th>
-                            <th class="table-th text-center">Số phiếu</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="name" label="Tên loại thưởng" data-mcard-title />
+                            <x-th-sort column="category" label="Danh mục" />
+                            <x-th-sort column="description" label="Mô tả" />
+                            <x-th-sort column="default_points" label="Điểm mặc định" class="text-center" />
+                            <x-th-sort column="rewards_count" label="Số phiếu" class="text-center" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             @canany(['edit-reward-types', 'delete-reward-types'])
                             <th class="table-th text-center">Thao tác</th>
                             @endcanany

@@ -32,8 +32,21 @@ class TimesheetConfirmationsController extends Controller
             ->when($request->filled('branch_id'), fn ($q) => $q->where('branch_id', $request->branch_id))
             ->when($request->filled('team_id'), fn ($q) => $q->where('team_id', $request->team_id))
             ->when($request->filled('employee_id'), fn ($q) => $q->where('id', $request->employee_id))
-            ->with(['timesheetConfirmations' => fn ($q) => $q->where('month', $month)->where('year', $year)])
-            ->orderBy('name');
+            ->with(['timesheetConfirmations' => fn ($q) => $q->where('month', $month)->where('year', $year)]);
+
+        $confirmedCount = (clone $query)->whereHas('timesheetConfirmations', fn ($q) => $q
+            ->where('month', $month)->where('year', $year)->where('status', 'confirmed'))->count();
+        \App\Support\TableSort::apply($query, $request, [
+            'name' => 'employees.name',
+            'branch' => fn ($q, $dir) => $q->orderBy(\App\Models\Branch::select('name')->whereColumn('branches.id', 'employees.branch_id')->limit(1), $dir),
+            'team' => fn ($q, $dir) => $q->orderBy(\App\Models\Team::select('name')->whereColumn('teams.id', 'employees.team_id')->limit(1), $dir),
+            'status' => fn ($q, $dir) => $q->orderBy(
+                \App\Models\TimesheetConfirmation::select('status')
+                    ->whereColumn('timesheet_confirmations.employee_id', 'employees.id')
+                    ->where('month', $month)->where('year', $year)->limit(1),
+                $dir
+            ),
+        ], 'name');
 
         $employees = $query->paginate(20)->withQueryString();
 
@@ -47,7 +60,7 @@ class TimesheetConfirmationsController extends Controller
         $teams        = Team::where('is_active', true)->orderBy('name')->get();
         $allEmployees = Employee::where('is_active', true)->orderBy('name')->get();
 
-        return view('timesheet-confirmations.index', compact('employees', 'month', 'year', 'monthOptions', 'branches', 'teams', 'allEmployees'));
+        return view('timesheet-confirmations.index', compact('employees', 'month', 'year', 'monthOptions', 'branches', 'teams', 'allEmployees', 'confirmedCount'));
     }
 
     public function show(Employee $employee, Request $request)

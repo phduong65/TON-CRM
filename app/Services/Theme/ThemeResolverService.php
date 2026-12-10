@@ -2,6 +2,7 @@
 
 namespace App\Services\Theme;
 
+use App\Models\Setting;
 use App\Models\Theme;
 use App\Models\User;
 use Carbon\Carbon;
@@ -11,6 +12,20 @@ class ThemeResolverService
 {
     public const CACHE_PREFIX = 'ton_hr_resolved_theme_';
     public const CACHE_TTL_SECONDS = 300; // 5 minutes
+
+    public const DEFAULT_ACCENT = '#12296A';
+    public const DEFAULT_ACCENT_SETTING = 'default_theme_accent';
+
+    /**
+     * Màu chủ đạo của theme mặc định — admin chỉnh được ở trang Chủ đề (lưu trong settings),
+     * không hợp lệ/chưa đặt thì dùng DEFAULT_ACCENT.
+     */
+    public static function defaultAccent(): string
+    {
+        $v = (string) Setting::getValue(self::DEFAULT_ACCENT_SETTING, '');
+
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? strtoupper($v) : self::DEFAULT_ACCENT;
+    }
 
     /**
      * Default enterprise fallback theme.
@@ -26,7 +41,7 @@ class ThemeResolverService
             'priority'       => 0,
             'is_default'     => true,
             'colors'         => [
-                'accent'         => '#2563EB',
+                'accent'         => self::defaultAccent(),
                 'accentContrast' => '#FFFFFF',
                 'bgTint'         => 'transparent',
             ],

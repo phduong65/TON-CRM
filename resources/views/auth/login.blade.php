@@ -23,7 +23,7 @@
             <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent flex items-end p-3 pointer-events-none">
                 <div class="flex items-center justify-between w-full text-white">
                     <span class="text-xs font-bold uppercase tracking-wider drop-shadow-md flex items-center gap-1.5" style="color: {{ $mobileHighlight }};">
-                        <span class="w-2 h-2 rounded-full animate-pulse" style="background-color: {{ $activeTheme['colors']['accent'] ?? '#2563EB' }};"></span>
+                        <span class="w-2 h-2 rounded-full animate-pulse" style="background-color: {{ $activeTheme['colors']['accent'] ?? '#12296A' }};"></span>
                         {{ $activeTheme['name'] ?? 'Lễ Hội' }}
                     </span>
                     <span class="text-[11px] font-semibold drop-shadow-md" style="color: {{ $mobileHighlight }};">{{ $mobileTag }}</span>
@@ -32,12 +32,17 @@
         </div>
     @endif
 
+    <div class="flex items-center gap-4">
+    <div class="min-w-0 flex-1">
     <h1 class="text-[28px] sm:text-[30px] leading-tight font-bold text-[#111827] tracking-tight">
         {{ $activeTheme['content']['loginGreeting'] ?? 'Chào mừng trở lại' }}
     </h1>
     <p class="mt-2 text-[13px] leading-[18px] text-[#6B7280]">
         {{ $activeTheme['content']['loginSubtitle'] ?? 'Quản lý nhân sự, điểm thưởng và kỷ luật — tất cả tại một nơi.' }}
     </p>
+    </div>
+    <x-mascot pose="welcome" class="h-20 w-20 sm:h-24 sm:w-24" />
+    </div>
 
     @if (session('status'))
         <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
@@ -90,7 +95,7 @@
         {{-- Forgot password --}}
         @if (Route::has('password.request'))
             <div class="flex items-center justify-end text-sm pt-0.5">
-                <a href="{{ route('password.request') }}" class="inline-flex items-center py-2 px-1 text-[13px] font-medium text-[#2563EB] hover:text-[#1D4ED8] transition-colors focus:outline-none focus:underline" style="min-height: 44px;">
+                <a href="{{ route('password.request') }}" class="inline-flex items-center py-2 px-1 text-[13px] font-medium text-[#12296A] hover:text-[#0E2158] transition-colors focus:outline-none focus:underline" style="min-height: 44px;">
                     Quên mật khẩu?
                 </a>
             </div>
@@ -127,7 +132,7 @@
         <div class="text-center pt-2">
             <p class="text-xs sm:text-sm text-[#6B7280]">
                 Tài khoản chưa được kích hoạt?
-                <button type="button" onclick="openContactHrModal()" class="font-semibold text-[#2563EB] hover:text-[#1D4ED8] underline-offset-2 hover:underline ml-1">
+                <button type="button" onclick="openContactHrModal()" class="font-semibold text-[#12296A] hover:text-[#0E2158] underline-offset-2 hover:underline ml-1">
                     Liên hệ HR
                 </button>
             </p>
@@ -155,11 +160,11 @@
             </p>
             <div class="mt-4 p-3.5 bg-slate-50 rounded-xl text-left space-y-2.5 text-xs text-[#374151]">
                 <div class="flex items-center gap-2.5">
-                    <i class="bi bi-envelope-fill text-[#2563EB]"></i>
-                    <span>Email: <a href="mailto:hr@toncapital.net" class="font-semibold text-[#2563EB] hover:underline">hr@toncapital.net</a></span>
+                    <i class="bi bi-envelope-fill text-[#12296A]"></i>
+                    <span>Email: <a href="mailto:hr@toncapital.net" class="font-semibold text-[#12296A] hover:underline">hr@toncapital.net</a></span>
                 </div>
                 <div class="flex items-center gap-2.5">
-                    <i class="bi bi-building-fill text-[#2563EB]"></i>
+                    <i class="bi bi-building-fill text-[#12296A]"></i>
                     <span>Bộ phận: <span class="font-semibold">Phòng Nhân sự TON Capital</span></span>
                 </div>
                 <div class="flex items-center gap-2.5">
@@ -167,7 +172,7 @@
                     <span class="text-[#6B7280]">Chỉ áp dụng cho cán bộ nhân viên nội bộ</span>
                 </div>
             </div>
-            <button type="button" onclick="closeContactHrModal()" class="mt-4 w-full py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white transition-colors">
+            <button type="button" onclick="closeContactHrModal()" class="mt-4 w-full py-2.5 rounded-xl bg-[#12296A] hover:bg-[#0E2158] text-xs font-semibold text-white transition-colors">
                 Đã hiểu
             </button>
         </div>

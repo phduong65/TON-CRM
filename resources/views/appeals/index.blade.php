@@ -18,6 +18,7 @@
             fn($v) => $v !== null && $v !== ''
         );
         $canReview = auth()->user()->can('review-appeals');
+        $canCreate = auth()->user()->can('create-appeals');
     @endphp
 
     <div class="card">
@@ -49,6 +50,11 @@
                 <input type="search" name="search" value="{{ request('search') }}" class="form-input h-9 w-56 pl-8 text-sm"
                        placeholder="Mã phiếu hoặc tên nhân viên…" aria-label="Tìm khiếu nại">
             </form>
+            @if ($canCreate)
+                <button type="button" class="btn-primary btn-sm" onclick="openModal('createAppealModal')">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> Tạo khiếu nại
+                </button>
+            @endif
         </x-table-toolbar>
 
         @if ($appeals->isEmpty())
@@ -61,7 +67,7 @@
                     </a>
                 @else
                     <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Chưa có khiếu nại nào</p>
-                    <p class="mt-1 text-xs">Nhân viên gửi khiếu nại từ trang chi tiết phiếu phạt đã duyệt.</p>
+                    <p class="mt-1 text-xs">Nhấn "Tạo khiếu nại" để chọn phiếu phạt của bạn và gửi khiếu nại.</p>
                 @endif
             </div>
         @else
@@ -70,14 +76,16 @@
                     @php
                         [$sLabel, $sBadge, $sIcon] = $statusMeta[$appeal->status] ?? [$appeal->statusLabel(), $appeal->statusBadgeClass(), 'bi-info-circle'];
                         $penalty = $appeal->penalty;
-                        $emp = $penalty?->employee;
+                        $isMemberAppeal = (bool) $appeal->penalty_member_id;
+                        $emp = ($isMemberAppeal ? $appeal->member?->employee : null) ?? $penalty?->employee;
+                        $shownPoints = $isMemberAppeal ? ($appeal->member?->points_deducted ?? 0) : ($penalty?->total_points_deducted ?? 0);
                         $penaltyCode = $penalty?->code ?? '#' . $appeal->penalty_id;
                     @endphp
                     <li class="appeal-item {{ $appeal->status === 'pending' ? 'is-pending' : '' }}">
                         <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                             <div class="flex min-w-0 items-center gap-3">
                                 <x-employee-avatar :employee="$emp" :name="$emp?->name ?? '?'" size="w-10 h-10" text="text-sm"
-                                    fallback="bg-[#E9EEFF] text-[#2F55E7] dark:bg-[#2F55E7]/20 dark:text-[#809ff9]" />
+                                    fallback="bg-[#E9EEFF] text-[#12296A] dark:bg-[#12296A]/20 dark:text-[#809ff9]" />
                                 <div class="min-w-0">
                                     <p class="font-semibold text-slate-900 dark:text-white">{{ $emp->name ?? '—' }}</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -101,8 +109,20 @@
                                 <a href="{{ route('penalties.show', $penalty) }}" class="font-mono text-xs font-medium text-pcrm-600 dark:text-pcrm-400 hover:underline">{{ $penaltyCode }}</a>
                             @endif
                             <span class="text-slate-700 dark:text-slate-300">{{ $penalty?->violation?->name ?? 'Vi phạm nội bộ' }}</span>
-                            <span class="points-chip">-{{ number_format($penalty?->total_points_deducted ?? 0) }}</span>
+                            <span class="points-chip">-{{ number_format($shownPoints) }}</span>
+                            @if ($isMemberAppeal)
+                                <span class="badge-neutral">Liên đới</span>
+                            @endif
+                            @if ($penalty?->status === 'revoked')
+                                <span class="badge-neutral">Phiếu đã thu hồi</span>
+                            @endif
                         </div>
+                        @if ($penalty && ($penalty->approver || $penalty->description))
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                @if ($penalty->approver) Người duyệt phiếu: <span class="font-medium">{{ $penalty->approver->name }}</span> @endif
+                                @if ($penalty->description) · Ghi chú phiếu: {{ \Illuminate\Support\Str::limit($penalty->description, 160) }} @endif
+                            </p>
+                        @endif
 
                         <blockquote class="appeal-reason">
                             <p class="mb-1 text-xs font-medium text-slate-500 dark:text-slate-400">Lý do khiếu nại · {{ $appeal->appellant?->name ?? '—' }}</p>
@@ -121,8 +141,8 @@
                         @if ($appeal->status === 'pending' && $canReview)
                             <div class="mt-3 flex flex-wrap items-center gap-2">
                                 <button type="button" class="btn-primary btn-sm"
-                                        onclick="openAcceptAppealModal({{ $appeal->id }}, {{ Illuminate\Support\Js::from($penaltyCode) }}, {{ (int) ($penalty?->total_points_deducted ?? 0) }}, {{ Illuminate\Support\Js::from($emp->name ?? '') }})">
-                                    <i class="bi bi-check2-circle" aria-hidden="true"></i> Chấp nhận &amp; thu hồi phiếu
+                                        onclick="openAcceptAppealModal({{ $appeal->id }}, {{ Illuminate\Support\Js::from($penaltyCode) }}, {{ (int) $shownPoints }}, {{ Illuminate\Support\Js::from($emp->name ?? '') }}, {{ $isMemberAppeal ? 'true' : 'false' }})">
+                                    <i class="bi bi-check2-circle" aria-hidden="true"></i> {!! $isMemberAppeal ? 'Chấp nhận &amp; hoàn điểm' : 'Chấp nhận &amp; thu hồi phiếu' !!}
                                 </button>
                                 <button type="button" class="btn-outline-danger btn-sm" onclick="openRejectAppealModal({{ $appeal->id }}, {{ Illuminate\Support\Js::from($penaltyCode) }})">
                                     <i class="bi bi-x-circle" aria-hidden="true"></i> Từ chối
@@ -141,6 +161,9 @@
 @endsection
 
 @push('modals')
+    @if ($canCreate)
+        @include('appeals.partials.create-modal')
+    @endif
     @can('review-appeals')
         <div id="acceptAppealModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
              onclick="if(event.target===this)closeModal('acceptAppealModal')">
@@ -149,7 +172,7 @@
                     <span class="pcrm-dialog-icon bg-[#e8f5ef] text-[#168A63] dark:bg-[#168A63]/20 dark:text-[#34d399]" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
                     <div class="min-w-0 flex-1">
                         <h3 id="acceptAppealTitle" class="pcrm-dialog-title">Chấp nhận khiếu nại</h3>
-                        <p class="pcrm-dialog-sub">Phiếu phạt <span id="acceptAppealCode" class="font-mono"></span> sẽ bị thu hồi</p>
+                        <p class="pcrm-dialog-sub">Phiếu phạt <span id="acceptAppealCode" class="font-mono"></span> <span id="acceptAppealScope">sẽ bị thu hồi</span></p>
                     </div>
                     <button type="button" onclick="closeModal('acceptAppealModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
                 </div>
@@ -158,13 +181,13 @@
                     <div class="pcrm-dialog-body">
                         <p class="pcrm-callout pcrm-callout-warning">
                             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                            <span>Hoàn lại <strong id="acceptAppealPoints"></strong> điểm cho <strong id="acceptAppealEmployee"></strong>. Hành động này không thể hoàn tác.</span>
+                            <span>Hoàn lại <strong id="acceptAppealPoints"></strong> điểm cho <strong id="acceptAppealEmployee"></strong>. <span id="acceptAppealMemberNote" class="hidden">Chỉ hoàn điểm liên đới của người này, phiếu phạt giữ nguyên.</span><span id="acceptAppealMainNote">Phiếu phạt sẽ bị thu hồi và hoàn điểm cho các thành viên liên đới chưa được hoàn.</span> Hành động này không thể hoàn tác.</span>
                         </p>
                     </div>
                     <div class="pcrm-dialog-foot justify-end">
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="closeModal('acceptAppealModal')" class="btn-secondary">Hủy</button>
-                            <button type="submit" class="btn-primary"><i class="bi bi-check2"></i> Chấp nhận &amp; thu hồi</button>
+                            <button type="submit" class="btn-primary"><i class="bi bi-check2"></i> <span id="acceptAppealSubmitLabel">Chấp nhận &amp; thu hồi</span></button>
                         </div>
                     </div>
                 </form>
@@ -204,14 +227,28 @@
     @endcan
 @endpush
 
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    @if ($canCreate && ($prefillPenaltyId || old('_modal') === 'createAppealModal'))
+        openModal('createAppealModal'); // auto-open create-appeal modal
+    @endif
+});
+</script>
+@endpush
+
 @can('review-appeals')
 @push('scripts')
 <script>
-function openAcceptAppealModal(id, code, points, employee) {
+function openAcceptAppealModal(id, code, points, employee, memberOnly) {
     document.getElementById('acceptAppealForm').action = '/appeals/' + id + '/accept';
     document.getElementById('acceptAppealCode').textContent = code;
     document.getElementById('acceptAppealPoints').textContent = points;
     document.getElementById('acceptAppealEmployee').textContent = employee || 'nhân viên';
+    document.getElementById('acceptAppealScope').textContent = memberOnly ? 'giữ nguyên (chỉ hoàn điểm liên đới)' : 'sẽ bị thu hồi';
+    document.getElementById('acceptAppealSubmitLabel').innerHTML = memberOnly ? 'Chấp nhận &amp; hoàn điểm' : 'Chấp nhận &amp; thu hồi';
+    document.getElementById('acceptAppealMemberNote').classList.toggle('hidden', !memberOnly);
+    document.getElementById('acceptAppealMainNote').classList.toggle('hidden', !!memberOnly);
     openModal('acceptAppealModal');
 }
 

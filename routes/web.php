@@ -1,12 +1,15 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\EmployeesController;
 use App\Http\Controllers\PenaltiesController;
 use App\Http\Controllers\RankingsController;
 use App\Http\Controllers\RedzoneController;
+use App\Http\Controllers\CustomerReviewsController;
+use App\Http\Controllers\ReviewSettingsController;
 use App\Http\Controllers\RegulationsController;
 use App\Http\Controllers\ViolationsController;
 use App\Http\Controllers\BranchesController;
@@ -122,12 +125,12 @@ Route::middleware('auth')->group(function () {
 
     // Employees — Full CRUD (create/edit via modal)
     Route::prefix('employees')->name('employees.')->group(function () {
-        Route::get('/', [EmployeesController::class, 'index'])->name('index')->middleware('can:view-employees');
+        Route::get('/', [EmployeesController::class, 'index'])->name('index')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles');
         Route::post('/', [EmployeesController::class, 'store'])->name('store')->middleware('can:create-employees');
-        Route::get('/{employee}', [EmployeesController::class, 'show'])->name('show')->middleware('can:view-employees');
-        Route::put('/{employee}', [EmployeesController::class, 'update'])->name('update')->middleware('can:edit-employees');
+        Route::get('/{employee}', [EmployeesController::class, 'show'])->name('show')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles');
+        Route::put('/{employee}', [EmployeesController::class, 'update'])->name('update')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':edit-employees|edit-hr-profiles');
         Route::delete('/{employee}', [EmployeesController::class, 'destroy'])->name('destroy')->middleware('can:delete-employees');
-        Route::get('/{employee}/penalties', [EmployeesController::class, 'penalties'])->name('penalties')->middleware('can:view-employees');
+        Route::get('/{employee}/penalties', [EmployeesController::class, 'penalties'])->name('penalties')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles');
     });
 
     // Teams — Full CRUD (create/edit via modal)
@@ -174,13 +177,18 @@ Route::middleware('auth')->group(function () {
     // Appeals — khiếu nại phiếu phạt
     Route::prefix('appeals')->name('appeals.')->group(function () {
         Route::get('/', [AppealsController::class, 'index'])->name('index')->middleware('can:view-appeals');
+        Route::post('/', [AppealsController::class, 'storeFromList'])->name('store')->middleware('can:create-appeals');
         Route::post('/{appeal}/accept', [AppealsController::class, 'accept'])->name('accept')->middleware('can:review-appeals');
         Route::post('/{appeal}/reject', [AppealsController::class, 'reject'])->name('reject')->middleware('can:review-appeals');
     });
 
     // Attendance Import — đi trễ / về sớm
+    Route::get('/attendance-import', [AttendanceImportController::class, 'index'])
+        ->name('attendance-import.index')
+        ->middleware('permission:import-attendance|view-attendance|view-shift-schedules|view-employee-contracts|view-assets|view-payroll|view-insurance|view-hr-inbox|manage-settings|view-documents|view-announcements|view-payroll-staffing|view-payouts');
     Route::prefix('attendance-import')->name('attendance-import.')->middleware('can:import-attendance')->group(function () {
-        Route::get('/', [AttendanceImportController::class, 'index'])->name('index');
+        Route::get('/upload', [AttendanceImportController::class, 'upload'])->name('upload');
+        Route::get('/rules', [AttendanceImportController::class, 'rules'])->name('rules.index');
         Route::post('/preview', [AttendanceImportController::class, 'preview'])->name('preview');
         Route::post('/confirm', [AttendanceImportController::class, 'confirm'])->name('confirm');
         // Rules (ngưỡng phạt)
@@ -297,8 +305,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [LeaveRequestsController::class, 'index'])->name('index')->middleware('can:view-leave-requests');
         Route::get('/shifts-for-range', [LeaveRequestsController::class, 'shiftsForRange'])->name('shifts-for-range')->middleware('can:create-leave-requests');
         Route::post('/', [LeaveRequestsController::class, 'store'])->name('store')->middleware('can:create-leave-requests');
-        Route::post('/{leaveRequest}/approve', [LeaveRequestsController::class, 'approve'])->name('approve')->middleware('can:approve-leave-requests');
-        Route::post('/{leaveRequest}/reject', [LeaveRequestsController::class, 'reject'])->name('reject')->middleware('can:approve-leave-requests');
+        Route::post('/{leaveRequest}/approve', [LeaveRequestsController::class, 'approve'])->name('approve')->middleware(PermissionMiddleware::class.':approve-leave-requests|approve-team-requests');
+        Route::post('/{leaveRequest}/reject', [LeaveRequestsController::class, 'reject'])->name('reject')->middleware(PermissionMiddleware::class.':approve-leave-requests|approve-team-requests');
         Route::delete('/{leaveRequest}', [LeaveRequestsController::class, 'destroy'])->name('destroy')->middleware('can:create-leave-requests');
     });
 
@@ -319,8 +327,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/{type}/{id}/details', [StaffRequestsController::class, 'details'])->name('details');
         Route::post('/', [StaffRequestsController::class, 'store'])->name('store')->middleware('can:create-staff-requests');
         Route::put('/{staffRequest}', [StaffRequestsController::class, 'update'])->name('update')->middleware('can:create-staff-requests');
-        Route::post('/{staffRequest}/approve', [StaffRequestsController::class, 'approve'])->name('approve')->middleware('can:approve-staff-requests');
-        Route::post('/{staffRequest}/reject', [StaffRequestsController::class, 'reject'])->name('reject')->middleware('can:approve-staff-requests');
+        Route::post('/{staffRequest}/approve', [StaffRequestsController::class, 'approve'])->name('approve')->middleware(PermissionMiddleware::class.':approve-staff-requests|approve-team-requests');
+        Route::post('/{staffRequest}/reject', [StaffRequestsController::class, 'reject'])->name('reject')->middleware(PermissionMiddleware::class.':approve-staff-requests|approve-team-requests');
         Route::delete('/{staffRequest}', [StaffRequestsController::class, 'destroy'])->name('destroy')->middleware('can:create-staff-requests');
     });
 
@@ -378,6 +386,29 @@ Route::middleware('auth')->group(function () {
         ->name('redzone.index')
         ->middleware('can:view-redzone');
 
+    // Đánh giá khách (tích hợp PSS → n8n → P-CRM): xem = view-customer-reviews; huỷ/gán = manage-customer-reviews.
+    // Không có route create/edit: huỷ & gán nằm trong modal ở trang chi tiết.
+    Route::get('/customer-reviews', [CustomerReviewsController::class, 'index'])
+        ->name('customer-reviews.index')->middleware('can:view-customer-reviews');
+    Route::get('/customer-reviews/{customerReview}', [CustomerReviewsController::class, 'show'])
+        ->name('customer-reviews.show')->middleware('can:view-customer-reviews');
+    Route::post('/customer-reviews/{customerReview}/void', [CustomerReviewsController::class, 'void'])
+        ->name('customer-reviews.void')->middleware('can:manage-customer-reviews');
+    Route::post('/customer-reviews/{customerReview}/assign', [CustomerReviewsController::class, 'assign'])
+        ->name('customer-reviews.assign')->middleware('can:manage-customer-reviews');
+
+    // Cài đặt đánh giá khách + ánh xạ lý do → team (chỉ admin: manage-review-settings, cả xem lẫn sửa)
+    Route::get('/review-settings', [ReviewSettingsController::class, 'index'])
+        ->name('review-settings.index')->middleware('can:manage-review-settings');
+    Route::put('/review-settings', [ReviewSettingsController::class, 'update'])
+        ->name('review-settings.update')->middleware('can:manage-review-settings');
+    Route::post('/review-settings/mappings', [ReviewSettingsController::class, 'storeMapping'])
+        ->name('review-settings.mappings.store')->middleware('can:manage-review-settings');
+    Route::put('/review-settings/mappings/{reviewReasonTeamMapping}', [ReviewSettingsController::class, 'updateMapping'])
+        ->name('review-settings.mappings.update')->middleware('can:manage-review-settings');
+    Route::delete('/review-settings/mappings/{reviewReasonTeamMapping}', [ReviewSettingsController::class, 'destroyMapping'])
+        ->name('review-settings.mappings.destroy')->middleware('can:manage-review-settings');
+
     // Settings
     Route::get('/settings', [SettingsController::class, 'index'])
         ->name('settings.index')
@@ -404,6 +435,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [ThemesAdminController::class, 'index'])->name('index');
         Route::get('/{theme}/preview-login', [ThemesAdminController::class, 'previewLogin'])->name('preview.login');
         Route::post('/', [ThemesAdminController::class, 'store'])->name('store');
+        Route::put('/default-color', [ThemesAdminController::class, 'updateDefaultColor'])->name('default-color');
         Route::put('/{theme}', [ThemesAdminController::class, 'update'])->name('update');
         Route::delete('/{theme}', [ThemesAdminController::class, 'destroy'])->name('destroy');
         Route::post('/{theme}/toggle', [ThemesAdminController::class, 'toggleStatus'])->name('toggle');
@@ -467,3 +499,8 @@ Route::middleware('auth')->group(function () {
 Route::redirect('/home', '/dashboard');
 
 require __DIR__ . '/auth.php';
+
+require __DIR__ . '/hr.php';
+
+// Cổng tuyển dụng công khai (M8c) — KHÔNG auth, nằm ngoài group 'auth' của routes/hr.php.
+require __DIR__ . '/careers.php';

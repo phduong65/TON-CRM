@@ -69,7 +69,7 @@
                     </div>
                 @else
                     <!-- Standard Header greeting (TON-HR Cobalt/Navy elegant banner) -->
-                    <div class="rounded-[1.6rem] bg-gradient-to-tr from-[#0B1F5C] via-[#1E3A8A] to-[#2F55E7] px-5 pt-5 pb-14 text-white shadow-sm relative overflow-hidden font-sans">
+                    <div class="rounded-[1.6rem] bg-gradient-to-tr from-[#0B1F5C] via-[#1E3A8A] to-[#12296A] px-5 pt-5 pb-14 text-white shadow-sm relative overflow-hidden font-sans">
                         <div class="absolute -right-12 -top-14 w-44 h-44 rounded-full bg-white/[0.08] blur-2xl pointer-events-none"></div>
                         <div class="absolute right-5 top-5 w-28 h-28 rounded-full border border-white/10 pointer-events-none"></div>
                         <div class="relative z-10 min-w-0 max-w-[72%]">
@@ -128,7 +128,7 @@
                 {{-- Compact 2×2 KPI grid from the selected design --}}
                 <div class="theme-mobile-kpis grid grid-cols-2 gap-3 mx-1 font-sans">
                     <a href="{{ route('employees.index') }}" class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#2F55E7] dark:bg-blue-900/20 dark:text-blue-400" aria-hidden="true"><i class="bi bi-people text-lg"></i></span>
+                        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#12296A] dark:bg-blue-900/20 dark:text-blue-400" aria-hidden="true"><i class="bi bi-people text-lg"></i></span>
                         <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $totalEmployees ?? 0 }}</span>
                         <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Tổng nhân viên</span>
                     </a>
@@ -150,33 +150,6 @@
                         <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $pendingPenaltyCount }}</span>
                         <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Phiếu phạt chờ duyệt</span>
                     </a>
-                </div>
-
-                {{-- Quick actions --}}
-                <div class="space-y-2.5 px-1 font-sans">
-                    <h3 class="text-sm font-semibold tracking-tight text-slate-600 dark:text-slate-300">Truy cập nhanh</h3>
-                    <div class="theme-mobile-quick grid grid-cols-2 gap-2.5">
-                        <a href="{{ route('penalties.index') }}" class="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 shadow-[0_4px_14px_rgba(47,85,231,0.06)] transition-colors active:bg-blue-50 dark:active:bg-slate-800">
-                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#C94758] dark:bg-rose-900/20 dark:text-rose-400" aria-hidden="true"><i class="bi bi-hammer text-lg"></i></span>
-                            <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200">Xử phạt</span>
-                            <i class="bi bi-chevron-right ml-auto text-xs text-blue-500" aria-hidden="true"></i>
-                        </a>
-                        <a href="{{ route('rewards.index') }}" class="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 shadow-[0_4px_14px_rgba(47,85,231,0.06)] transition-colors active:bg-blue-50 dark:active:bg-slate-800">
-                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#168A63] dark:bg-emerald-900/20 dark:text-emerald-400" aria-hidden="true"><i class="bi bi-gift text-lg"></i></span>
-                            <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200">Thưởng</span>
-                            <i class="bi bi-chevron-right ml-auto text-xs text-blue-500" aria-hidden="true"></i>
-                        </a>
-                        <a href="{{ route('attendance-locations.index') }}" class="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 shadow-[0_4px_14px_rgba(47,85,231,0.06)] transition-colors active:bg-blue-50 dark:active:bg-slate-800">
-                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2F55E7] dark:bg-blue-900/20 dark:text-blue-400" aria-hidden="true"><i class="bi bi-geo-alt text-lg"></i></span>
-                            <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200">Điểm CC</span>
-                            <i class="bi bi-chevron-right ml-auto text-xs text-blue-500" aria-hidden="true"></i>
-                        </a>
-                        <a href="{{ route('settings.index') }}" class="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 shadow-[0_4px_14px_rgba(47,85,231,0.06)] transition-colors active:bg-blue-50 dark:active:bg-slate-800">
-                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" aria-hidden="true"><i class="bi bi-gear text-lg"></i></span>
-                            <span class="text-[13px] font-semibold text-slate-700 dark:text-slate-200">Cài đặt</span>
-                            <i class="bi bi-chevron-right ml-auto text-xs text-blue-500" aria-hidden="true"></i>
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Employees currently in shift -->
@@ -224,7 +197,7 @@
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/60 dark:border-slate-800 shadow-sm font-sans">
                     <div class="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
                         <h3 class="text-xs font-semibold font-heading text-slate-600 dark:text-slate-400">Vi phạm gần đây</h3>
-                        <a href="{{ route('penalties.index') }}" class="text-xs text-[#2F55E7] dark:text-blue-400 font-semibold hover:underline">Xem tất cả</a>
+                        <a href="{{ route('penalties.index') }}" class="text-xs text-[#12296A] dark:text-blue-400 font-semibold hover:underline">Xem tất cả</a>
                     </div>
                     <div class="space-y-2">
                         @forelse($recentPenalties as $p)
@@ -311,7 +284,9 @@
                 @endphp
                 <section aria-labelledby="todayAttTitle" data-attendance-card data-attendance-rank="{{ $mobileRankKey }}" class="mobile-attendance-card theme-mobile-panel bg-white dark:bg-slate-900 rounded-2xl p-3 border border-blue-100 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.08)]">
                     <div class="mobile-attendance-decor" aria-hidden="true"><span></span><span></span><span></span></div>
-                    <img class="mobile-attendance-crest" data-mobile-attendance-crest src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
+                    <button type="button" class="mobile-attendance-crest-button attendance-crest-trigger" data-attendance-showcase-open="rank" aria-label="Xem lớn huy hiệu {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}">
+                        <img class="mobile-attendance-crest" data-mobile-attendance-crest src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
+                    </button>
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <i class="bi bi-calendar-week text-blue-600 text-lg"></i>
@@ -421,7 +396,7 @@
                                         @else
                                             <button type="button" id="btnCheckIn-{{ $sid }}"
                                                 onclick="quickDoAttendance('check-in', {{ $sid }}, {{ json_encode($checkBoundaries) }})"
-                                                class="mobile-attendance-action min-h-[42px] rounded-xl border-2 border-[#2F55E7] bg-[#2F55E7] text-white hover:bg-[#2446CC] hover:border-[#2446CC] font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 active:bg-[#1E3A8A] transition-colors">
+                                                class="mobile-attendance-action min-h-[42px] rounded-xl border-2 border-[#12296A] bg-[#12296A] text-white hover:bg-[#0E2158] hover:border-[#0E2158] font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 active:bg-[#1E3A8A] transition-colors">
                                                 <i class="bi bi-box-arrow-in-right text-base"></i> Vào ca
                                             </button>
                                         @endif
@@ -429,7 +404,7 @@
                                         @if ($attLog?->check_in_at)
                                             <button type="button" id="btnCheckOut-{{ $sid }}"
                                                 onclick="quickDoAttendance('check-out', {{ $sid }}, {{ json_encode($checkBoundaries) }})"
-                                                class="mobile-attendance-action min-h-[42px] rounded-xl border-2 border-[#2F55E7] bg-[#2F55E7] text-white hover:bg-[#2446CC] hover:border-[#2446CC] font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 active:bg-[#1E3A8A] transition-colors">
+                                                class="mobile-attendance-action min-h-[42px] rounded-xl border-2 border-[#12296A] bg-[#12296A] text-white hover:bg-[#0E2158] hover:border-[#0E2158] font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 active:bg-[#1E3A8A] transition-colors">
                                                 <i class="bi bi-box-arrow-right text-base"></i> Ra ca
                                             </button>
                                         @else
@@ -487,32 +462,6 @@
                 @if ($employee)
                     @include('dashboard.partials.attendance-tree')
                 @endif
-
-                {{-- Truy cập nhanh --}}
-                <div class="space-y-3 font-sans">
-                    <div class="flex items-center justify-between px-1">
-                        <h3 class="text-xs font-semibold font-heading text-slate-600 dark:text-slate-400">Truy cập nhanh</h3>
-                        <a href="{{ route('menu.index') }}" class="text-xs font-sans text-[#2F55E7] dark:text-blue-400 font-semibold hover:underline min-h-[44px] inline-flex items-center">Xem thêm</a>
-                    </div>
-                    <div class="theme-mobile-quick grid grid-cols-4 gap-2.5 -mt-2">
-                        @php
-                            $quick = [
-                                ['route' => 'my-schedule.index', 'icon' => 'bi-calendar3', 'label' => 'Lịch làm'],
-                                ['route' => 'staff-requests.index', 'icon' => 'bi-file-earmark-text', 'label' => 'Đơn từ'],
-                                auth()->user()->can('view-employees')
-                                    ? ['route' => 'employees.index', 'icon' => 'bi-people', 'label' => 'Nhân sự']
-                                    : ['route' => 'my-attendance-logs.index', 'icon' => 'bi-list-check', 'label' => 'Lịch sử công'],
-                                ['route' => 'menu.index', 'icon' => 'bi-grid', 'label' => 'Tất cả'],
-                            ];
-                        @endphp
-                        @foreach ($quick as $q)
-                            <a href="{{ route($q['route']) }}" class="bg-white dark:bg-slate-900 border border-blue-50 dark:border-slate-800 rounded-2xl min-h-[80px] py-3 px-1 flex flex-col items-center justify-center text-center shadow-[0_2px_10px_rgba(37,99,235,0.06)] active:scale-95 transition">
-                                <i class="bi {{ $q['icon'] }} text-[26px] text-blue-600"></i>
-                                <span class="font-sans text-xs font-medium text-slate-700 dark:text-slate-300 mt-1.5 leading-tight">{{ $q['label'] }}</span>
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
 
                 <!-- Monthly Attendance Tracker -->
                 @php

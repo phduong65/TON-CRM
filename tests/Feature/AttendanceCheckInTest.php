@@ -100,7 +100,6 @@ class AttendanceCheckInTest extends TestCase
         $response = $this->actingAs($this->user)->get(route('attendance.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('Truy cập nhanh');
         $response->assertSee('Check-in', false);
     }
 

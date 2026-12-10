@@ -33,11 +33,17 @@ class RedzoneService
             ->pluck('total_deducted', 'employee_id')
             ->map(fn($v) => (int) $v);
 
+        $thresholds = [
+            (int) Setting::getValue('greenzone_min', 90),
+            (int) Setting::getValue('yellowzone_min', 80),
+            (int) Setting::getValue('orangezone_min', 70),
+        ];
+
         $employeeIds = Employee::where('is_active', true)->pluck('id');
 
         return $employeeIds
             ->mapWithKeys(fn($id) => [$id => max(0, $defaultScore - $deductions->get($id, 0))])
-            ->filter(fn($score) => MonthlyEmployeeScore::computeZone($score) === 'red');
+            ->filter(fn($score) => MonthlyEmployeeScore::computeZone($score, $thresholds) === 'red');
     }
 
     public function redzoneCount(?int $month = null, ?int $year = null): int

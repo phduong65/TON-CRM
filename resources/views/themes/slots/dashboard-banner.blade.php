@@ -7,7 +7,7 @@
     $rawGreeting = $content['dashboardGreeting'] ?? 'Xin chào, :name 👋';
     $employeeName = auth()->user()?->employee?->name ?? auth()->user()?->name ?? 'Bạn';
     $greeting = str_replace([':name', '{{employee_name}}'], $employeeName, $rawGreeting);
-    $accent = $theme['colors']['accent'] ?? '#2563EB';
+    $accent = $theme['colors']['accent'] ?? '#12296A';
     $accentSecondary = $theme['colors']['accentSecondary'] ?? '#F59E0B';
     $banners = $theme['visual']['banners'] ?? [];
     $horizontalBanner = $banners['dashboard_horizontal'] ?? null;

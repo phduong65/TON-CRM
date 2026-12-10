@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreTeamRequest;
+use App\Http\Requests\UpdateTeamRequest;
 use App\Models\Team;
 use App\Models\Branch;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class TeamsController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Team::with('branch')
-            ->withCount('employees')
-            ->orderBy('name');
+        $query = Team::query();
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -29,9 +29,27 @@ class TeamsController extends Controller
             $query->where('is_active', $request->status === '1');
         }
 
-        $teams    = $query->paginate(15)->withQueryString();
+        $summary = (clone $query)->selectRaw(
+            'COUNT(*) as total, SUM(CASE WHEN is_active = ? THEN 1 ELSE 0 END) as active, SUM(CASE WHEN is_active = ? THEN 1 ELSE 0 END) as inactive, COUNT(DISTINCT branch_id) as branches',
+            [true, false]
+        )->first();
+
+        $teams = $query->with('branch')
+            ->withCount(['employees', 'employees as active_employees_count' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('name');
+        TableSort::apply($teams, $request, [
+            'code' => 'teams.code',
+            'name' => 'teams.name',
+            'branch' => fn ($q, $dir) => $q->orderBy(Branch::query()->select('name')->whereColumn('branches.id', 'teams.branch_id')->limit(1), $dir),
+            'employees_count' => 'employees_count',
+            'headcount' => 'teams.headcount_quota',
+            'status' => 'teams.is_active',
+        ]);
+        $teams = $teams->paginate(15)->withQueryString();
         $branches = Branch::orderBy('name')->get();
-        return view('teams.index', compact('teams', 'branches'));
+        // Team khả dụng cho select "Thuộc phòng ban cha" (JS lọc theo chi nhánh)
+        $parentOptions = Team::orderBy('name')->get(['id', 'name', 'branch_id']);
+        return view('teams.index', compact('teams', 'branches', 'parentOptions', 'summary'));
     }
 
     public function create()
@@ -40,16 +58,10 @@ class TeamsController extends Controller
         return view('teams.form', compact('branches'));
     }
 
-    public function store(Request $request)
+    public function store(StoreTeamRequest $request)
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:50', Rule::unique('teams', 'code')->whereNull('deleted_at')],
-            'name' => 'required|string|max:255',
-            'branch_id' => 'required|exists:branches,id',
-            'description' => 'nullable|string|max:500',
-            'is_office' => 'boolean',
-            'is_active' => 'boolean',
-        ]);
+        $validated = $request->validated();
+        $validated['sort_order'] = $validated['sort_order'] ?? 0;
 
         $validated['is_office'] = $request->boolean('is_office');
 
@@ -76,16 +88,12 @@ class TeamsController extends Controller
         return view('teams.form', compact('team', 'branches'));
     }
 
-    public function update(Request $request, Team $team)
+    public function update(UpdateTeamRequest $request, Team $team)
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:50', Rule::unique('teams', 'code')->ignore($team->id)->whereNull('deleted_at')],
-            'name' => 'required|string|max:255',
-            'branch_id' => 'required|exists:branches,id',
-            'description' => 'nullable|string|max:500',
-            'is_office' => 'boolean',
-            'is_active' => 'boolean',
-        ]);
+        $validated = $request->validated();
+        if (($validated['sort_order'] ?? null) === null) {
+            unset($validated['sort_order']); // không nhập thì giữ nguyên thứ tự hiện tại
+        }
 
         $validated['is_office'] = $request->boolean('is_office');
 

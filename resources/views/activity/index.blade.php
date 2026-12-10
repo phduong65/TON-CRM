@@ -7,25 +7,25 @@
 
 @php
 $logBadges = [
-    'penalty'            => 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-    'employee'           => 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-    'user'               => 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-    'role'               => 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
-    'profile'            => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-    'login'              => 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400',
-    'appeal'             => 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
-    'attendance'         => 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400',
-    'leave_request'      => 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400',
-    'shift_swap_request' => 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400',
-    'staff_request'      => 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
-    'branch'             => 'bg-lime-100 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400',
-    'report'             => 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-900/30 dark:text-fuchsia-400',
-    'shift_schedule'     => 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400',
-    'reward'             => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-    'reward_category'    => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-    'reward_type'        => 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-    'shift'              => 'bg-slate-200 text-slate-700 dark:bg-slate-600/40 dark:text-slate-300',
-    'team'               => 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400',
+    'penalty'            => 'badge-danger',
+    'employee'           => 'badge-info',
+    'user'               => 'badge-warning',
+    'role'               => 'badge-neutral',
+    'profile'            => 'badge-success',
+    'login'              => 'badge-info',
+    'appeal'             => 'badge-danger',
+    'attendance'         => 'badge-success',
+    'leave_request'      => 'badge-info',
+    'shift_swap_request' => 'badge-info',
+    'staff_request'      => 'badge-warning',
+    'branch'             => 'badge-neutral',
+    'report'             => 'badge-neutral',
+    'shift_schedule'     => 'badge-info',
+    'reward'             => 'badge-warning',
+    'reward_category'    => 'badge-warning',
+    'reward_type'        => 'badge-warning',
+    'shift'              => 'badge-info',
+    'team'               => 'badge-neutral',
 ];
 $logLabels = [
     'penalty'            => 'Xử phạt',
@@ -113,18 +113,18 @@ $actSensitiveKeys = ['ip', 'device'];
                 <div class="flex flex-wrap gap-2 items-end">
                     <div class="relative flex-1 basis-full sm:basis-0 min-w-[180px]">
                         <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                        <input type="text" name="search" value="{{ request('search') }}"
+                        <input type="text" name="search" aria-label="Tìm kiếm nhật ký" value="{{ request('search') }}"
                                class="form-input pl-7 h-9 text-sm w-full" placeholder="Mô tả hoặc người thực hiện...">
                     </div>
                     <div class="flex flex-wrap gap-2 items-end flex-1 sm:flex-none">
                         <div class="w-[calc(50%-0.25rem)] sm:w-auto">
-                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Từ ngày</label>
-                            <input type="date" name="date_from" value="{{ request('date_from') }}"
+                            <label for="actDateFrom" class="form-label">Từ ngày</label>
+                            <input type="date" id="actDateFrom" name="date_from" value="{{ request('date_from') }}"
                                    class="form-input h-9 text-sm w-full">
                         </div>
                         <div class="w-[calc(50%-0.25rem)] sm:w-auto">
-                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Đến ngày</label>
-                            <input type="date" name="date_to" value="{{ request('date_to') }}"
+                            <label for="actDateTo" class="form-label">Đến ngày</label>
+                            <input type="date" id="actDateTo" name="date_to" value="{{ request('date_to') }}"
                                    class="form-input h-9 text-sm w-full">
                         </div>
                         <button type="submit" class="btn-secondary h-9 px-4 text-sm gap-1.5 shrink-0">
@@ -135,7 +135,7 @@ $actSensitiveKeys = ['ip', 'device'];
                             <i class="bi bi-x text-sm"></i>
                         </a>
                         @endif
-                        <span class="text-xs text-slate-400 dark:text-slate-500 ml-auto shrink-0 pb-2">{{ $activities->total() }} kết quả</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400 ml-auto shrink-0 pb-2">{{ $activities->total() }} kết quả</span>
                     </div>
                 </div>
             </form>
@@ -145,10 +145,10 @@ $actSensitiveKeys = ['ip', 'device'];
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th w-32">Thời gian</th>
-                            <th class="table-th w-36">Người thực hiện</th>
-                            <th class="table-th w-24">Phân loại</th>
-                            <th class="table-th">Hành động & Chi tiết</th>
+                            <x-th-sort column="created_at" label="Thời gian" class="w-32" />
+                            <x-th-sort column="causer" label="Người thực hiện" class="w-36" data-mcard-title />
+                            <x-th-sort column="log_name" label="Phân loại" class="w-24" />
+                            <x-th-sort column="description" label="Hành động & Chi tiết" />
                         </tr>
                     </thead>
                     <tbody>
@@ -156,7 +156,7 @@ $actSensitiveKeys = ['ip', 'device'];
                         <tr class="table-tr-hover align-top">
                             <td class="table-td text-xs text-slate-500 whitespace-nowrap">
                                 <span class="block">{{ $log->created_at->format('d/m/Y') }}</span>
-                                <span class="text-slate-400">{{ $log->created_at->format('H:i:s') }}</span>
+                                <span class="text-slate-500 dark:text-slate-400">{{ $log->created_at->format('H:i:s') }}</span>
                             </td>
                             <td class="table-td">
                                 <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
@@ -165,10 +165,10 @@ $actSensitiveKeys = ['ip', 'device'];
                             </td>
                             <td class="table-td">
                                 @php
-                                    $bc = $logBadges[$log->log_name] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400';
+                                    $bc = $logBadges[$log->log_name] ?? 'badge-neutral';
                                     $bl = $logLabels[$log->log_name] ?? $log->log_name;
                                 @endphp
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium {{ $bc }}">
+                                <span class="badge {{ $bc }}">
                                     {{ $bl }}
                                 </span>
                             </td>
@@ -193,9 +193,8 @@ $actSensitiveKeys = ['ip', 'device'];
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="table-td text-center py-8 text-slate-400">
-                                <i class="bi bi-clipboard2-x text-3xl mb-2 block"></i>
-                                <p>Chưa có hoạt động nào được ghi lại</p>
+                            <td colspan="4" class="table-td">
+                                <x-empty-state icon="bi-clipboard2-x" title="Chưa có hoạt động nào được ghi lại" />
                             </td>
                         </tr>
                         @endforelse

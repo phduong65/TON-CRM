@@ -38,6 +38,8 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => [$message]]);
         }
 
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
         $deviceName = $validated['device_name'] ?? substr((string) $request->userAgent(), 0, 255) ?: 'mobile';
         $token = $user->createToken($deviceName)->plainTextToken;
 

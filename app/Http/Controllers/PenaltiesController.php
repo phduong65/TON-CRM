@@ -13,6 +13,7 @@ use App\Models\Violation;
 use App\Services\AttachmentService;
 use App\Services\NotificationService;
 use App\Support\Concerns\PreventsDuplicateSubmission;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,8 +23,7 @@ class PenaltiesController extends Controller
 
     public function index(Request $request)
     {
-        $query = Penalty::with(['employee.team', 'employee.branch', 'employee.user', 'violation.regulation', 'approver', 'members', 'attachments', 'appeals' => fn($q) => $q->where('status', 'pending')])
-            ->orderBy('created_at', 'desc');
+        $query = Penalty::with(['employee.team', 'employee.branch', 'employee.user', 'violation.regulation', 'approver', 'members.employee', 'attachments', 'appeals' => fn($q) => $q->where('status', 'pending')]);
 
         // Nhân viên chỉ thấy phiếu phạt của chính mình; người có quyền duyệt thấy tất cả
         if (!auth()->user()->can('approve-penalties')) {
@@ -65,9 +65,19 @@ class PenaltiesController extends Controller
             $query->where('status', $request->status);
         }
 
+        TableSort::apply($query, $request, [
+            'code' => 'penalties.code',
+            'employee' => fn($q, $d) => $q->orderBy(\App\Models\Employee::select('name')->whereColumn('employees.id', 'penalties.employee_id')->limit(1), $d),
+            'violation' => fn($q, $d) => $q->orderBy(Violation::select('name')->whereColumn('violations.id', 'penalties.violation_id')->limit(1), $d),
+            'points' => 'penalties.total_points_deducted',
+            'created_at' => 'penalties.created_at',
+            'status' => 'penalties.status',
+        ], 'created_at', 'desc');
+
         $penalties = $query->paginate(15)->withQueryString();
 
         $violations = Violation::with('regulation')
+            ->selectableManually() // loại vi phạm hệ thống của tích hợp đánh giá khách
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
@@ -336,46 +346,49 @@ class PenaltiesController extends Controller
 
     public function destroy(Penalty $penalty, AttachmentService $attachments)
     {
-        // Phiếu đã xử lý (duyệt/từ chối/thu hồi) chỉ người có quyền delete-processed-penalties (admin) mới xoá được
-        abort_if(
-            $penalty->status !== 'pending' && ! auth()->user()->can('delete-processed-penalties'),
-            403,
-            'Không thể xóa phiếu phạt đã xử lý.'
-        );
-
-        $penalty->loadMissing(['violation', 'employee', 'members']);
-        $wasStatus = $penalty->status;
-        activity()->causedBy(auth()->user())
-            ->performedOn($penalty)
-            ->inLog('penalty')
-            ->withProperties([
-                'code'          => $penalty->code,
-                'employee_name' => $penalty->employee?->name,
-                'employee_code' => $penalty->employee?->code,
-                'violation'     => $penalty->violation?->name,
-                'points'        => $penalty->total_points_deducted,
-            ])
-            ->log('Xóa phiếu phạt ' . $penalty->code
-                . ' — NV: ' . ($penalty->employee?->name ?? '—')
-                . ' — Vi phạm: ' . ($penalty->violation?->name ?? '—'));
-
         $penaltyId = $penalty->id;
 
-        DB::transaction(function () use ($penalty, $wasStatus) {
-            if ($wasStatus !== 'pending') {
-                $penalty = Penalty::lockForUpdate()->findOrFail($penalty->id);
+        DB::transaction(function () use ($penaltyId) {
+            // Mọi quyết định dựa trên status ĐÃ KHOÁ (không dùng status đọc trước khoá) để tránh hoàn trùng/bỏ sót
+            $penalty = Penalty::lockForUpdate()->findOrFail($penaltyId);
+            $status  = $penalty->status;
 
+            // Phiếu đã xử lý (duyệt/từ chối/thu hồi) chỉ người có quyền delete-processed-penalties (admin) mới xoá được
+            abort_if(
+                $status !== 'pending' && ! auth()->user()->can('delete-processed-penalties'),
+                403,
+                'Không thể xóa phiếu phạt đã xử lý.'
+            );
+
+            $penalty->load(['violation', 'employee', 'members']);
+
+            activity()->causedBy(auth()->user())
+                ->performedOn($penalty)
+                ->inLog('penalty')
+                ->withProperties([
+                    'code'          => $penalty->code,
+                    'employee_name' => $penalty->employee?->name,
+                    'employee_code' => $penalty->employee?->code,
+                    'violation'     => $penalty->violation?->name,
+                    'points'        => $penalty->total_points_deducted,
+                ])
+                ->log('Xóa phiếu phạt ' . $penalty->code
+                    . ' — NV: ' . ($penalty->employee?->name ?? '—')
+                    . ' — Vi phạm: ' . ($penalty->violation?->name ?? '—'));
+
+            if ($status !== 'pending') {
                 // Phiếu đang 'approved' còn đang trừ điểm → hoàn lại điểm tháng như khi thu hồi.
                 // 'revoked' đã hoàn rồi; 'rejected' chưa từng trừ.
-                if ($wasStatus === 'approved' && $penalty->approved_at) {
+                if ($status === 'approved' && $penalty->approved_at) {
                     $month = $penalty->approved_at->month;
                     $year  = $penalty->approved_at->year;
                     if ($penalty->total_points_deducted > 0) {
-                        $this->refundMonthlyDeduction($penalty->employee_id, $penalty->total_points_deducted, $month, $year);
+                        MonthlyEmployeeScore::refundFor($penalty->employee_id, $penalty->total_points_deducted, $month, $year);
                     }
+                    // members vừa nạp sau khoá; bỏ qua người đã được hoàn riêng qua khiếu nại
                     foreach ($penalty->members as $member) {
-                        if ($member->points_deducted > 0) {
-                            $this->refundMonthlyDeduction($member->employee_id, $member->points_deducted, $month, $year);
+                        if ($member->points_deducted > 0 && ! $member->refunded_at) {
+                            MonthlyEmployeeScore::refundFor($member->employee_id, $member->points_deducted, $month, $year);
                         }
                     }
                 }
@@ -513,7 +526,10 @@ class PenaltiesController extends Controller
 
         $request->validate(['revoked_reason' => 'required|string|max:500']);
 
-        DB::transaction(function () use ($request, $penalty) {
+        $closedAppeals = collect();
+
+        DB::transaction(function () use ($request, $penalty, &$closedAppeals) {
+            $refundedMemberIds = [];
             $penalty = Penalty::lockForUpdate()->findOrFail($penalty->id);
             abort_if($penalty->status !== 'approved', 403, 'Chỉ có thể thu hồi phiếu phạt đã duyệt.');
 
@@ -537,12 +553,12 @@ class PenaltiesController extends Controller
                     'reference_type' => Penalty::class,
                     'reference_id'   => $penalty->id,
                 ]);
-                $this->refundMonthlyDeduction($penalty->employee_id, $penalty->total_points_deducted, $approvedMonth, $approvedYear);
+                MonthlyEmployeeScore::refundFor($penalty->employee_id, $penalty->total_points_deducted, $approvedMonth, $approvedYear);
             }
 
             // Refund additional members
             foreach ($penalty->members as $member) {
-                if ($member->points_deducted > 0) {
+                if ($member->points_deducted > 0 && ! $member->refunded_at) { // đã hoàn riêng qua khiếu nại thì bỏ qua
                     EmployeeScore::create([
                         'employee_id'    => $member->employee_id,
                         'points'         => $member->points_deducted,
@@ -551,10 +567,28 @@ class PenaltiesController extends Controller
                         'reference_type' => Penalty::class,
                         'reference_id'   => $penalty->id,
                     ]);
-                    $this->refundMonthlyDeduction($member->employee_id, $member->points_deducted, $approvedMonth, $approvedYear);
+                    MonthlyEmployeeScore::refundFor($member->employee_id, $member->points_deducted, $approvedMonth, $approvedYear);
+                    $member->update(['refunded_at' => now()]);
+                    $refundedMemberIds[] = $member->id;
                 }
             }
+
+            // Phiếu đã thu hồi -> đóng các khiếu nại đang chờ của phiếu này (cùng transaction)
+            $closedAppeals = \App\Models\Appeal::closePendingForPenalty(
+                $penalty->id,
+                'Hệ thống tự đóng: phiếu phạt đã được thu hồi (' . $request->revoked_reason . ').',
+                null,
+                $refundedMemberIds
+            );
         });
+
+        foreach ($closedAppeals as $closed) {
+            try {
+                app(NotificationService::class)->notifyAppealResolved($closed);
+            } catch (\Throwable $e) {
+                \Log::error('Appeal notification failed', ['error' => $e->getMessage()]);
+            }
+        }
 
         $penalty->loadMissing(['violation', 'employee']);
         activity()->causedBy(auth()->user())
@@ -574,18 +608,6 @@ class PenaltiesController extends Controller
                 . ' — NV: ' . ($penalty->employee?->name ?? '—'));
 
         return back()->with('success', 'Đã thu hồi phiếu phạt và hoàn điểm!');
-    }
-
-    private function refundMonthlyDeduction(int $employeeId, int $points, int $month, int $year): void
-    {
-        $record = MonthlyEmployeeScore::where('employee_id', $employeeId)
-            ->where('month', $month)
-            ->where('year', $year)
-            ->first();
-
-        if ($record) {
-            $record->refundDeduction($points);
-        }
     }
 
     // Nhân viên chỉ được xem phiếu phạt của mình hoặc khi mình là thành viên liên đới

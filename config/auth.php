@@ -99,6 +99,13 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // M13: link mời đặt mật khẩu cho tài khoản mới cấp — BẢNG RIÊNG (không dùng chung với 'users'), hạn 3 ngày.
+        'invites' => [
+            'provider' => 'users',
+            'table' => 'staff_invite_tokens',
+            'expire' => 4320,
+            'throttle' => 60,
+        ],
     ],
 
     /*

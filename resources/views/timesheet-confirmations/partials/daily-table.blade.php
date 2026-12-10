@@ -3,8 +3,8 @@
     // fulltime, không áp dụng cho part_time) — xem giải thích ở overview.blade.php.
     $isPartTime = ($employee->employment_type ?? null) === 'part_time';
 @endphp
-<section class="overflow-hidden rounded-2xl border border-pcrm-100 bg-pcrm-50/70 dark:border-pcrm-900/60 dark:bg-pcrm-900/20">
-    <div class="flex items-center justify-between border-b border-pcrm-100 bg-white/70 px-4 py-4 sm:px-5 dark:border-pcrm-900/60 dark:bg-pcrm-900/15">
+<section class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+    <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 dark:border-slate-700">
         <div>
             <h3 class="font-semibold text-pcrm-900 dark:text-white">Chi tiết theo ngày</h3>
             <p class="mt-0.5 text-xs text-pcrm-700/70 dark:text-pcrm-400">
@@ -151,10 +151,10 @@
                                         <span class="rounded-md bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">Sớm {{ $early }}p</span>
                                     @endif
                                 </div>
+                            @elseif($dayLogs->isNotEmpty())
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400"><i class="bi bi-check-circle" aria-hidden="true"></i> Đúng giờ</span>
                             @else
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-50 text-xs text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
-                                    <i class="bi bi-check2"></i>
-                                </span>
+                                <span class="text-slate-400">—</span>
                             @endif
                         </td>
                         <td class="table-td text-center">

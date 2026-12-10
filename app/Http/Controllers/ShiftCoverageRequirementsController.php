@@ -36,8 +36,18 @@ class ShiftCoverageRequirementsController extends Controller
             $query->where('team_id', $selectedTeamId);
         }
 
-        $requirements = $query->orderBy('team_id')
-            ->orderBy('start_time')
+        $query->orderBy('team_id')->orderBy('start_time');
+        \App\Support\TableSort::apply($query, $request, [
+            'name' => 'shift_coverage_requirements.name',
+            'team' => fn ($q, $dir) => $q->orderBy(\App\Models\Team::select('name')->whereColumn('teams.id', 'shift_coverage_requirements.team_id')->limit(1), $dir),
+            'time' => 'shift_coverage_requirements.start_time',
+            'minimum' => 'shift_coverage_requirements.minimum_staff',
+            'target' => 'shift_coverage_requirements.target_staff',
+            'effective' => 'shift_coverage_requirements.effective_from',
+            'status' => 'shift_coverage_requirements.is_active',
+        ]);
+
+        $requirements = $query
             ->paginate(20)
             ->withQueryString();
 

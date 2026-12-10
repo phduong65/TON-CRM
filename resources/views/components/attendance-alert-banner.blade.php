@@ -31,7 +31,7 @@
                         <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Vui lòng kiểm tra các ca dưới đây</p>
                     </div>
                 </div>
-                <button type="button" onclick="dismissAttendanceAlertBanner()" aria-label="Đóng cảnh báo" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-slate-700 dark:hover:text-white">
+                <button type="button" onclick="dismissAttendanceAlertBanner()" aria-label="Đóng cảnh báo" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 dark:hover:bg-slate-700 dark:hover:text-white">
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
@@ -112,7 +112,7 @@
                     Liên hệ Quản lý chi nhánh hoặc bộ phận HR
                 </span>
                 <button type="button" onclick="dismissAttendanceAlertBanner()"
-                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-900/10 transition hover:bg-blue-700 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 sm:min-h-10 sm:w-auto sm:text-xs">
+                    class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-pcrm-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-pcrm-900/10 transition hover:bg-pcrm-700 active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 sm:min-h-10 sm:w-auto sm:text-xs">
                     Đã hiểu & Đóng
                 </button>
                 <div aria-hidden="true" class="h-[env(safe-area-inset-bottom)] shrink-0 sm:hidden"></div>

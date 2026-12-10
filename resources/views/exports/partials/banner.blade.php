@@ -1,6 +1,6 @@
 {{-- Banner dùng chung cho các file Excel xuất ra — 1 dòng tiêu đề + 1 dòng phụ đề, merge theo colspan --}}
 <tr>
-    <td colspan="{{ $colspan }}" style="background-color:#1d4ed8; color:#ffffff; font-size:16px; font-weight:bold; padding:10px 8px; text-align:left;">
+    <td colspan="{{ $colspan }}" style="background-color:#0E2158; color:#ffffff; font-size:16px; font-weight:bold; padding:10px 8px; text-align:left;">
         {{ $title }}
     </td>
 </tr>

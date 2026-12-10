@@ -68,12 +68,12 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã CN</th>
-                            <th class="table-th" data-mcard-title>Tên chi nhánh</th>
-                            <th class="table-th">Địa chỉ</th>
-                            <th class="table-th text-center">Đội nhóm</th>
-                            <th class="table-th text-center">Nhân viên</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="code" label="Mã CN" />
+                            <x-th-sort column="name" label="Tên chi nhánh" data-mcard-title />
+                            <x-th-sort column="address" label="Địa chỉ" />
+                            <x-th-sort column="teams_count" label="Đội nhóm" class="text-center" />
+                            <x-th-sort column="employees_count" label="Nhân viên" class="text-center" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>

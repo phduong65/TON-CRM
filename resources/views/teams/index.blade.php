@@ -18,61 +18,53 @@
 @endsection
 
 @section('content')
-    <div class="card">
-        {{-- Filter bar --}}
-        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-            @php $teamFilterActive = request()->anyFilled(['search', 'branch_id', 'status']); @endphp
-            <form action="{{ route('teams.index') }}" method="GET"
-                  class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-                <div class="relative min-w-0 sm:flex-1 sm:max-w-xs">
-                    <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                    <input type="text" name="search" value="{{ request('search') }}"
-                           class="form-input pl-7 h-9 text-sm w-full" placeholder="Tên, mã đội nhóm...">
+    <div class="mb-5">
+        <div class="mb-3"><h2 class="text-sm font-bold text-slate-900 dark:text-white">Tổng quan đội nhóm</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Số liệu theo bộ lọc hiện tại</p></div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach([
+                ['Tổng đội nhóm', $summary->total, 'bi-diagram-3', 'bg-blue-800', 'Đội nhóm phù hợp bộ lọc'],
+                ['Đang hoạt động', $summary->active, 'bi-check-circle', 'bg-emerald-800', 'Đội nhóm đang hoạt động'],
+                ['Ngừng hoạt động', $summary->inactive, 'bi-pause-circle', 'bg-slate-700', 'Đội nhóm đã ngừng'],
+                ['Chi nhánh', $summary->branches, 'bi-building', 'bg-indigo-800', 'Có đội nhóm trong kết quả'],
+            ] as [$label, $value, $icon, $background, $description])
+                <div class="{{ $background }} rounded-xl p-4 text-white shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-semibold"><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>{{ $label }}</div>
+                    <p class="mt-2 text-2xl font-bold tabular-nums">{{ number_format((int) $value) }}</p><p class="mt-1 text-xs text-white/80">{{ $description }}</p>
                 </div>
-                <div class="grid grid-cols-2 gap-2 sm:contents">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Chi nhánh</label>
-                        <select name="branch_id" class="form-input h-9 text-sm w-full">
-                            <option value="">Tất cả CN</option>
-                            @foreach($branches as $branch)
-                                <option value="{{ $branch->id }}" @selected(request('branch_id') == $branch->id)>
-                                    {{ $branch->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Trạng thái</label>
-                        <select name="status" class="form-input h-9 text-sm w-full">
-                            <option value="">Tất cả</option>
-                            <option value="1" @selected(request('status') === '1')>Hoạt động</option>
-                            <option value="0" @selected(request('status') === '0')>Ngừng HĐ</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="flex gap-2 items-center">
-                    <button type="submit" class="btn-secondary h-9 px-4 text-sm flex-1 sm:flex-none gap-1.5">
-                        <i class="bi bi-funnel text-xs"></i> Lọc
-                    </button>
-                    @if($teamFilterActive)
-                    <a aria-label="Xóa bộ lọc" href="{{ route('teams.index') }}" class="btn-secondary h-9 px-3 inline-flex items-center gap-1 text-sm shrink-0"><i class="bi bi-x text-sm"></i></a>
-                    @endif
-                    <span class="text-xs text-slate-400 dark:text-slate-500 ml-auto shrink-0">{{ $teams->total() }} kết quả</span>
-                </div>
-            </form>
+            @endforeach
         </div>
+    </div>
 
+    @php $teamFilterActive = request()->anyFilled(['search', 'branch_id', 'status']); @endphp
+    <section class="card mb-5" aria-label="Bộ lọc đội nhóm">
+        <details open class="group p-4 sm:p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100"><i class="bi bi-funnel text-pcrm-600" aria-hidden="true"></i>Bộ lọc đội nhóm @if($teamFilterActive)<span class="badge badge-info">Đang lọc</span>@endif</span>
+                <span class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"><span class="group-open:hidden">Mở rộng</span><span class="hidden group-open:inline">Thu gọn</span><i class="bi bi-chevron-down group-open:rotate-180" aria-hidden="true"></i></span>
+            </summary>
+            <form action="{{ route('teams.index') }}" method="GET" class="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-12">
+                <div class="xl:col-span-5"><label for="team-search" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Tìm kiếm</label><input id="team-search" type="search" name="search" value="{{ request('search') }}" class="form-input w-full text-sm" placeholder="Tên hoặc mã đội nhóm"></div>
+                <div class="xl:col-span-3"><label for="team-branch" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Chi nhánh</label><select id="team-branch" name="branch_id" class="form-input w-full text-sm"><option value="">Tất cả chi nhánh</option>@foreach($branches as $branch)<option value="{{ $branch->id }}" @selected(request('branch_id') == $branch->id)>{{ $branch->name }}</option>@endforeach</select></div>
+                <div class="xl:col-span-2"><label for="team-status" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Trạng thái</label><select id="team-status" name="status" class="form-input w-full text-sm"><option value="">Tất cả trạng thái</option><option value="1" @selected(request('status') === '1')>Hoạt động</option><option value="0" @selected(request('status') === '0')>Ngừng hoạt động</option></select></div>
+                <div class="flex gap-2 xl:col-span-2"><button type="submit" class="btn-primary flex-1"><i class="bi bi-search" aria-hidden="true"></i> Lọc</button><a href="{{ route('teams.index') }}" class="btn-secondary whitespace-nowrap">Đặt lại</a></div>
+            </form>
+        </details>
+    </section>
+
+    <div class="card">
+        <x-table-toolbar :paginator="$teams" />
         <div class="card-body p-0">
             <div class="table-container border-0 rounded-none">
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã</th>
-                            <th class="table-th" data-mcard-title>Tên đội nhóm</th>
-                            <th class="table-th">Chi nhánh</th>
-                            <th class="table-th text-center">Số nhân viên</th>
+                            <x-th-sort column="code" label="Mã" />
+                            <x-th-sort column="name" label="Tên đội nhóm" data-mcard-title />
+                            <x-th-sort column="branch" label="Chi nhánh" />
+                            <x-th-sort column="employees_count" label="Số nhân viên" class="text-center" />
+                            <x-th-sort column="headcount" label="Định biên" class="text-center" />
                             <th class="table-th text-right">Điểm TB</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>
@@ -80,9 +72,16 @@
                         @forelse($teams as $t)
                         <tr class="table-tr-hover">
                             <td class="table-td font-mono text-xs">{{ $t->code ?? '—' }}</td>
-                            <td class="table-td font-medium">{{ $t->name }}</td>
+                            <td class="table-td font-medium"><div class="flex items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pcrm-50 text-pcrm-600 dark:bg-pcrm-900/40 dark:text-pcrm-300"><i class="bi bi-people-fill" aria-hidden="true"></i></span><span class="font-semibold text-slate-900 dark:text-slate-100">{{ $t->name }}</span></div></td>
                             <td class="table-td">{{ $t->branch->name ?? '—' }}</td>
                             <td class="table-td text-center">{{ $t->employees_count ?? 0 }}</td>
+                            <td class="table-td text-center">
+                                @if($t->headcount_quota > 0)
+                                    <span class="{{ $t->active_employees_count > $t->headcount_quota ? 'badge badge-danger' : 'font-medium' }}">{{ $t->active_employees_count }}/{{ $t->headcount_quota }}</span>
+                                @else
+                                    <span class="text-slate-400">{{ $t->active_employees_count }}/—</span>
+                                @endif
+                            </td>
                             <td class="table-td text-right font-semibold">{{ number_format($t->average_score ?? 0, 1) }}</td>
                             <td class="table-td text-center">
                                 @if($t->is_active)
@@ -94,7 +93,7 @@
                             <td class="table-td text-center">
                                 <div class="flex items-center justify-center gap-1">
                                     @can('edit-teams')
-                                    <button onclick='openEditTeamModal({{ json_encode(["id"=>$t->id,"code"=>$t->code,"name"=>$t->name,"branch_id"=>$t->branch_id,"description"=>$t->description,"is_office"=>(bool)$t->is_office,"is_active"=>$t->is_active]) }})'
+                                    <button onclick='openEditTeamModal({{ json_encode(["id"=>$t->id,"code"=>$t->code,"name"=>$t->name,"branch_id"=>$t->branch_id,"parent_id"=>$t->parent_id,"sort_order"=>$t->sort_order,"description"=>$t->description,"is_office"=>(bool)$t->is_office,"is_active"=>$t->is_active]) }})'
                                             class="btn-ghost btn-sm text-amber-600 dark:text-amber-400" title="Sửa">
                                         <i class="bi bi-pencil"></i>
                                     </button>
@@ -110,9 +109,9 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="table-td text-center py-8 text-slate-400">
+                            <td colspan="8" class="table-td text-center py-8 text-slate-400">
                                 <i class="bi bi-diagram-3 text-3xl mb-2 block opacity-40"></i>
-                                <p>Chưa có đội nhóm nào</p>
+                                <p class="font-semibold text-slate-700 dark:text-slate-200">{{ $teamFilterActive ? 'Không tìm thấy đội nhóm phù hợp' : 'Chưa có đội nhóm nào' }}</p><p class="mt-1 text-xs text-slate-500">{{ $teamFilterActive ? 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.' : 'Danh sách sẽ hiển thị khi có đội nhóm mới.' }}</p>
                             </td>
                         </tr>
                         @endforelse
@@ -138,12 +137,26 @@
 
 @push('scripts')
 <script>
+function filterTeamParents(selectId, branchId, excludeId) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    Array.from(select.options).forEach(function (opt) {
+        if (!opt.value) return;
+        const hide = String(opt.dataset.branch) !== String(branchId) || (excludeId && String(opt.value) === String(excludeId));
+        opt.hidden = hide;
+        opt.disabled = hide;
+        if (hide && opt.selected) select.value = '';
+    });
+}
 function openEditTeamModal(data) {
     document.getElementById('editTeamId').value      = data.id;
     document.getElementById('editTeamCode').value    = data.code        ?? '';
     document.getElementById('editTeamName').value    = data.name        ?? '';
     document.getElementById('editTeamDesc').value    = data.description ?? '';
     document.getElementById('editTeamBranch').value  = data.branch_id   ?? '';
+    filterTeamParents('editTeamParent', data.branch_id, data.id);
+    document.getElementById('editTeamParent').value  = data.parent_id   ?? '';
+    document.getElementById('editTeamSort').value    = data.sort_order  ?? 0;
     document.getElementById('editTeamOffice').checked = !!data.is_office;
     document.getElementById('editTeamActive').checked = !!data.is_active;
     document.getElementById('editTeamForm').action   = '/teams/' + data.id;
@@ -165,6 +178,8 @@ document.addEventListener('DOMContentLoaded', function() {
         code: '{{ old("code") }}',
         name: '{{ old("name") }}',
         branch_id: '{{ old("branch_id") }}',
+        parent_id: '{{ old("parent_id") }}',
+        sort_order: '{{ old("sort_order") }}',
         description: '{{ old("description") }}',
         is_active: {{ old("is_active") ? "true" : "false" }}
     });

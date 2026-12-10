@@ -5,6 +5,7 @@
     "scripts": {
         "build": "vite build",
         "icons:check": "python scripts/audit-bootstrap-icons.py --check",
+        "ui:check": "python scripts/audit-blade-ui.py --check",
         "dev": "vite"
     },
     "devDependencies": {

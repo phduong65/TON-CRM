@@ -47,6 +47,31 @@ class AnnualLeaveService
             ->sum(fn (LeaveRequest $lr) => $lr->daysCount());
     }
 
+    /**
+     * Số ngày phép năm đã dùng của nhiều nhân viên bằng 1 query (tránh N+1).
+     *
+     * @param  array<int,int>  $employeeIds
+     * @return array<int,float> employee_id => số ngày
+     */
+    public function usedDaysMap(array $employeeIds, int $year): array
+    {
+        if ($employeeIds === []) {
+            return [];
+        }
+
+        $map = [];
+        LeaveRequest::whereIn('employee_id', $employeeIds)
+            ->where('type', 'annual')
+            ->where('status', 'approved')
+            ->whereBetween('date_from', [sprintf('%04d-01-01', $year), sprintf('%04d-12-31', $year)])
+            ->get()
+            ->each(function (LeaveRequest $lr) use (&$map) {
+                $map[$lr->employee_id] = ($map[$lr->employee_id] ?? 0.0) + $lr->daysCount();
+            });
+
+        return $map;
+    }
+
     public function remainingDays(Employee $employee, ?int $year = null): float
     {
         $year ??= (int) now()->year;

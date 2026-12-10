@@ -8,6 +8,7 @@ use App\Models\Shift;
 use App\Models\ShiftSchedule;
 use App\Services\AnnualLeaveService;
 use App\Services\AttendanceAlertService;
+use App\Services\Hr\Approvals\TeamApproverResolver;
 use App\Services\LeaveFractionCalculator;
 use App\Services\NotificationService;
 use App\Support\Concerns\PreventsDuplicateSubmission;
@@ -32,7 +33,13 @@ class LeaveRequestsController extends Controller
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END")
             ->orderByDesc('created_at');
 
-        if (!$isApprover) {
+        $resolver = app(TeamApproverResolver::class);
+        // Người duyệt theo đội (chỉ cộng thêm): thấy đơn của mình + đơn của nhân viên trong đội mình duyệt.
+        $isTeamApprover = !$isApprover && $resolver->isTeamApprover(auth()->user());
+
+        if ($isTeamApprover) {
+            $resolver->scopeTeamRequests($query, auth()->user(), auth()->user()->employee?->id);
+        } elseif (!$isApprover) {
             $employeeId = auth()->user()->employee?->id;
             $query->where('employee_id', $employeeId ?? 0);
         } elseif ($request->filled('employee_id')) {
@@ -42,6 +49,15 @@ class LeaveRequestsController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+
+        \App\Support\TableSort::apply($query, $request, [
+            'code' => 'leave_requests.code',
+            'employee' => fn ($q, $dir) => $q->orderBy(\App\Models\Employee::select('name')->whereColumn('employees.id', 'leave_requests.employee_id')->limit(1), $dir),
+            'type' => 'leave_requests.type',
+            'period' => 'leave_requests.date_from',
+            'reason' => 'leave_requests.reason',
+            'status' => 'leave_requests.status',
+        ]);
 
         $leaveRequests = $query->paginate(15)->withQueryString();
         $allEmployees  = Employee::where('is_active', true)->orderBy('name')->get();
@@ -60,7 +76,12 @@ class LeaveRequestsController extends Controller
         // đúng khối văn phòng (nhà hàng/bếp/bar theo ca trọn, không có khái niệm nửa ca).
         $officeFlags = $balanceScope->mapWithKeys(fn(Employee $e) => [$e->id => (bool) $e->is_office]);
 
-        return view('leave-requests.index', compact('leaveRequests', 'employees', 'allEmployees', 'isApprover', 'annualLeaveBalances', 'officeFlags'));
+        // id đơn => người đăng nhập có được duyệt đơn đó không (quyền toàn hệ thống hoặc người duyệt đúng đội).
+        $canApproveMap = $leaveRequests->getCollection()->mapWithKeys(
+            fn(LeaveRequest $lr) => [$lr->id => $resolver->canApprove(auth()->user(), $lr->employee, 'approve-leave-requests')]
+        );
+
+        return view('leave-requests.index', compact('leaveRequests', 'employees', 'allEmployees', 'isApprover', 'isTeamApprover', 'canApproveMap', 'annualLeaveBalances', 'officeFlags'));
     }
 
     /**
@@ -355,6 +376,8 @@ class LeaveRequestsController extends Controller
 
     public function approve(LeaveRequest $leaveRequest)
     {
+        abort_unless(app(TeamApproverResolver::class)->canApprove(auth()->user(), $leaveRequest->employee, 'approve-leave-requests'), 403);
+
         DB::transaction(function () use (&$leaveRequest) {
             $leaveRequest = LeaveRequest::lockForUpdate()->findOrFail($leaveRequest->id);
             abort_if($leaveRequest->status !== 'pending', 403, 'Đơn xin nghỉ không ở trạng thái chờ duyệt.');
@@ -419,6 +442,7 @@ class LeaveRequestsController extends Controller
 
     public function reject(Request $request, LeaveRequest $leaveRequest)
     {
+        abort_unless(app(TeamApproverResolver::class)->canApprove(auth()->user(), $leaveRequest->employee, 'approve-leave-requests'), 403);
         abort_if($leaveRequest->status !== 'pending', 403, 'Đơn xin nghỉ không ở trạng thái chờ duyệt.');
 
         $request->validate(['rejection_reason' => 'required|string|max:500']);

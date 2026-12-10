@@ -149,17 +149,17 @@
                     <table class="table-base min-w-[800px]">
                         <thead>
                             <tr>
-                                <th class="table-th">Ngày</th>
-                                <th class="table-th">Ca</th>
-                                <th class="table-th text-center">Check-in</th>
-                                <th class="table-th text-center">Check-out</th>
+                                <x-th-sort column="date" label="Ngày" />
+                                <x-th-sort column="shift" label="Ca" />
+                                <x-th-sort column="check_in" label="Check-in" class="text-center" />
+                                <x-th-sort column="check_out" label="Check-out" class="text-center" />
                                 <th class="table-th text-center">Giờ công</th>
                                 @unless($isPartTime)
                                     <th class="table-th text-center">Công</th>
                                 @endunless
-                                <th class="table-th text-center">Tăng ca</th>
-                                <th class="table-th text-center">Trễ/Sớm</th>
-                                <th class="table-th text-center">Phương thức</th>
+                                <x-th-sort column="overtime" label="Tăng ca" class="text-center" />
+                                <x-th-sort column="late" label="Trễ/Sớm" class="text-center" />
+                                <x-th-sort column="method" label="Phương thức" class="text-center" />
                             </tr>
                         </thead>
                         <tbody>

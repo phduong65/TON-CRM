@@ -38,16 +38,7 @@
 
 @push('styles')
     <style>
-        .stat-icon-wrap {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
+        /* Giữ lại: bố cục trang cá nhân dùng bộ chọn con cháu, :has() và media query nên không biểu diễn được bằng utility. */
         .dashboard-personal-top-grid {
             display: grid;
             gap: 18px;
@@ -65,20 +56,6 @@
         .dashboard-personal-kpis {
             margin-bottom: 0;
         }
-
-        @if ($isAdmin)
-            .trend-up {
-                color: #10b981;
-            }
-
-            .trend-down {
-                color: #f43f5e;
-            }
-
-            .chart-container {
-                position: relative;
-            }
-        @endif
 
         @media (min-width: 1024px) {
             .pcrm-page-head:has(+ .pcrm-page-content .dashboard-personal-layout) {
@@ -329,20 +306,35 @@
 
         @include('themes.slots.dashboard-banner')
 
+        @php
+            $dashboardGreeting = $now->hour < 11 ? 'Chào buổi sáng' : ($now->hour < 13 ? 'Chào buổi trưa' : ($now->hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'));
+        @endphp
+        <section aria-label="Chào mừng" class="mb-5 overflow-hidden rounded-2xl bg-pcrm-900 px-5 py-5 text-white shadow-sm sm:px-6">
+            <div class="flex items-center gap-4">
+                <x-mascot pose="welcome" :outlined="true" class="h-24 w-24 sm:h-32 sm:w-32" />
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-white/75">Chào mừng trở lại</p>
+                    <h2 class="mt-1 text-lg font-bold sm:text-xl">{{ $dashboardGreeting }}, {{ auth()->user()->name }}!</h2>
+                    <p class="mt-1 text-sm text-white/80">Chúc bạn một ngày làm việc hiệu quả. Cùng theo dõi tình hình vận hành hôm nay.</p>
+                </div>
+                <span class="hidden rounded-lg bg-white/10 px-3 py-2 text-sm font-medium text-white/90 sm:inline-flex sm:items-center sm:gap-2"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ $now->format('d/m/Y') }}</span>
+            </div>
+        </section>
+
         {{-- ─── Dashboard Tabs ──────────────────────────────────────────────────── --}}
         <div class="dash-tabs flex items-center gap-1 text-sm font-medium mb-6 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-700" role="tablist" aria-label="Nội dung bảng điều khiển">
-            <button type="button" onclick="switchDashTab('overview')" data-dash-tab="overview"
+            <button type="button" onclick="switchDashTab('overview')" data-dash-tab="overview" id="dash-tab-overview"
                 role="tab" aria-selected="true" aria-controls="dash-panel-overview"
                 class="dash-tab-btn inline-flex items-center gap-1.5 px-3 py-2.5 border-b-2 transition-colors whitespace-nowrap border-pcrm-600 text-pcrm-700 dark:text-pcrm-300">
                 <i class="bi bi-grid-1x2-fill text-[11px]"></i> Tổng quan
             </button>
-            <button type="button" onclick="switchDashTab('reward-penalty')" data-dash-tab="reward-penalty"
+            <button type="button" onclick="switchDashTab('reward-penalty')" data-dash-tab="reward-penalty" id="dash-tab-reward-penalty"
                 role="tab" aria-selected="false" aria-controls="dash-panel-reward-penalty"
                 class="dash-tab-btn inline-flex items-center gap-1.5 px-3 py-2.5 border-b-2 transition-colors whitespace-nowrap border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                 <i class="bi bi-hammer text-[11px]"></i> Thưởng phạt
             </button>
             @can('view-attendance')
-                <button type="button" onclick="switchDashTab('attendance')" data-dash-tab="attendance"
+                <button type="button" onclick="switchDashTab('attendance')" data-dash-tab="attendance" id="dash-tab-attendance"
                     role="tab" aria-selected="false" aria-controls="dash-panel-attendance"
                     class="dash-tab-btn inline-flex items-center gap-1.5 px-3 py-2.5 border-b-2 transition-colors whitespace-nowrap border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                     <i class="bi bi-clock-history text-[11px]"></i> Chấm công
@@ -363,6 +355,7 @@
                 document.querySelectorAll('.dash-tab-btn').forEach(function(btn) {
                     var isActive = btn.getAttribute('data-dash-tab') === tab;
                     btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                    btn.tabIndex = isActive ? 0 : -1;
                     btn.classList.toggle('border-pcrm-600', isActive);
                     btn.classList.toggle('text-pcrm-700', isActive);
                     btn.classList.toggle('dark:text-pcrm-300', isActive);
@@ -391,119 +384,42 @@
             } else {
                 switchDashTab(new URL(window.location.href).searchParams.get('tab') || 'overview');
             }
+            document.querySelectorAll('[data-dash-tab]').forEach(function (btn, index, all) {
+                btn.addEventListener('keydown', function (event) {
+                    var next = null;
+                    if (event.key === 'ArrowRight') next = (index + 1) % all.length;
+                    else if (event.key === 'ArrowLeft') next = (index - 1 + all.length) % all.length;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = all.length - 1;
+                    if (next === null) return;
+                    event.preventDefault();
+                    all[next].focus();
+                    switchDashTab(all[next].getAttribute('data-dash-tab'));
+                });
+            });
             window.addEventListener('popstate', function () {
                 switchDashTab(new URL(window.location.href).searchParams.get('tab') || 'overview');
             });
         </script>
 
-        <div id="dash-panel-overview" role="tabpanel" data-dash-tab-panel="overview">
+        <div id="dash-panel-overview" role="tabpanel" aria-labelledby="dash-tab-overview" data-dash-tab-panel="overview">
             {{-- ─── Layer 2: Hàng KPI vận hành ─────────────────────────────────── --}}
-            <div class="dashboard-overview-kpis grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-
-                {{-- KPI 1: Nhân viên hoạt động --}}
-                <a href="{{ route('employees.index') }}" class="stat-card dash-kpi group">
-                    <span class="dash-kpi-icon bg-[#E9EEFF] text-[#2F55E7] dark:bg-[#2F55E7]/20 dark:text-[#809ff9]" aria-hidden="true">
-                        <i class="bi bi-people-fill"></i>
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="dash-kpi-label">Nhân viên hoạt động</p>
-                            <i class="bi bi-chevron-right dash-kpi-chevron" aria-hidden="true"></i>
-                        </div>
-                        <div class="dash-kpi-value-row">
-                            <p class="dash-kpi-value">{{ $totalEmployees ?? 0 }}</p>
-                            @if (($newEmployeesThisMonth ?? 0) > 0)
-                                <span class="dash-delta dash-delta-up" title="Nhân viên mới trong tháng này">
-                                    <i class="bi bi-arrow-up" aria-hidden="true"></i> {{ $newEmployeesThisMonth }} tháng này
-                                </span>
-                            @endif
-                        </div>
-                        <p class="dash-kpi-sub">Trên tổng {{ $allEmployeesCount ?? ($totalEmployees ?? 0) }} nhân viên</p>
-                    </div>
+            <div class="dashboard-overview-kpis grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <a href="{{ route('employees.index') }}" class="group flex min-w-0 gap-3 rounded-xl bg-blue-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+                    <div class="min-w-0"><p class="text-sm font-medium text-white/85">Nhân viên hoạt động</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $totalEmployees ?? 0 }}</p><p class="mt-1 text-xs text-white/80">Trên tổng {{ $allEmployeesCount ?? ($totalEmployees ?? 0) }} nhân viên @if (($newEmployeesThisMonth ?? 0) > 0) · +{{ $newEmployeesThisMonth }} tháng này @endif</p></div>
                 </a>
-
-                {{-- KPI 2: Chấm công hôm nay --}}
                 @can('view-attendance')
-                    @php
-                        $attDelta = ($attendanceRateToday !== null && $attendanceRateYesterday !== null)
-                            ? $attendanceRateToday - $attendanceRateYesterday
-                            : null;
-                    @endphp
-                    <a href="{{ route('attendance-logs.index') }}" class="stat-card dash-kpi group">
-                        <span class="dash-kpi-icon bg-[#e8f5ef] text-[#168A63] dark:bg-[#168A63]/20 dark:text-[#34d399]" aria-hidden="true">
-                            <i class="bi bi-check-circle-fill"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="dash-kpi-label">Chấm công hôm nay</p>
-                                <i class="bi bi-chevron-right dash-kpi-chevron" aria-hidden="true"></i>
-                            </div>
-                            <div class="dash-kpi-value-row">
-                                <p class="dash-kpi-value">{{ $attendanceRateToday !== null ? $attendanceRateToday . '%' : '—' }}</p>
-                                @if ($attDelta !== null && $attDelta !== 0)
-                                    <span class="dash-delta {{ $attDelta > 0 ? 'dash-delta-up' : 'dash-delta-down' }}" title="So với hôm qua">
-                                        <i class="bi {{ $attDelta > 0 ? 'bi-arrow-up' : 'bi-arrow-down' }}" aria-hidden="true"></i> {{ abs($attDelta) }}%
-                                    </span>
-                                @endif
-                            </div>
-                            <p class="dash-kpi-sub">{{ $checkedInTodayCount ?? 0 }}/{{ $scheduledTodayCount ?? 0 }} ca đã chấm công</p>
-                        </div>
+                    <a href="{{ route('attendance-logs.index') }}" class="group flex min-w-0 gap-3 rounded-xl bg-emerald-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-check-circle-fill"></i></span><div class="min-w-0"><p class="text-sm font-medium text-white/85">Chấm công hôm nay</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $attendanceRateToday !== null ? $attendanceRateToday . '%' : '—' }}</p><p class="mt-1 text-xs text-white/80">{{ $checkedInTodayCount ?? 0 }}/{{ $scheduledTodayCount ?? 0 }} ca đã chấm công @if($attendanceRateToday !== null && $attendanceRateYesterday !== null && $attendanceRateToday !== $attendanceRateYesterday) · {{ $attendanceRateToday > $attendanceRateYesterday ? '+' : '' }}{{ $attendanceRateToday - $attendanceRateYesterday }} điểm % so với hôm qua @endif</p></div>
                     </a>
                 @else
-                    <div class="stat-card dash-kpi">
-                        <span class="dash-kpi-icon bg-[#e8f5ef] text-[#168A63] dark:bg-[#168A63]/20 dark:text-[#34d399]" aria-hidden="true">
-                            <i class="bi bi-diagram-3-fill"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <p class="dash-kpi-label">Tổng đội nhóm</p>
-                            <div class="dash-kpi-value-row">
-                                <p class="dash-kpi-value">{{ $totalTeams ?? 0 }}</p>
-                            </div>
-                            <p class="dash-kpi-sub">{{ $totalBranches ?? 0 }} chi nhánh</p>
-                        </div>
-                    </div>
+                    <div class="flex min-w-0 gap-3 rounded-xl bg-emerald-800 p-4 text-white"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-diagram-3-fill"></i></span><div><p class="text-sm font-medium text-white/85">Tổng đội nhóm</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $totalTeams ?? 0 }}</p><p class="mt-1 text-xs text-white/80">{{ $totalBranches ?? 0 }} chi nhánh</p></div></div>
                 @endcan
-
-                {{-- KPI 3: Phiếu chờ duyệt --}}
                 @can('view-penalties')
-                    <a href="{{ route('penalties.index', ['status' => 'pending']) }}" class="stat-card dash-kpi group">
-                        <span class="dash-kpi-icon bg-[#fef3dc] text-[#C98219] dark:bg-[#C98219]/20 dark:text-[#fbbf24]" aria-hidden="true">
-                            <i class="bi bi-file-earmark-text-fill"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="dash-kpi-label">Phiếu chờ duyệt</p>
-                                <i class="bi bi-chevron-right dash-kpi-chevron" aria-hidden="true"></i>
-                            </div>
-                            <div class="dash-kpi-value-row">
-                                <p class="dash-kpi-value">{{ str_pad((string) ($pendingPenaltiesTotal ?? 0), 2, '0', STR_PAD_LEFT) }}</p>
-                                @if (($pendingCreatedToday ?? 0) > 0)
-                                    <span class="dash-delta dash-delta-down" title="Phiếu mới tạo hôm nay">
-                                        <i class="bi bi-arrow-up" aria-hidden="true"></i> {{ $pendingCreatedToday }}
-                                    </span>
-                                @endif
-                            </div>
-                            <p class="dash-kpi-sub">Cần phê duyệt sớm</p>
-                        </div>
-                    </a>
+                    <a href="{{ route('penalties.index', ['status' => 'pending']) }}" class="group flex min-w-0 gap-3 rounded-xl bg-amber-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i></span><div><p class="text-sm font-medium text-white/85">Phiếu chờ duyệt</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $pendingPenaltiesTotal ?? 0 }}</p><p class="mt-1 text-xs text-white/80">Cần phê duyệt sớm @if (($pendingCreatedToday ?? 0) > 0) · {{ $pendingCreatedToday }} mới hôm nay @endif</p></div></a>
                 @endcan
-
-                {{-- KPI 4: Nhân viên Redzone --}}
-                <a href="{{ route('redzone.index') }}" class="stat-card dash-kpi group">
-                    <span class="dash-kpi-icon bg-[#fde8ea] text-[#C94758] dark:bg-[#C94758]/20 dark:text-[#f87171]" aria-hidden="true">
-                        <i class="bi bi-exclamation-circle-fill"></i>
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="dash-kpi-label">Nhân viên Redzone</p>
-                            <i class="bi bi-chevron-right dash-kpi-chevron" aria-hidden="true"></i>
-                        </div>
-                        <div class="dash-kpi-value-row">
-                            <p class="dash-kpi-value">{{ str_pad((string) ($redzoneCount ?? 0), 2, '0', STR_PAD_LEFT) }}</p>
-                        </div>
-                        <p class="dash-kpi-sub">Điểm dưới ngưỡng {{ $redzoneThreshold ?? 50 }}</p>
-                    </div>
-                </a>
+                <a href="{{ route('redzone.index') }}" class="group flex min-w-0 gap-3 rounded-xl bg-rose-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-exclamation-circle-fill"></i></span><div><p class="text-sm font-medium text-white/85">Nhân viên Redzone</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $redzoneCount ?? 0 }}</p><p class="mt-1 text-xs text-white/80">Điểm dưới ngưỡng {{ $redzoneThreshold ?? 50 }}</p></div></a>
             </div>
 
             {{-- ─── Layer 3: Biểu đồ chấm công tuần & xu hướng kỷ luật ─────────── --}}
@@ -517,13 +433,13 @@
                     <section class="card dash-panel lg:col-span-7" aria-labelledby="dashAttRateTitle">
                         <div class="dash-panel-head">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <i class="bi bi-bar-chart-fill text-lg text-[#2F55E7] dark:text-[#809ff9]" aria-hidden="true"></i>
+                                <i class="bi bi-bar-chart-fill text-lg text-pcrm-600 dark:text-pcrm-400" aria-hidden="true"></i>
                                 <h2 id="dashAttRateTitle" class="dash-panel-title">Tỷ lệ chấm công theo ngày trong tuần</h2>
                             </div>
                             <span class="dash-period-chip">Tuần này</span>
                         </div>
                         <div class="px-5 pb-5">
-                            <div class="chart-container" style="height: 230px;">
+                            <div class="chart-container relative h-[230px]">
                                 <canvas id="attendanceRateWeekChart" role="img"
                                     aria-label="Tỷ lệ chấm công tuần này{{ $rateAvg !== null ? ', trung bình ' . $rateAvg . '%' : ', chưa có ca được xếp' }}"></canvas>
                             </div>
@@ -538,7 +454,7 @@
                 <section class="card dash-panel {{ auth()->user()->can('view-attendance') ? 'lg:col-span-5' : 'lg:col-span-12' }}" aria-labelledby="dashTrendTitle">
                     <div class="dash-panel-head">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <i class="bi bi-graph-up text-lg text-[#2F55E7] dark:text-[#809ff9]" aria-hidden="true"></i>
+                            <i class="bi bi-graph-up text-lg text-pcrm-600 dark:text-pcrm-400" aria-hidden="true"></i>
                             <h2 id="dashTrendTitle" class="dash-panel-title">Xu hướng kỷ luật<span class="hidden 2xl:inline"> (thưởng/phạt)</span></h2>
                         </div>
                         <span class="dash-period-chip">30 ngày qua</span>
@@ -548,7 +464,7 @@
                             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#E5484D]"></span> Phiếu phạt ({{ $trendPenTotal }})</span>
                             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1F9D5C]"></span> Phiếu thưởng ({{ $trendRewTotal }})</span>
                         </div>
-                        <div class="chart-container" style="height: 195px;">
+                        <div class="chart-container relative h-[195px]">
                             <canvas id="disciplineTrend30Chart" role="img"
                                 aria-label="30 ngày qua: {{ $trendPenTotal }} phiếu phạt, {{ $trendRewTotal }} phiếu thưởng"></canvas>
                         </div>
@@ -561,7 +477,7 @@
             <section class="dashboard-overview-queue card dash-panel" aria-labelledby="dashQueueTitle">
                 <div class="dash-panel-head">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <i class="bi bi-file-earmark-text text-lg text-[#2F55E7] dark:text-[#809ff9]" aria-hidden="true"></i>
+                        <i class="bi bi-file-earmark-text text-lg text-pcrm-600 dark:text-pcrm-400" aria-hidden="true"></i>
                         <h2 id="dashQueueTitle" class="dash-panel-title">Phiếu phạt chờ duyệt gần đây
                             <span class="sr-only">({{ $pendingPenaltiesTotal ?? 0 }} phiếu)</span></h2>
                     </div>
@@ -679,7 +595,7 @@
                 <div class="card flex flex-col">
                     <div class="card-header flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-xl bg-[#E9EEFF] text-[#2F55E7] dark:bg-[#2F55E7]/20 dark:text-[#809ff9] flex items-center justify-center shrink-0">
+                            <div class="icon-chip icon-chip-primary icon-chip-sm">
                                 <i class="bi bi-bell-fill text-base"></i>
                             </div>
                             <div>
@@ -701,14 +617,14 @@
                         {{-- Banner đăng ký chờ duyệt nếu có --}}
                         @can('manage-users')
                             @if(($pendingUsersCount ?? 0) > 0)
-                                <div class="px-5 py-3 bg-[#FEF8EE] dark:bg-amber-950/30 border-b border-amber-200/60 dark:border-amber-900/40 flex items-center justify-between gap-3">
+                                <div class="px-5 py-3 bg-[var(--color-status-pending-bg)] dark:bg-amber-950/30 border-b border-amber-200/60 dark:border-amber-900/40 flex items-center justify-between gap-3">
                                     <div class="flex items-center gap-2.5">
-                                        <i class="bi bi-person-check-fill text-[#C98219] text-base shrink-0"></i>
+                                        <i class="bi bi-person-check-fill text-[color:var(--color-status-pending)] text-base shrink-0"></i>
                                         <span class="text-xs font-medium text-amber-900 dark:text-amber-200">
                                             Có <strong>{{ $pendingUsersCount }}</strong> tài khoản đăng ký đang chờ phê duyệt
                                         </span>
                                     </div>
-                                    <a href="{{ route('users.index', ['status' => 'pending']) }}" class="text-xs font-bold text-[#C98219] hover:underline whitespace-nowrap">
+                                    <a href="{{ route('users.index', ['status' => 'pending']) }}" class="text-xs font-bold text-[color:var(--color-status-pending)] hover:underline whitespace-nowrap">
                                         Duyệt ngay
                                     </a>
                                 </div>
@@ -734,7 +650,7 @@
                                         </div>
                                         <div class="flex items-center gap-2 shrink-0">
                                             @if ($isUnread)
-                                                <span class="w-1.5 h-1.5 rounded-full bg-[#2F55E7]"></span>
+                                                <span class="w-1.5 h-1.5 rounded-full bg-pcrm-600"></span>
                                             @endif
                                             <span class="text-xs text-slate-400">{{ $notif->created_at->diffForHumans(null, true, true) }}</span>
                                         </div>
@@ -754,204 +670,17 @@
 
             </div>
 
-            {{-- ─── Thao tác nhanh ───────────────────────────────────────────────── --}}
-            <div class="dashboard-overview-quick-actions card mb-6">
-                <div class="card-header flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                        <i class="bi bi-lightning-charge-fill text-slate-600 dark:text-slate-400"></i>
-                    </div>
-                    <h3 class="font-semibold text-slate-900 dark:text-white text-sm">Thao tác nhanh</h3>
-                </div>
-                <div class="card-body">
-                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3">
-                        @can('create-penalties')
-                            <a href="{{ route('penalties.index') }}"
-                                class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50/50 dark:hover:bg-red-900/10 transition-colors text-center">
-                                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-red-50 dark:bg-red-900/30 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-hammer text-red-600 dark:text-red-400"></i>
-                                </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Tạo phiếu phạt</span>
-                            </a>
-                        @endcan
-                        @can('create-rewards')
-                            <a href="{{ route('rewards.index') }}"
-                                class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/10 transition-colors text-center">
-                                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-gift-fill text-emerald-600 dark:text-emerald-400"></i>
-                                </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Tạo thưởng điểm</span>
-                            </a>
-                        @endcan
-                        @can('create-employees')
-                            <a href="{{ route('employees.index') }}"
-                                class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-pcrm-300 dark:hover:border-pcrm-700 hover:bg-pcrm-50/50 dark:hover:bg-pcrm-900/10 transition-colors text-center">
-                                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-pcrm-50 dark:bg-pcrm-900/30 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-person-plus-fill text-pcrm-600 dark:text-pcrm-400"></i>
-                                </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Thêm nhân viên</span>
-                            </a>
-                        @endcan
-                        @can('create-shift-schedules')
-                            <a href="{{ route('shift-schedules.index') }}"
-                                class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-violet-300 dark:hover:border-violet-700 hover:bg-violet-50/50 dark:hover:bg-violet-900/10 transition-colors text-center">
-                                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-calendar2-week-fill text-violet-600 dark:text-violet-400"></i>
-                                </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Xếp ca làm</span>
-                            </a>
-                        @endcan
-                        @can('create-attendance-logs')
-                            <a href="{{ route('attendance-logs.index') }}"
-                                class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-sky-300 dark:hover:border-sky-700 hover:bg-sky-50/50 dark:hover:bg-sky-900/10 transition-colors text-center">
-                                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-clock-history text-sky-600 dark:text-sky-400"></i>
-                                </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Chấm công</span>
-                            </a>
-                        @endcan
-                        @can('view-reports')
-                            <a href="{{ route('reports.index') }}"
-                                class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-amber-300 dark:hover:border-amber-700 hover:bg-amber-50/50 dark:hover:bg-amber-900/10 transition-colors text-center">
-                                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
-                                    <i class="bi bi-file-earmark-bar-graph-fill text-amber-600 dark:text-amber-400"></i>
-                                </span>
-                                <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Xem báo cáo</span>
-                            </a>
-                        @endcan
-                        <a href="{{ route('redzone.index') }}"
-                            class="flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-3 rounded-xl border border-slate-100 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:bg-rose-50/50 dark:hover:bg-rose-900/10 transition-colors text-center">
-                            <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center shrink-0">
-                                <i class="bi bi-exclamation-octagon-fill text-rose-600 dark:text-rose-400"></i>
-                            </span>
-                            <span class="text-[11px] sm:text-xs font-medium text-slate-600 dark:text-slate-300 leading-tight">Xem Redzone</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
         </div>
 
-        <div id="dash-panel-reward-penalty" role="tabpanel" data-dash-tab-panel="reward-penalty" class="hidden">
+        <div id="dash-panel-reward-penalty" role="tabpanel" aria-labelledby="dash-tab-reward-penalty" data-dash-tab-panel="reward-penalty" class="hidden">
 
-            {{-- ─── Analytics: KPI Metrics Strip ──────────────────────────────────── --}}
+            {{-- Chỉ số thưởng phạt tháng hiện tại --}}
             @php $nowLabel = 'T.' . $now->month . '/' . $now->year; @endphp
-            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
-
-                {{-- Điểm trung bình --}}
-                <div class="card p-4 flex flex-col gap-3">
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Điểm
-                            TB
-                            tháng này</p>
-                        <span
-                            class="w-8 h-8 rounded-xl flex items-center justify-center
-                        {{ $avgScore >= 80 ? 'bg-emerald-50 dark:bg-emerald-900/30' : ($avgScore >= 60 ? 'bg-amber-50 dark:bg-amber-900/30' : 'bg-red-50 dark:bg-red-900/30') }}">
-                            <i
-                                class="bi bi-speedometer2 text-base
-                            {{ $avgScore >= 80 ? 'text-emerald-600 dark:text-emerald-400' : ($avgScore >= 60 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400') }}"></i>
-                        </span>
-                    </div>
-                    <div class="flex items-end gap-1.5">
-                        @php $scoreLabel = $avgScore >= 90 ? ['Xuất sắc','text-emerald-600 dark:text-emerald-400'] : ($avgScore >= 80 ? ['Tốt','text-emerald-500'] : ($avgScore >= 70 ? ['Khá','text-amber-500'] : ($avgScore >= 60 ? ['Trung bình','text-orange-500'] : ['Cần cải thiện','text-red-500']))); @endphp
-                        <span
-                            class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{{ $avgScore }}</span>
-                        <span class="text-sm text-slate-400 mb-0.5">/ 100</span>
-                        <span class="text-xs font-bold ml-auto {{ $scoreLabel[1] }}">{{ $scoreLabel[0] }}</span>
-                    </div>
-                    <div class="space-y-1.5">
-                        <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                            <div class="h-full rounded-full {{ $avgScore >= 80 ? 'bg-emerald-500' : ($avgScore >= 60 ? 'bg-amber-500' : 'bg-red-500') }}"
-                                style="width: {{ $avgScore }}%"></div>
-                        </div>
-                        <p class="text-xs text-slate-400">{{ $nowLabel }} · Toàn công ty ({{ $totalEmployees }} NV)
-                        </p>
-                    </div>
-                </div>
-
-                {{-- Tổng điểm bị trừ --}}
-                <div class="card p-4 flex flex-col gap-3">
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Điểm
-                            trừ
-                            tháng này</p>
-                        <span class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-900/30 flex items-center justify-center">
-                            <i class="bi bi-dash-circle-fill text-red-500 text-base"></i>
-                        </span>
-                    </div>
-                    <div class="flex items-end gap-1.5">
-                        <span class="text-3xl font-black text-red-600 dark:text-red-400 tracking-tight">
-                            -{{ number_format($totalPointsDeductedThisMonth) }}
-                        </span>
-                        <span class="text-sm text-slate-400 mb-0.5">pts</span>
-                    </div>
-                    <div>
-                        <p class="text-xs text-slate-400">Từ {{ $approvedPenalties }} phiếu phạt đã được duyệt</p>
-                        <div class="flex items-center gap-1.5 mt-2">
-                            <span
-                                class="inline-flex items-center gap-1 text-xs {{ $pendingPenalties > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400' }}">
-                                <i class="bi bi-hourglass-split text-xs"></i>
-                                {{ $pendingPenalties }} phiếu đang chờ duyệt
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Tỷ lệ phê duyệt --}}
-                <div class="card p-4 flex flex-col gap-3">
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tỷ lệ
-                            phê
-                            duyệt</p>
-                        <span class="w-8 h-8 rounded-xl bg-pcrm-50 dark:bg-pcrm-900/30 flex items-center justify-center">
-                            <i class="bi bi-check2-all text-pcrm-600 dark:text-pcrm-400 text-base"></i>
-                        </span>
-                    </div>
-                    <div class="flex items-end gap-1.5">
-                        <span
-                            class="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{{ $approvalRate }}</span>
-                        <span class="text-sm text-slate-400 mb-0.5">%</span>
-                    </div>
-                    <div class="space-y-1.5">
-                        <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                            <div class="h-full rounded-full bg-pcrm-500" style="width: {{ $approvalRate }}%"></div>
-                        </div>
-                        <p class="text-xs text-slate-400">{{ $approvedPenalties }} duyệt / {{ $totalPenaltiesThisMonth }}
-                            tổng phiếu</p>
-                    </div>
-                </div>
-
-                {{-- Tái phạm --}}
-                <div class="card p-4 flex flex-col gap-3">
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tái
-                            phạm
-                        </p>
-                        <span
-                            class="w-8 h-8 rounded-xl bg-orange-50 dark:bg-orange-900/30 flex items-center justify-center">
-                            <i class="bi bi-arrow-repeat text-orange-600 dark:text-orange-400 text-base"></i>
-                        </span>
-                    </div>
-                    <div class="flex items-end gap-1.5">
-                        <span
-                            class="text-3xl font-black {{ $repeatOffendersCount > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-slate-900 dark:text-white' }} tracking-tight">
-                            {{ $repeatOffendersCount }}
-                        </span>
-                        <span class="text-sm text-slate-400 mb-0.5">nhân viên</span>
-                    </div>
-                    <div>
-                        <p class="text-xs text-slate-400">Bị phạt ≥ 2 lần trong {{ $nowLabel }}</p>
-                        @if ($repeatOffendersCount > 0)
-                            <span
-                                class="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-orange-600 dark:text-orange-400">
-                                <i class="bi bi-exclamation-triangle-fill text-xs"></i> Cần chú ý
-                            </span>
-                        @else
-                            <span
-                                class="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                <i class="bi bi-shield-check text-xs"></i> Ổn định
-                            </span>
-                        @endif
-                    </div>
-                </div>
+            <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div class="rounded-xl bg-blue-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Điểm TB tháng này</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $avgScore }} <span class="text-sm font-normal text-white/75">/ 100</span></p><p class="mt-2 text-xs text-white/80">{{ $nowLabel }} · Toàn công ty ({{ $totalEmployees }} NV) · {{ $avgScore >= 90 ? 'Xuất sắc' : ($avgScore >= 80 ? 'Tốt' : ($avgScore >= 70 ? 'Khá' : ($avgScore >= 60 ? 'Trung bình' : 'Cần cải thiện'))) }}</p></div>
+                <div class="rounded-xl bg-rose-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Điểm trừ tháng này</p><p class="mt-2 text-3xl font-bold tabular-nums">-{{ number_format($totalPointsDeductedThisMonth) }} <span class="text-sm font-normal text-white/75">điểm</span></p><p class="mt-2 text-xs text-white/80">{{ $approvedPenalties }} phiếu đã duyệt · {{ $pendingPenalties }} chờ duyệt</p></div>
+                <div class="rounded-xl bg-emerald-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Tỷ lệ phê duyệt</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $approvalRate }}%</p><p class="mt-2 text-xs text-white/80">{{ $approvedPenalties }} duyệt / {{ $totalPenaltiesThisMonth }} tổng phiếu</p></div>
+                <div class="rounded-xl bg-amber-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Tái phạm</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $repeatOffendersCount }} <span class="text-sm font-normal text-white/75">nhân viên</span></p><p class="mt-2 text-xs text-white/80">Bị phạt từ 2 lần trong {{ $nowLabel }}</p></div>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div class="mb-6">
@@ -970,7 +699,7 @@
                             </div>
                         </div>
                         <div class="card-body flex flex-col items-center gap-5">
-                            <div class="relative" style="width:160px;height:160px;">
+                            <div class="relative w-[160px] h-[160px]">
                                 <canvas id="zonePieChart"></canvas>
                                 <div
                                     class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
@@ -1045,7 +774,7 @@
                             </div>
                         </div>
                         <div class="card-body flex flex-col gap-4">
-                            <div class="chart-container" style="height: 160px;">
+                            <div class="chart-container relative h-[160px]">
                                 <canvas id="avgScoreTrendChart"></canvas>
                             </div>
                             <div class="grid grid-cols-2 gap-3">
@@ -1091,7 +820,7 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <div class="chart-container" style="height: 190px;">
+                    <div class="chart-container relative h-[190px]">
                         <canvas id="dailyActivityChart"></canvas>
                     </div>
                 </div>
@@ -1113,7 +842,7 @@
                         </div>
                     </div>
                     <div class="card-body flex justify-center">
-                        <div style="width:190px;height:190px;">
+                        <div class="w-[190px] h-[190px]">
                             <canvas id="weekdayChart"></canvas>
                         </div>
                     </div>
@@ -1152,9 +881,9 @@
                                     </div>
                                     <div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-600 overflow-hidden">
                                         <div class="h-full flex">
-                                            <div class="bg-emerald-500 h-full" style="width:{{ $fApprovedPct }}%"></div>
-                                            <div class="bg-amber-400 h-full" style="width:{{ $fPendingPct }}%"></div>
-                                            <div class="bg-red-500 h-full" style="width:{{ $fRejectedPct }}%"></div>
+                                            <div class="bg-emerald-500 h-full w-[var(--w)]" style="--w: {{ $fApprovedPct }}%"></div>
+                                            <div class="bg-amber-400 h-full w-[var(--w)]" style="--w: {{ $fPendingPct }}%"></div>
+                                            <div class="bg-red-500 h-full w-[var(--w)]" style="--w: {{ $fRejectedPct }}%"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -1176,8 +905,8 @@
                                         </div>
                                     </div>
                                     <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                                        <div class="h-full rounded-full bg-emerald-500"
-                                            style="width:{{ $fApprovedPct }}%">
+                                        <div class="h-full rounded-full bg-emerald-500 w-[var(--w)]"
+                                            style="--w: {{ $fApprovedPct }}%">
                                         </div>
                                     </div>
                                 </div>
@@ -1199,7 +928,7 @@
                                         </div>
                                     </div>
                                     <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                                        <div class="h-full rounded-full bg-amber-400" style="width:{{ $fPendingPct }}%">
+                                        <div class="h-full rounded-full bg-amber-400 w-[var(--w)]" style="--w: {{ $fPendingPct }}%">
                                         </div>
                                     </div>
                                 </div>
@@ -1220,7 +949,7 @@
                                         </div>
                                     </div>
                                     <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                                        <div class="h-full rounded-full bg-red-500" style="width:{{ $fRejectedPct }}%">
+                                        <div class="h-full rounded-full bg-red-500 w-[var(--w)]" style="--w: {{ $fRejectedPct }}%">
                                         </div>
                                     </div>
                                 </div>
@@ -1231,8 +960,8 @@
                                 class="mt-5 flex items-center justify-between text-xs pt-4 border-t border-slate-100 dark:border-slate-700">
                                 <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ $fApprovedPct }}% đã
                                     duyệt</span>
-                                <span class="font-semibold text-amber-500">{{ $fPendingPct }}% đang chờ</span>
-                                <span class="font-semibold text-red-500">{{ $fRejectedPct }}% từ chối</span>
+                                <span class="font-semibold text-amber-700 dark:text-amber-400">{{ $fPendingPct }}% đang chờ</span>
+                                <span class="font-semibold text-red-700 dark:text-red-400">{{ $fRejectedPct }}% từ chối</span>
                             </div>
                         @endif
                     </div>
@@ -1395,8 +1124,8 @@
                                         <div class="flex items-center gap-2">
                                             <div
                                                 class="w-14 h-1.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                                                <div class="h-full rounded-full bg-rose-500"
-                                                    style="width: {{ min(100, max(0, $emp->total_score ?? 0)) }}%"></div>
+                                                <div class="h-full rounded-full bg-rose-500 w-[var(--w)]"
+                                                    style="--w: {{ min(100, max(0, $emp->total_score ?? 0)) }}%"></div>
                                             </div>
                                             <span
                                                 class="badge badge-danger font-bold text-xs min-w-[40px] text-center">{{ number_format($emp->total_score ?? 0) }}đ</span>
@@ -1525,8 +1254,8 @@
                                                     </span>
                                                     <div
                                                         class="w-14 h-1.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                                                        <div class="h-full rounded-full {{ $currentScore < 70 ? 'bg-red-500' : ($currentScore < 80 ? 'bg-orange-500' : 'bg-emerald-500') }}"
-                                                            style="width:{{ min(100, $currentScore) }}%"></div>
+                                                        <div class="h-full rounded-full {{ $currentScore < 70 ? 'bg-red-500' : ($currentScore < 80 ? 'bg-orange-500' : 'bg-emerald-500') }} w-[var(--w)]"
+                                                            style="--w: {{ min(100, $currentScore) }}%"></div>
                                                     </div>
                                                 </div>
                                             </td>
@@ -1544,41 +1273,15 @@
             @endif
         </div>
 
-        <div id="dash-panel-attendance" role="tabpanel" data-dash-tab-panel="attendance" class="hidden">
+        <div id="dash-panel-attendance" role="tabpanel" aria-labelledby="dash-tab-attendance" data-dash-tab-panel="attendance" class="hidden">
             {{-- ─── Chấm công hôm nay ───────────────────────────────────────────── --}}
             @can('view-attendance')
-                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-                    <div class="card p-4 flex flex-col gap-0.5">
-                        <p class="text-xs text-slate-400">Ca hôm nay</p>
-                        <p class="text-2xl font-black text-slate-800 dark:text-white">{{ $scheduledTodayCount ?? 0 }}</p>
-                    </div>
-                    <div class="card p-4 flex flex-col gap-0.5 bg-emerald-50/60 dark:bg-emerald-900/20">
-                        <p class="text-xs text-emerald-600 dark:text-emerald-400">Đã check-in</p>
-                        <p class="text-2xl font-black text-emerald-700 dark:text-emerald-400">{{ $checkedInTodayCount ?? 0 }}
-                        </p>
-                    </div>
-                    <div class="card p-4 flex flex-col gap-0.5">
-                        <p class="text-xs text-slate-400">Đã check-out</p>
-                        <p class="text-2xl font-black text-slate-800 dark:text-white">{{ $checkedOutTodayCount ?? 0 }}</p>
-                    </div>
-                    <div
-                        class="card p-4 flex flex-col gap-0.5 {{ ($lateTodayCount ?? 0) > 0 ? 'bg-amber-50/60 dark:bg-amber-900/20' : '' }}">
-                        <p
-                            class="text-xs {{ ($lateTodayCount ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}">
-                            Đi trễ</p>
-                        <p
-                            class="text-2xl font-black {{ ($lateTodayCount ?? 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-800 dark:text-white' }}">
-                            {{ $lateTodayCount ?? 0 }}</p>
-                    </div>
-                    <div
-                        class="card p-4 flex flex-col gap-0.5 {{ ($notCheckedInTodayCount ?? 0) > 0 ? 'bg-rose-50/60 dark:bg-rose-900/20' : '' }}">
-                        <p
-                            class="text-xs {{ ($notCheckedInTodayCount ?? 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' }}">
-                            Chưa check-in</p>
-                        <p
-                            class="text-2xl font-black {{ ($notCheckedInTodayCount ?? 0) > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-800 dark:text-white' }}">
-                            {{ $notCheckedInTodayCount ?? 0 }}</p>
-                    </div>
+                <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                    <div class="rounded-xl bg-blue-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Ca hôm nay</p><p class="mt-2 text-2xl font-bold tabular-nums">{{ $scheduledTodayCount ?? 0 }}</p></div>
+                    <div class="rounded-xl bg-emerald-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Đã check-in</p><p class="mt-2 text-2xl font-bold tabular-nums">{{ $checkedInTodayCount ?? 0 }}</p></div>
+                    <div class="rounded-xl bg-teal-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Đã check-out</p><p class="mt-2 text-2xl font-bold tabular-nums">{{ $checkedOutTodayCount ?? 0 }}</p></div>
+                    <div class="rounded-xl bg-amber-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Đi trễ</p><p class="mt-2 text-2xl font-bold tabular-nums">{{ $lateTodayCount ?? 0 }}</p></div>
+                    <div class="rounded-xl bg-rose-800 p-4 text-white"><p class="text-sm font-medium text-white/85">Chưa check-in</p><p class="mt-2 text-2xl font-bold tabular-nums">{{ $notCheckedInTodayCount ?? 0 }}</p></div>
                 </div>
 
                 {{-- Charts --}}
@@ -1594,7 +1297,7 @@
                             </div>
                         </div>
                         <div class="card-body flex flex-col items-center gap-4">
-                            <div style="width:160px;height:160px;">
+                            <div class="w-[160px] h-[160px]">
                                 <canvas id="attendanceStatusChart"></canvas>
                             </div>
                             <div class="w-full space-y-1.5">
@@ -1634,7 +1337,7 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <div class="chart-container" style="height: 220px;">
+                            <div class="chart-container relative h-[220px]">
                                 <canvas id="attendanceWeekChart"></canvas>
                             </div>
                         </div>
@@ -1754,7 +1457,7 @@
                                                         {{ $log->check_in_at->format('H:i') }}</td>
                                                     <td class="table-td text-center">
                                                         <span class="badge badge-success inline-flex items-center gap-1">
-                                                            <i class="bi bi-record-circle-fill" style="font-size:0.5rem"></i>
+                                                            <i class="bi bi-record-circle-fill text-[0.5rem]"></i>
                                                             Đang làm
                                                         </span>
                                                     </td>
@@ -1805,11 +1508,11 @@
             $days = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
             $dateLabel = $days[$now->dayOfWeek] . ', ' . $now->format('d/m/Y');
 
-            $heroGradient = match (true) {
-                ($myTotalScore ?? 100) >= 90 => 'linear-gradient(135deg, #059669 0%, #047857 45%, #064e3b 100%)',
-                ($myTotalScore ?? 100) >= 80 => 'linear-gradient(135deg, #ca8a04 0%, #a16207 45%, #713f12 100%)',
-                ($myTotalScore ?? 100) >= 70 => 'linear-gradient(135deg, #ea580c 0%, #c2410c 45%, #7c2d12 100%)',
-                default => 'linear-gradient(135deg, #e11d48 0%, #be123c 45%, #881337 100%)',
+            $heroBgClass = match (true) {
+                ($myTotalScore ?? 100) >= 90 => 'bg-emerald-700',
+                ($myTotalScore ?? 100) >= 80 => 'bg-yellow-700',
+                ($myTotalScore ?? 100) >= 70 => 'bg-orange-700',
+                default => 'bg-rose-700',
             };
         @endphp
 
@@ -1821,23 +1524,13 @@
         {{-- ─── Hero Welcome Banner ────────────────────────────────────────────── --}}
         <div class="dashboard-personal-top-grid">
         <div class="dashboard-personal-main">
-        <div class="rounded-2xl overflow-hidden shadow-lg dash-hero {{ $employee && $canCheckinAttendance ? 'dashboard-personal-has-attendance' : '' }}" style="background: {{ $heroGradient }};">
+        <div class="rounded-2xl overflow-hidden dash-hero {{ $heroBgClass }} {{ $employee && $canCheckinAttendance ? 'dashboard-personal-has-attendance' : '' }}">
             <div class="relative px-4 py-4 md:px-10 md:py-10 overflow-hidden ">
-
-                {{-- Decorative blobs --}}
-                <div class="absolute inset-0 pointer-events-none">
-                    <div class="absolute -top-14 -right-14 w-60 h-60 rounded-full"
-                        style="background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%)"></div>
-                    <div class="absolute -bottom-12 left-1/4 w-48 h-48 rounded-full"
-                        style="background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%)"></div>
-                    <div class="absolute top-1/2 right-1/3 w-28 h-28 rounded-full"
-                        style="background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%)"></div>
-                </div>
-
                 <div class="relative grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
 
                     {{-- Identity --}}
                     <div class="dashboard-personal-identity min-w-0 lg:col-span-2">
+                        <x-mascot pose="welcome" :outlined="true" class="float-right ml-3 h-20 w-20 md:h-24 md:w-24" />
                         <p class="text-white/60 text-sm font-medium mb-1 flex items-center gap-1.5">
                             <i class="bi {{ $greetIcon }}"></i>
                             {{ $greeting }},
@@ -1847,37 +1540,33 @@
                         </h1>
                         <div class="flex flex-wrap items-center gap-2 mt-3">
                             <span
-                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90"
-                                style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.2);">
-                                <i class="bi bi-shield-fill text-xs" style="color:rgba(255,255,255,0.7)"></i>
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90 bg-white/15 border border-white/20">
+                                <i class="bi bi-shield-fill text-xs text-white/70"></i>
                                 {{ $roleName }}
                             </span>
                             @if ($employee?->team)
                                 <span
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90"
-                                    style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.2);">
-                                    <i class="bi bi-people-fill text-xs" style="color:rgba(255,255,255,0.7)"></i>
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90 bg-white/15 border border-white/20">
+                                    <i class="bi bi-people-fill text-xs text-white/70"></i>
                                     {{ $employee->team->name }}
                                 </span>
                             @endif
                             @if ($employee?->position)
                                 <span
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90"
-                                    style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.2);">
-                                    <i class="bi bi-briefcase-fill text-xs" style="color:rgba(255,255,255,0.7)"></i>
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90 bg-white/15 border border-white/20">
+                                    <i class="bi bi-briefcase-fill text-xs text-white/70"></i>
                                     {{ $employee->position->name }}
                                 </span>
                             @endif
                             @if ($employee?->branch)
                                 <span
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90"
-                                    style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.2);">
-                                    <i class="bi bi-building text-xs" style="color:rgba(255,255,255,0.7)"></i>
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white/90 bg-white/15 border border-white/20">
+                                    <i class="bi bi-building text-xs text-white/70"></i>
                                     {{ $employee->branch->name }}
                                 </span>
                             @endif
                         </div>
-                        <p class="mt-4 flex items-center gap-1.5 text-xs" style="color:rgba(255,255,255,0.45)">
+                        <p class="mt-4 flex items-center gap-1.5 text-xs text-white/70">
                             <i class="bi bi-calendar3"></i> {{ $dateLabel }}
                         </p>
                     </div>
@@ -1924,7 +1613,9 @@
                                                 <span class="attendance-rank-frame__kicker">HẠNG CHẤM CÔNG</span>
                                                 <span class="attendance-rank-frame__name">{{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}</span>
                                             </div>
-                                            <img class="attendance-rank-frame__crest" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
+                                            <button type="button" class="attendance-rank-frame__crest-button attendance-crest-trigger" data-attendance-showcase-open="rank" aria-label="Xem lớn huy hiệu {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}">
+                                                <img class="attendance-rank-frame__crest" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
+                                            </button>
                                             <div class="text-center">
                                                 <span
                                                     class="font-black text-4xl flex justify-center text-white items-center gap-1">
@@ -1936,25 +1627,22 @@
                                                     </p>
                                                     @if ($sched->shift ? $sched->shift->isWfh() : $sched->custom_is_wfh)
                                                         <span
-                                                            class="text-[10px] font-semibold text-white px-1.5 py-0.5 rounded-md shrink-0"
-                                                            style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25);">WFH</span>
+                                                            class="text-[10px] font-semibold text-white px-1.5 py-0.5 rounded-md shrink-0 bg-white/15 border border-white/25">WFH</span>
                                                     @endif
                                                 </div>
-                                                <p class="text-xs mt-0.5" style="color:rgba(255,255,255,0.6)">
+                                                <p class="text-xs mt-0.5 text-white/70">
                                                     {{ substr($sched->shift?->start_time ?? ($sched->custom_start_time ?? ''), 0, 5) }}–{{ substr($sched->shift?->end_time ?? ($sched->custom_end_time ?? ''), 0, 5) }}
                                                     @if ($sched->attendanceLog?->check_in_at)
                                                         · Vào lúc
                                                         {{ $sched->attendanceLog->check_in_at->format('H:i') }}
                                                         @if ($sched->attendanceLog->late_minutes > 0)
                                                             <span
-                                                                class="ml-1 text-white px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                                                                style="background:rgba(255,255,255,0.15);">trễ
+                                                                class="ml-1 text-white px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/15">trễ
                                                                 {{ $sched->attendanceLog->late_minutes }}p</span>
                                                         @endif
                                                     @elseif ($isMissed)
                                                         <span
-                                                            class="ml-1 text-white px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                                                            style="background:rgba(255,255,255,0.15);">đã kết thúc</span>
+                                                            class="ml-1 text-white px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/15">đã kết thúc</span>
                                                     @endif
                                                 </p>
                                             </div>
@@ -1963,7 +1651,7 @@
                                                 class="hidden mt-3 text-sm rounded-lg px-3 py-2 text-center"></div>
 
                                             @if ($isMissed)
-                                                <p class="text-xs text-center" style="color:rgba(255,255,255,0.7)">
+                                                <p class="text-xs text-center">
                                                     <i class="bi bi-exclamation-circle"></i>
                                                     Bạn chưa chấm công cho ca này. Liên hệ quản lý để được hỗ trợ.
                                                 </p>
@@ -2003,7 +1691,9 @@
                                                 <span class="attendance-rank-frame__kicker">HẠNG CHẤM CÔNG</span>
                                                 <span class="attendance-rank-frame__name">{{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}</span>
                                             </div>
-                                            <img class="attendance-rank-frame__crest" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
+                                            <button type="button" class="attendance-rank-frame__crest-button attendance-crest-trigger" data-attendance-showcase-open="rank" aria-label="Xem lớn huy hiệu {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}">
+                                                <img class="attendance-rank-frame__crest" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
+                                            </button>
                                             <p class="text-sm font-semibold text-white text-center">Ca ngoài lịch</p>
 
                                             <div id="attendanceMessage-0"
@@ -2054,9 +1744,9 @@
                 <div class="stat-card flex flex-col gap-3 dash-card-1">
                     <div class="flex items-start justify-between">
                         <div
-                            class="stat-icon-wrap {{ $isInRedzone ? 'bg-rose-50 dark:bg-rose-900/30' : 'bg-emerald-50 dark:bg-emerald-900/30' }}">
+                            class="stat-icon-wrap inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] {{ $isInRedzone ? 'icon-chip-danger' : 'icon-chip-success' }}">
                             <i
-                                class="bi bi-star-fill text-2xl {{ $isInRedzone ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}"></i>
+                                class="bi bi-star-fill text-2xl"></i>
                         </div>
                         <span
                             class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full
@@ -2078,8 +1768,8 @@
                             <span>100</span>
                         </div>
                         <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-                            <div class="h-full rounded-full dash-score-bar {{ $isInRedzone ? 'bg-rose-500' : 'bg-emerald-500' }}"
-                                style="width: {{ min(100, max(0, $myMonthScore)) }}%"></div>
+                            <div class="h-full rounded-full dash-score-bar {{ $isInRedzone ? 'bg-rose-500' : 'bg-emerald-500' }} w-[var(--w)]"
+                                style="--w: {{ min(100, max(0, $myMonthScore)) }}%"></div>
                         </div>
                     </div>
                 </div>
@@ -2088,9 +1778,9 @@
                 <div class="stat-card flex flex-col gap-3 dash-card-2">
                     <div class="flex items-start justify-between">
                         <div
-                            class="stat-icon-wrap {{ $myPenaltiesCount > 0 ? 'bg-amber-50 dark:bg-amber-900/30' : 'bg-slate-50 dark:bg-slate-800' }}">
+                            class="stat-icon-wrap inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] {{ $myPenaltiesCount > 0 ? 'icon-chip-warning' : 'icon-chip-neutral' }}">
                             <i
-                                class="bi bi-hammer text-2xl {{ $myPenaltiesCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' }}"></i>
+                                class="bi bi-hammer text-2xl"></i>
                         </div>
                         <span
                             class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
@@ -2111,8 +1801,8 @@
                 {{-- Xếp hạng --}}
                 <div class="stat-card flex flex-col gap-3 dash-card-3">
                     <div class="flex items-start justify-between">
-                        <div class="stat-icon-wrap bg-pcrm-50 dark:bg-pcrm-900/30">
-                            <i class="bi bi-trophy-fill text-2xl text-pcrm-600 dark:text-pcrm-400"></i>
+                        <div class="stat-icon-wrap inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] icon-chip-primary">
+                            <i class="bi bi-trophy-fill text-2xl"></i>
                         </div>
                         @if ($myRank && $myRank <= 3)
                             <span
@@ -2296,8 +1986,8 @@
                     const el = document.getElementById('attendanceMessage-' + (shiftScheduleId ?? 0));
                     if (!el) return;
                     el.textContent = message;
-                    el.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'bg-emerald-50', 'text-emerald-700');
-                    el.classList.add(isError ? 'bg-red-50' : 'bg-emerald-50', isError ? 'text-red-700' : 'text-emerald-700');
+                    el.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'bg-emerald-50', 'text-emerald-700', 'dark:bg-red-900/30', 'dark:text-red-300', 'dark:bg-emerald-900/30', 'dark:text-emerald-300');
+                    el.classList.add(isError ? 'bg-red-50' : 'bg-emerald-50', isError ? 'text-red-700' : 'text-emerald-700', isError ? 'dark:bg-red-900/30' : 'dark:bg-emerald-900/30', isError ? 'dark:text-red-300' : 'dark:text-emerald-300');
                 }
 
                 function quickOpenEarlyConfirmModal(message, onConfirm) {
@@ -2420,7 +2110,7 @@
                 };
 
                 var pieColors = [
-                    '#2F55E7', '#C98219', '#168A63', '#C94758',
+                    '#12296A', '#C98219', '#168A63', '#C94758',
                     '#6366f1', '#06b6d4', '#84cc16', '#ec4899'
                 ];
 
@@ -2825,7 +2515,7 @@
                                 backgroundColor: isDark ? 'rgba(92,129,246,0.15)' : 'rgba(47,85,231,0.08)',
                                 borderWidth: 2.5,
                                 pointRadius: 4,
-                                pointBackgroundColor: isDark ? '#5c81f6' : '#2F55E7',
+                                pointBackgroundColor: isDark ? '#5c81f6' : '#12296A',
                                 tension: 0.4,
                                 fill: true,
                                 spanGaps: true,

@@ -12,12 +12,12 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã</th>
-                            <th class="table-th" data-mcard-title>Lỗi vi phạm</th>
-                            <th class="table-th">Mô tả</th>
-                            <th class="table-th text-right">Điểm trừ</th>
-                            <th class="table-th">Trạng thái</th>
-                            <th class="table-th">Ngày tạo</th>
+                            <x-th-sort column="code" label="Mã" />
+                            <x-th-sort column="violation" label="Lỗi vi phạm" data-mcard-title />
+                            <x-th-sort column="description" label="Mô tả" />
+                            <x-th-sort column="points" label="Điểm trừ" class="text-right" />
+                            <x-th-sort column="status" label="Trạng thái" />
+                            <x-th-sort column="created_at" label="Ngày tạo" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>

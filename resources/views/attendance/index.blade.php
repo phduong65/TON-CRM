@@ -50,7 +50,7 @@
 
         {{-- ── Hero: đồng hồ ────────────────────────────────────────────────── --}}
         <div class="rounded-2xl overflow-hidden shadow-lg relative"
-             style="background: linear-gradient(135deg, var(--hx-2563EB, #2563eb) 0%, var(--hx-1D4ED8, #1d4ed8) 50%, var(--hx-1E3A8A, #1e3a8a) 100%);">
+             style="background: linear-gradient(135deg, var(--hx-12296A, #12296A) 0%, var(--hx-0E2158, #0E2158) 50%, var(--hx-1E3A8A, #1e3a8a) 100%);">
 
             {{-- Decorative blobs --}}
             <div class="absolute inset-0 pointer-events-none">
@@ -285,77 +285,6 @@
                 </div>
             </div>
         @endif
-        {{-- ── Truy cập nhanh ──────────────────────────────────────────────── --}}
-        <div>
-            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3 px-1">
-                Truy cập nhanh
-            </p>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                <a href="{{ route('profile.show') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-pcrm-50 dark:bg-pcrm-900/30 flex items-center justify-center">
-                        <i class="bi bi-person text-lg text-pcrm-600 dark:text-pcrm-400"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Hồ sơ của tôi</span>
-                </a>
-
-                <a href="{{ route('rankings.index') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center">
-                        <i class="bi bi-trophy text-lg text-amber-600 dark:text-amber-400"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Bảng xếp hạng</span>
-                </a>
-
-                <a href="{{ route('notifications.index') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center">
-                        <i class="bi bi-bell text-lg text-sky-600 dark:text-sky-400"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Thông báo</span>
-                </a>
-
-                @can('view-shift-schedules')
-                <a href="{{ route('shift-schedules.index') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center">
-                        <i class="bi bi-calendar-week text-lg text-violet-600 dark:text-violet-400"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Xếp ca</span>
-                </a>
-                @endcan
-
-                @can('view-shifts')
-                <a href="{{ route('shifts.index') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
-                        <i class="bi bi-clock-history text-lg text-emerald-600 dark:text-emerald-400"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Ca làm việc</span>
-                </a>
-                @endcan
-
-                @can('view-attendance-locations')
-                <a href="{{ route('attendance-locations.index') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center">
-                        <i class="bi bi-geo-alt text-lg text-rose-600 dark:text-rose-400"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Điểm chấm công</span>
-                </a>
-                @endcan
-
-                @can('view-attendance')
-                <a href="{{ route('attendance-logs.index') }}" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                        <i class="bi bi-clipboard-check text-lg text-slate-600 dark:text-slate-300"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Báo cáo chấm công</span>
-                </a>
-                @endcan
-
-                {{-- <a href="/html/Luat_Thuong_Phat_NhanVien.html" target="_blank" class="stat-card !p-4 flex flex-col items-center text-center gap-2 group">
-                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
-                        <i class="bi bi-file-earmark-text text-lg text-slate-600 dark:text-slate-300"></i>
-                    </div>
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Nội quy công ty</span>
-                </a> --}}
-            </div>
-        </div>
     </div>
 @endsection
 

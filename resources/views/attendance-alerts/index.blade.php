@@ -26,6 +26,7 @@
             'excused'    => ['Đã miễn', $statusCounts['excused'] ?? 0],
             'all'        => ['Tất cả', $statusCounts->sum()],
         ];
+        $tabIcons = ['unresolved' => 'bi-exclamation-circle', 'open' => 'bi-eye-slash', 'seen' => 'bi-eye', 'resolved' => 'bi-check-circle', 'excused' => 'bi-shield-check', 'all' => 'bi-grid'];
         $statusBadge = [
             'open'     => 'badge-warning',
             'seen'     => 'badge-info',
@@ -46,16 +47,34 @@
         ]);
     @endphp
 
-    <div class="card">
-        {{-- Tab trạng thái: lọc qua GET, giữ nguyên các bộ lọc khác --}}
-        <nav class="status-tabs" aria-label="Lọc theo trạng thái">
-            @foreach ($statusTabs as $key => [$label, $count])
-                <a href="{{ route('attendance-alerts.index', $tabQuery($key)) }}"
-                   class="status-tab {{ $status === $key ? 'is-active' : '' }}" @if ($status === $key) aria-current="page" @endif>
-                    {{ $label }} <span class="status-tab-count">{{ number_format($count) }}</span>
+    <div class="mb-5">
+        <div class="mb-3"><h2 class="text-sm font-bold text-slate-900 dark:text-white">Tổng quan cảnh báo</h2><p class="mt-1 text-xs text-slate-500">Số liệu theo phạm vi quản lý và bộ lọc hiện tại.</p></div>
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach([
+                ['Cần xử lý', $unresolvedCount, 'bi-exclamation-triangle', 'bg-rose-800', 'Chưa xử lý hoặc đã xác nhận', 'unresolved'],
+                ['Chưa xem', $statusCounts['open'] ?? 0, 'bi-eye-slash', 'bg-amber-800', 'Nhân viên chưa xác nhận', 'open'],
+                ['Đã bổ sung', $statusCounts['resolved'] ?? 0, 'bi-check-circle', 'bg-emerald-800', 'Đã bổ sung chấm công', 'resolved'],
+                ['Đã miễn', $statusCounts['excused'] ?? 0, 'bi-shield-check', 'bg-pcrm-800', 'Cảnh báo đã được miễn', 'excused'],
+            ] as [$label, $count, $icon, $background, $description, $cardStatus])
+                <a href="{{ route('attendance-alerts.index', $tabQuery($cardStatus)) }}" class="{{ $background }} rounded-xl p-4 text-white shadow-sm transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pcrm-600" @if($status === $cardStatus) aria-current="page" @endif>
+                    <div class="flex items-center justify-between gap-3"><span class="text-sm font-semibold">{{ $label }}</span><span class="grid h-9 w-9 place-items-center rounded-lg bg-white/15"><i class="bi {{ $icon }} text-lg" aria-hidden="true"></i></span></div>
+                    <p class="mt-2 text-2xl font-bold tabular-nums">{{ number_format($count) }}</p><p class="mt-1 text-xs text-white/80">{{ $description }}</p>
                 </a>
             @endforeach
-        </nav>
+        </div>
+    </div>
+
+    <nav class="mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800" aria-label="Lọc theo trạng thái">
+            @foreach ($statusTabs as $key => [$label, $count])
+                <a href="{{ route('attendance-alerts.index', $tabQuery($key)) }}"
+                   class="{{ $status === $key ? 'btn-primary' : 'btn-secondary' }} h-11 justify-center px-4 text-sm" @if ($status === $key) aria-current="page" @endif>
+                    <i class="bi {{ $tabIcons[$key] }}" aria-hidden="true"></i> {{ $label }} <span class="rounded-md {{ $status === $key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200' }} px-2 py-0.5 text-xs tabular-nums">{{ number_format($count) }}</span>
+                </a>
+            @endforeach
+    </nav>
+
+    <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-700"><div><h2 class="text-sm font-bold">Danh sách cảnh báo <span class="ml-1 rounded-md bg-pcrm-50 px-2 py-1 text-xs text-pcrm-700 dark:bg-pcrm-950 dark:text-pcrm-200">{{ number_format($alerts->total()) }}</span></h2><p class="mt-1 text-xs text-slate-500">{{ $statusTabs[$status][0] ?? 'Tất cả' }} · Theo dõi và xử lý lượt chấm công thiếu.</p></div></div>
 
         <x-table-toolbar :paginator="$alerts" label="cảnh báo">
             <x-slot:info>
@@ -97,10 +116,10 @@
                     <caption class="sr-only">Danh sách cảnh báo thiếu check-in / check-out — {{ $statusTabs[$status][0] ?? 'Tất cả' }}</caption>
                     <thead>
                         <tr>
-                            <th class="table-th" scope="col" data-mcard-title>Nhân viên</th>
-                            <th class="table-th" scope="col">Ca làm việc</th>
-                            <th class="table-th" scope="col">Cảnh báo</th>
-                            <th class="table-th" scope="col">Trạng thái</th>
+                            <x-th-sort column="employee" label="Nhân viên" scope="col" data-mcard-title />
+                            <x-th-sort column="shift" label="Ca làm việc" scope="col" />
+                            <x-th-sort column="alert" label="Cảnh báo" scope="col" />
+                            <x-th-sort column="status" label="Trạng thái" scope="col" />
                             <th class="table-th text-right" scope="col">Thao tác</th>
                         </tr>
                     </thead>
@@ -158,13 +177,13 @@
                                             @can('manage-attendance-alerts')
                                                 <button type="button"
                                                     onclick="openExcuseModal({{ $alert->id }}, {{ \Illuminate\Support\Js::from($emp?->name) }}, {{ \Illuminate\Support\Js::from(($sch?->work_date?->format('d/m/Y') ?? '') . ' (' . ($sch?->shift?->name ?? 'Ca linh hoạt') . ')') }}, {{ \Illuminate\Support\Js::from($alert->alertTypeLabel()) }})"
-                                                    class="btn-ghost btn-sm" title="Miễn cảnh báo">
+                                                    class="btn-secondary btn-sm" title="Miễn cảnh báo">
                                                     <i class="bi bi-shield-check"></i> Miễn
                                                 </button>
                                             @endcan
                                             @can('create-attendance-logs')
-                                                <a href="{{ route('attendance-logs.index', ['employee_id' => $emp?->id, 'work_date' => $sch?->work_date?->toDateString()]) }}"
-                                                    class="btn-ghost btn-sm text-pcrm-600 dark:text-pcrm-400" title="Chuyển tới trang chấm công để bổ sung log">
+                                                <a href="{{ route('attendance-logs.index', ['employee_id' => $emp?->id, 'date_from' => $sch?->work_date?->toDateString(), 'date_to' => $sch?->work_date?->toDateString(), 'view' => 'history']) }}"
+                                                    class="btn-primary btn-sm" title="Chuyển tới trang chấm công để bổ sung log">
                                                     <i class="bi bi-plus-circle"></i> Bổ sung log
                                                 </a>
                                             @endcan

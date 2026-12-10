@@ -83,12 +83,12 @@
                     <caption class="sr-only">Danh sách phiếu phạt{{ $currentStatus ? ' — ' . ($statusMeta[$currentStatus][0] ?? $currentStatus) : '' }}</caption>
                     <thead>
                         <tr>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Mã phiếu</th>
-                            <th class="table-th min-w-[170px] xl:min-w-[190px]" scope="col" data-mcard-title>Nhân viên / Đội</th>
-                            <th class="table-th" scope="col">Vi phạm</th>
-                            <th class="table-th text-right" scope="col">Điểm / Tiền</th>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Thời gian</th>
-                            <th class="table-th" scope="col">Trạng thái</th>
+                            <x-th-sort column="code" label="Mã phiếu" class="lg:max-xl:hidden" scope="col" />
+                            <x-th-sort column="employee" label="Nhân viên / Đội" class="min-w-[170px] xl:min-w-[190px]" scope="col" data-mcard-title />
+                            <x-th-sort column="violation" label="Vi phạm" scope="col" />
+                            <x-th-sort column="points" label="Điểm / Tiền" class="text-right" scope="col" />
+                            <x-th-sort column="created_at" label="Thời gian" class="lg:max-xl:hidden" scope="col" />
+                            <x-th-sort column="status" label="Trạng thái" scope="col" />
                             <th class="table-th text-right" scope="col">Thao tác</th>
                         </tr>
                     </thead>
@@ -190,7 +190,11 @@
                                                     <i class="bi bi-arrow-counterclockwise"></i>
                                                 </button>
                                             @endcan
-                                            @if ($penalty->employee?->user_id === auth()->id())
+                                            @if (auth()->user()->can('create-appeals')
+                                                && \App\Models\Appeal::isWithinWindow($penalty)
+                                                && ($penalty->employee?->user_id === auth()->id()
+                                                    || $penalty->members->contains(fn($m) => !$m->refunded_at && $m->employee?->user_id === auth()->id()))
+                                                && !$penalty->appeals->contains('appellant_id', auth()->id()))
                                                 <button type="button" title="Khiếu nại" aria-label="Khiếu nại phiếu {{ $code }}"
                                                     onclick="openAppealPenaltyModal({{ $penalty->id }}, {{ Illuminate\Support\Js::from($code) }})"
                                                     class="row-action">

@@ -7,7 +7,7 @@
 
     <tr>
         @foreach($headers as $h)
-            <td style="background-color:#2563eb; color:#ffffff; font-weight:bold; font-size:12px; padding:6px 8px; text-align:center; border:1px solid #1d4ed8;">
+            <td style="background-color:#12296A; color:#ffffff; font-weight:bold; font-size:12px; padding:6px 8px; text-align:center; border:1px solid #0E2158;">
                 {{ $h }}
             </td>
         @endforeach

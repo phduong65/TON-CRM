@@ -38,11 +38,14 @@ class MonthlyEmployeeScore extends Model
         return $this->belongsTo(Employee::class);
     }
 
-    public static function computeZone(int $score): string
+    /**
+     * @param array{0:int,1:int,2:int}|null $thresholds [green, yellow, orange] — truyền sẵn để tránh đọc Setting lặp trong vòng lặp
+     */
+    public static function computeZone(int $score, ?array $thresholds = null): string
     {
-        $greenMin  = (int) Setting::getValue('greenzone_min', 90);
-        $yellowMin = (int) Setting::getValue('yellowzone_min', 80);
-        $orangeMin = (int) Setting::getValue('orangezone_min', 70);
+        $greenMin  = $thresholds[0] ?? (int) Setting::getValue('greenzone_min', 90);
+        $yellowMin = $thresholds[1] ?? (int) Setting::getValue('yellowzone_min', 80);
+        $orangeMin = $thresholds[2] ?? (int) Setting::getValue('orangezone_min', 70);
 
         if ($score >= $greenMin)  return 'green';
         if ($score >= $yellowMin) return 'yellow';
@@ -102,6 +105,15 @@ class MonthlyEmployeeScore extends Model
                 'zone'            => 'green',
             ]
         );
+    }
+
+    /** Hoàn điểm đã trừ cho (nhân viên, tháng, năm) nếu có bản ghi tháng đó. Dùng chung cho thu hồi/xoá phiếu/khiếu nại. */
+    public static function refundFor(int $employeeId, int $points, int $month, int $year): void
+    {
+        $record = static::where('employee_id', $employeeId)->where('month', $month)->where('year', $year)->first();
+        if ($record) {
+            $record->refundDeduction($points);
+        }
     }
 
     public function deduct(int $points): void

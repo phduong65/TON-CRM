@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -11,8 +12,7 @@ class BranchesController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Branch::withCount('teams', 'employees')
-            ->orderBy('name');
+        $query = Branch::withCount('teams', 'employees');
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -22,6 +22,15 @@ class BranchesController extends Controller
         if ($request->filled('status')) {
             $query->where('is_active', $request->status === '1');
         }
+
+        TableSort::apply($query, $request, [
+            'code' => 'code',
+            'name' => 'name',
+            'address' => 'address',
+            'teams_count' => 'teams_count',
+            'employees_count' => 'employees_count',
+            'status' => 'is_active',
+        ], 'name');
 
         $branches = $query->paginate(15)->withQueryString();
         return view('branches.index', compact('branches'));

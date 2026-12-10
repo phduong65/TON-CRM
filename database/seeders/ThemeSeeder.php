@@ -20,7 +20,7 @@ class ThemeSeeder extends Seeder
                 'end_at'   => null,
                 'scope'    => ['login', 'app_header', 'dashboard_greeting', 'notification'],
                 'config'   => [
-                    'colors'   => ['accent' => '#2563EB', 'accentContrast' => '#FFFFFF', 'bgTint' => 'transparent'],
+                    'colors'   => ['accent' => '#12296A', 'accentContrast' => '#FFFFFF', 'bgTint' => 'transparent'],
                     'content'  => [
                         'loginGreeting'     => 'Chào mừng trở lại',
                         'loginSubtitle'     => 'Quản lý nhân sự, điểm thưởng và kỷ luật — tất cả tại một nơi.',
@@ -192,7 +192,7 @@ class ThemeSeeder extends Seeder
                 'end_at'   => '2026-11-03 23:59:59',
                 'scope'    => ['login', 'app_header', 'dashboard_greeting'],
                 'config'   => [
-                    'colors'   => ['accent' => '#2563EB', 'accentContrast' => '#FFFFFF', 'bgTint' => 'transparent'],
+                    'colors'   => ['accent' => '#12296A', 'accentContrast' => '#FFFFFF', 'bgTint' => 'transparent'],
                     'content'  => [
                         'loginGreeting'     => '🎉 Chúc mừng sinh nhật TON Capital',
                         'loginSubtitle'     => 'Cùng chúc mừng ngày thành lập và chặng đường phát triển vững mạnh!',

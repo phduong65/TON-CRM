@@ -180,6 +180,10 @@ class GoogleSheetsService
                 'is_active'      => $isActive,
             ];
 
+            if ($id && Regulation::where('id', $id)->where('is_system', true)->exists()) {
+                continue; // quy chế hệ thống (đánh giá khách): không ghi đè qua import
+            }
+
             if ($id && Regulation::where('id', $id)->exists()) {
                 Regulation::where('id', $id)->update($data);
                 $updated++;
@@ -221,6 +225,14 @@ class GoogleSheetsService
                 'money_deducted' => $moneyDed,
                 'is_active'      => $isActive,
             ];
+
+            // Vi phạm hệ thống (đánh giá khách) và dòng trỏ vào quy chế hệ thống: bỏ qua, không ghi đè.
+            if ($id && Violation::where('id', $id)->where('is_system', true)->exists()) {
+                continue;
+            }
+            if ($regulationId && Regulation::where('id', $regulationId)->where('is_system', true)->exists()) {
+                continue;
+            }
 
             if ($id && Violation::where('id', $id)->exists()) {
                 Violation::where('id', $id)->update($data);

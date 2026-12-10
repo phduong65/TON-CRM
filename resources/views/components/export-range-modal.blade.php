@@ -49,12 +49,12 @@
 
             <div id="{{ $id }}_customRange" class="hidden grid grid-cols-2 gap-3">
                 <div>
-                    <label class="form-label">Từ ngày</label>
-                    <input type="date" name="date_from" class="form-input">
+                    <label for="{{ $id }}_dateFrom" class="form-label">Từ ngày</label>
+                    <input type="date" id="{{ $id }}_dateFrom" name="date_from" class="form-input">
                 </div>
                 <div>
-                    <label class="form-label">Đến ngày</label>
-                    <input type="date" name="date_to" class="form-input">
+                    <label for="{{ $id }}_dateTo" class="form-label">Đến ngày</label>
+                    <input type="date" id="{{ $id }}_dateTo" name="date_to" class="form-input">
                 </div>
             </div>
 

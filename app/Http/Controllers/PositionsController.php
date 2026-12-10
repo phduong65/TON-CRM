@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Position;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +22,11 @@ class PositionsController extends Controller
             $query->where('is_active', $request->status === '1');
         }
 
+        TableSort::apply($query, $request, [
+            'name' => 'positions.name',
+            'employees_count' => 'employees_count',
+            'status' => 'positions.is_active',
+        ]);
         $positions = $query->paginate(15)->withQueryString();
 
         return view('positions.index', compact('positions'));

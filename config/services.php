@@ -35,8 +35,15 @@ return [
         ],
     ],
 
+    // Webhook báo phiếu phạt P-CRM -> n8n -> Zalo. URL trống = tắt hoàn toàn.
+    'pcrm_penalty_webhook' => [
+        'url'    => env('INTEGRATION_PENALTY_WEBHOOK_URL'),
+        'secret' => env('INTEGRATION_PENALTY_WEBHOOK_SECRET'),
+    ],
+
     // Firebase Cloud Messaging — thông báo đẩy Chrome khi có Notification mới trong app.
     // Xem App\Services\PushNotificationService và .env.example để biết cách lấy các giá trị bên dưới.
+
     'firebase' => [
         // env('FIREBASE_CREDENTIALS', default) chỉ áp dụng default khi biến KHÔNG tồn tại trong .env —
         // nếu .env có dòng "FIREBASE_CREDENTIALS=" (rỗng), env() trả về '' chứ không phải default.

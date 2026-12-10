@@ -2,17 +2,21 @@
     Ghi đè bảng màu thương hiệu theo theme lễ đang chạy để màu áp dụng TOÀN BỘ giao diện,
     không chỉ vài nút đọc --theme-accent:
       - Thang màu Tailwind pcrm-* / blue-* (→ colors.accent) và indigo-* (→ colors.accentSecondary)
-      - Các mã hex thương hiệu viết thẳng trong class (bg-[#2F55E7], from-[#0B1F5C], ...)
+      - Các mã hex thương hiệu viết thẳng trong class (bg-[#12296A], from-[#0B1F5C], ...)
     Chỉ render khi có theme lễ (không phải default) → giao diện mặc định giữ nguyên.
 --}}
 @php
     $pTheme = $activeTheme ?? null;
-    $pOn = $pTheme && !empty($pTheme['id']) && ($pTheme['slug'] ?? 'default') !== 'default';
+    $pIsDefault = $pTheme && ($pTheme['slug'] ?? 'default') === 'default';
+    // Theme lễ luôn ghi đè; theme mặc định chỉ ghi đè khi admin đã chọn màu khác màu gốc.
+    $pCustomDefault = $pIsDefault
+        && strcasecmp((string) ($pTheme['colors']['accent'] ?? ''), \App\Services\Theme\ThemeResolverService::DEFAULT_ACCENT) !== 0;
+    $pOn = $pTheme && ((!empty($pTheme['id']) && !$pIsDefault) || $pCustomDefault);
 @endphp
 @if ($pOn)
     @php
         $hex = fn($v, $d) => preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $v) ? $v : $d;
-        $acc = $hex($pTheme['colors']['accent'] ?? null, '#2F55E7');
+        $acc = $hex($pTheme['colors']['accent'] ?? null, '#12296A');
         $sec = $hex($pTheme['colors']['accentSecondary'] ?? null, $acc);
         $deep = $hex($pTheme['colors']['bannerBg'] ?? null, "color-mix(in srgb, $acc 35%, black)");
         $scale = fn($c) => [
@@ -33,9 +37,9 @@
         $a = $scale($acc);
         $s2 = $scale($sec);
         $hexMap = [
-            '2F55E7' => $acc, '2563EB' => $acc, '3B82F6' => $a[500], '5C81F6' => $a[500], '60A5FA' => $a[400],
+            '12296A' => $acc, '2563EB' => $acc, '3B82F6' => $a[500], '5C81F6' => $a[500], '60A5FA' => $a[400],
             '93C5FD' => $a[300], 'BFDBFE' => $a[200], 'C7D7FE' => $a[200], 'DBEAFE' => $a[100], 'E9EEFF' => $a[100],
-            'EFF6FF' => $a[50], 'EFF4FF' => $a[50], '1D4ED8' => $a[700], '2446CC' => $a[700], '1E40AF' => $a[800],
+            'EFF6FF' => $a[50], 'EFF4FF' => $a[50], '1D4ED8' => $a[700], '0E2158' => $a[700], '1E40AF' => $a[800],
             '1E3A8A' => $a[800], '0B1F5C' => $deep, '4F46E5' => $s2[600], '6366F1' => $s2[500],
         ];
         $props = ['bg' => 'background-color', 'text' => 'color', 'border' => 'border-color', 'fill' => 'fill', 'stroke' => 'stroke', 'ring' => '--tw-ring-color'];
@@ -54,7 +58,9 @@
         @if ($tint)
             html:not(.dark) body, html:not(.dark) .bg-\[\#EAF3FF\], html:not(.dark) .bg-\[\#F5F7FB\] { background-color: color-mix(in srgb, {{ $tint }} 75%, #F8FAFC) !important; }
         @endif
+        @unless ($pIsDefault)
         html.dark body { background-color: var(--color-slate-900) !important; }
+        @endunless
 
         {{-- Giao diện sáng: đổi toàn bộ class hex thương hiệu --}}
         @foreach ($hexMap as $h => $c)
@@ -68,7 +74,7 @@
 
         {{-- Giao diện tối: chỉ đổi màu nhấn đậm (nút, viền, icon nền). Không đụng chữ / nền nhạt / navy đậm để
              các biến thể dark: của Tailwind vẫn có hiệu lực. Không dùng !important. --}}
-        @foreach (['2F55E7', '2563EB', '3B82F6', '5C81F6', '1D4ED8', '2446CC', '4F46E5', '6366F1'] as $h)
+        @foreach (['12296A', '2563EB', '3B82F6', '5C81F6', '1D4ED8', '0E2158', '4F46E5', '6366F1'] as $h)
             html.dark .bg-\[\#{{ $h }}\]:not([class*="dark:bg-"]) { background-color: {{ $hexMap[$h] }}; }
             html.dark .border-\[\#{{ $h }}\]:not([class*="dark:border-"]) { border-color: {{ $hexMap[$h] }}; }
             html.dark .from-\[\#{{ $h }}\]:not([class*="dark:from-"]) { --tw-gradient-from: {{ $hexMap[$h] }}; }

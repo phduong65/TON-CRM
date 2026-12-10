@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Mail\PasswordResetMail;
 use Database\Factories\UserFactory;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -53,7 +56,25 @@ class User extends Authenticatable
             'theme' => 'string',
             'streak_character' => 'string',
             'status' => 'string',
+            'last_login_at' => 'datetime',
+            'must_change_password' => 'boolean',
+            'password_set_at' => 'datetime',
+            'provisioned_at' => 'datetime',
+            'invited_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Mail đặt lại mật khẩu bằng tiếng Việt (thay cho notification mặc định của Laravel).
+     * Lỗi SMTP không được làm hỏng luồng quên mật khẩu — chỉ ghi log.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        try {
+            Mail::to($this->email)->send(new PasswordResetMail($this, (string) $token));
+        } catch (\Throwable $e) {
+            Log::error('Failed to send password-reset email: ' . $e->getMessage());
+        }
     }
 
     public function employee(): HasOne

@@ -1,7 +1,6 @@
-<div id="quickAttendanceSuccessModal" data-attendance-rank="{{ $attendanceTree['rank_key'] ?? 'rookie' }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-emerald-950/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="quickAttendanceSuccessTitle" aria-describedby="quickAttendanceSuccessMessage">
-    <div class="attendance-success-panel relative w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-200 bg-[#fffbe9] p-6 text-center shadow-2xl dark:border-emerald-800 dark:bg-[#123328]">
-        <div class="absolute -left-12 -top-12 h-36 w-36 rounded-full bg-emerald-300/40 blur-3xl" aria-hidden="true"></div>
-        <div class="relative mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"><i class="bi bi-check-lg text-2xl" aria-hidden="true"></i></div>
+<div id="quickAttendanceSuccessModal" data-attendance-rank="{{ $attendanceTree['rank_key'] ?? 'rookie' }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-emerald-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="quickAttendanceSuccessTitle" aria-describedby="quickAttendanceSuccessMessage">
+    <div class="attendance-success-panel relative w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-200 bg-amber-50 p-6 text-center shadow-2xl dark:border-emerald-800 dark:bg-emerald-950">
+        <x-mascot pose="success" class="relative mx-auto mb-2 h-20 w-20" />
         <p class="relative text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">Bạn đồng hành chấm công</p>
         <h2 id="quickAttendanceSuccessTitle" class="relative mt-1 text-xl font-black text-emerald-950 dark:text-white">Chấm công thành công!</h2>
         <div class="attendance-success-rank relative mx-auto mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold">
@@ -9,9 +8,6 @@
             <span id="quickAttendanceSuccessRankName">{{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}</span>
         </div>
         <div class="attendance-success-tree relative mx-auto mt-2 flex h-44 w-44 items-end justify-center" aria-hidden="true">
-            <span class="attendance-success-spark absolute left-3 top-6 text-amber-500">✦</span>
-            <span class="attendance-success-spark absolute right-2 top-12 text-amber-500">✦</span>
-            <span class="attendance-success-spark absolute right-8 top-1 text-emerald-500">✦</span>
             @php
                 $successImage = $attendanceTree['image'] ?? 'assets/images/streak-tree/seed.png';
                 $successImagePath = public_path($successImage);
@@ -25,6 +21,7 @@
     </div>
 </div>
 <style>
+    /* Giữ lại: keyframes và bộ chọn trạng thái do JS bật/tắt (is-growing/is-completing/is-wilting) — không biểu diễn được bằng utility. */
     .attendance-success-panel { animation: attendance-panel-in .42s cubic-bezier(.16,1,.3,1) both; }
     .attendance-success-tree.is-growing img { animation: attendance-tree-grow .95s cubic-bezier(.18,1.45,.36,1) both; }
     .attendance-success-tree.is-completing img { animation: attendance-tree-complete 1.15s cubic-bezier(.2,.8,.25,1) both; }

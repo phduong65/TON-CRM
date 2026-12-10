@@ -18,7 +18,7 @@
     </table>
 
     <a href="{{ $usersUrl }}"
-       style="display:inline-block; background-color:#2563EB; color:#FFFFFF; text-decoration:none; font-size:14px; font-weight:600; padding:12px 24px; border-radius:10px;">
+       style="display:inline-block; background-color:#12296A; color:#FFFFFF; text-decoration:none; font-size:14px; font-weight:600; padding:12px 24px; border-radius:10px;">
         Vào Quản lý người dùng để duyệt
     </a>
 

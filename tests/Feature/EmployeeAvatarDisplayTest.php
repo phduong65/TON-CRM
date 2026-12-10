@@ -33,7 +33,7 @@ class EmployeeAvatarDisplayTest extends TestCase
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
         $this->viewer = User::factory()->create();
-        foreach (['view-employees', 'view-attendance', 'view-redzone', 'view-penalties'] as $perm) {
+        foreach (['manage-hr-all-branches', 'view-employees', 'view-attendance', 'view-redzone', 'view-penalties'] as $perm) {
             $this->viewer->givePermissionTo(Permission::firstOrCreate(['name' => $perm]));
         }
 

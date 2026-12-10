@@ -94,12 +94,12 @@
             </p>
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="form-label">Giờ vào</label>
+                    <label for="dayDetailEditAttendanceCheckIn" class="form-label">Giờ vào</label>
                     <input type="time" id="dayDetailEditAttendanceCheckIn" name="check_in_at" class="form-input">
                     @error('check_in_at') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="form-label">Giờ ra</label>
+                    <label for="dayDetailEditAttendanceCheckOut" class="form-label">Giờ ra</label>
                     <input type="time" id="dayDetailEditAttendanceCheckOut" name="check_out_at" class="form-input">
                     @error('check_out_at') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
@@ -142,12 +142,12 @@
             </p>
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="form-label">Giờ vào</label>
+                    <label for="dayDetailCreateAttendanceCheckIn" class="form-label">Giờ vào</label>
                     <input type="time" id="dayDetailCreateAttendanceCheckIn" name="check_in_at" class="form-input">
                     @error('check_in_at') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="form-label">Giờ ra</label>
+                    <label for="dayDetailCreateAttendanceCheckOut" class="form-label">Giờ ra</label>
                     <input type="time" id="dayDetailCreateAttendanceCheckOut" name="check_out_at" class="form-input">
                     @error('check_out_at') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
@@ -212,7 +212,7 @@
                 actions += '<button type="button" class="btn-ghost btn-sm text-red-600 dark:text-red-400 day-detail-delete-btn" title="Xoá ca"><i class="bi bi-trash"></i></button>';
             }
             if (canSwap) {
-                actions += '<button type="button" class="btn-ghost btn-sm text-violet-600 dark:text-violet-400 day-detail-swap-btn" title="Đề xuất đổi ca"><i class="bi bi-arrow-left-right"></i></button>';
+                actions += '<button type="button" class="btn-ghost btn-sm text-pcrm-600 dark:text-pcrm-400 day-detail-swap-btn" title="Đề xuất đổi ca"><i class="bi bi-arrow-left-right"></i></button>';
             }
 
             return '' +
@@ -269,7 +269,7 @@
                     '<i class="bi bi-exclamation-triangle-fill"></i> Khác thiết bị chấm công</p>'
                 : '';
             const overtimeNote = a.overtime_hours > 0
-                ? '<p class="text-violet-700 dark:text-violet-300 text-xs flex items-center gap-1 mt-2">' +
+                ? '<p class="text-pcrm-700 dark:text-pcrm-300 text-xs flex items-center gap-1 mt-2">' +
                     '<i class="bi bi-clock-history"></i> Tăng ca đã duyệt: +' + a.overtime_hours + ' giờ</p>'
                 : '';
             const editBtn = perms.canEditAttendance

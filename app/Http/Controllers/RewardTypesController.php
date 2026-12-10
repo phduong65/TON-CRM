@@ -6,13 +6,14 @@ use App\Http\Requests\StoreRewardTypeRequest;
 use App\Http\Requests\UpdateRewardTypeRequest;
 use App\Models\RewardCategory;
 use App\Models\RewardType;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 
 class RewardTypesController extends Controller
 {
     public function index(Request $request)
     {
-        $query = RewardType::with('category')->withCount('rewards')->orderBy('name');
+        $query = RewardType::with('category')->withCount('rewards');
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -25,6 +26,15 @@ class RewardTypesController extends Controller
         if ($request->filled('reward_category_id')) {
             $query->where('reward_category_id', $request->reward_category_id);
         }
+
+        TableSort::apply($query, $request, [
+            'name' => 'reward_types.name',
+            'category' => fn($q, $d) => $q->orderBy(RewardCategory::select('name')->whereColumn('reward_categories.id', 'reward_types.reward_category_id')->limit(1), $d),
+            'description' => 'reward_types.description',
+            'default_points' => 'reward_types.default_points',
+            'rewards_count' => 'rewards_count',
+            'status' => 'reward_types.is_active',
+        ], 'name');
 
         $rewardTypes = $query->paginate(15)->withQueryString();
         $categories  = RewardCategory::active()->orderBy('name')->get();

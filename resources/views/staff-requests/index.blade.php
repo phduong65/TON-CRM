@@ -1,28 +1,28 @@
 @extends('layouts.admin')
 
 @section('title', 'Đơn & Phê duyệt')
-@unless ($isMobileView ?? false)
 @section('page-title', 'Đơn & Phê duyệt')
 @section('breadcrumb', 'Ca làm việc & Chấm công')
 @section('page-subtitle', 'Đơn nghỉ phép, đổi ca, tăng ca và điều chỉnh chấm công chờ xử lý')
 
 @section('page-actions')
-    <button onclick="openModal('createStaffRequestModal')" class="btn-primary h-9 text-xs font-black gap-1.5">
-        <i class="bi bi-plus-lg"></i>
-        <span>Tạo yêu cầu</span>
-    </button>
+    @if (! ($isMobileView ?? false) || auth()->user()->canAny(['create-staff-requests', 'create-leave-requests', 'create-shift-swaps']))
+        <button type="button" onclick="openModal('createStaffRequestModal')" class="btn-primary h-9 text-xs gap-1.5">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Tạo yêu cầu</span>
+        </button>
+    @endif
 @endsection
-@endunless
 
 @section('content')
     @php
         $mobileUi = (bool) ($isMobileView ?? false);
         $typeDots = [
-            'attendance_correction' => 'bg-sky-500',
+            'attendance_correction' => 'bg-slate-500',
             'business_trip'         => 'bg-amber-500',
             'late_early'            => 'bg-orange-500',
             'leave'                 => 'bg-pcrm-500',
-            'time_change'           => 'bg-violet-500',
+            'time_change'           => 'bg-pcrm-300',
             'overtime'              => 'bg-rose-500',
             'shift_swap'            => 'bg-emerald-500',
         ];
@@ -36,11 +36,11 @@
             'shift_swap'            => 'Đổi ca làm',
         ];
         $typeColors = [
-            'attendance_correction' => 'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400',
+            'attendance_correction' => 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300',
             'business_trip'         => 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
             'late_early'            => 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400',
             'leave'                 => 'bg-pcrm-100 dark:bg-pcrm-900/30 text-pcrm-700 dark:text-pcrm-400',
-            'time_change'           => 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400',
+            'time_change'           => 'bg-pcrm-50 dark:bg-pcrm-900/20 text-pcrm-800 dark:text-pcrm-300',
             'overtime'              => 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
             'shift_swap'            => 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400',
         ];
@@ -63,39 +63,31 @@
         ]);
     @endphp
 
+    <section class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan yêu cầu">
+        <div class="rounded-2xl bg-pcrm-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Tổng yêu cầu</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($statusCounts->sum()) }}</p><p class="mt-1 text-xs text-white/85">Tất cả trạng thái · theo bộ lọc khác</p></div>
+        <div class="rounded-2xl bg-amber-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Chờ duyệt</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($statusCounts['pending'] ?? 0) }}</p><p class="mt-1 text-xs text-white/85">Yêu cầu đang chờ xử lý</p></div>
+        <div class="rounded-2xl bg-emerald-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Đã duyệt</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($statusCounts['approved'] ?? 0) }}</p><p class="mt-1 text-xs text-white/85">Yêu cầu đã được duyệt</p></div>
+    </section>
     <div class="card {{ $mobileUi ? '!bg-transparent !border-0 !shadow-none !rounded-none' : '' }}">
         {{-- Mobile: header + tab trạng thái + bộ lọc (concept phương án 01) --}}
         @php
             $monthOptions = collect(range(0, 11))->map(fn ($i) => now()->startOfMonth()->subMonths($i));
             $currentMonth = request('month');
-            $mSelect = 'w-full h-10 rounded-xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 text-[13px] text-[#334155] dark:text-slate-300 pl-3 pr-7 truncate';
         @endphp
         @if ($mobileUi)
-        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-blue-100/70 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.07)]" aria-labelledby="srMobileTitle">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <i class="bi bi-file-earmark-text text-blue-600 text-xl"></i>
-                    <h1 id="srMobileTitle" class="text-[13px] font-extrabold uppercase tracking-wide text-[#0B1F5C] dark:text-slate-200 truncate">Đơn &amp; Phê duyệt</h1>
-                </div>
-                @canany(['create-staff-requests', 'create-leave-requests', 'create-shift-swaps'])
-                    <button type="button" onclick="openModal('createStaffRequestModal')" class="shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)] active:scale-95 transition">
-                        <i class="bi bi-plus-lg"></i> Tạo yêu cầu
-                    </button>
-                @endcanany
-            </div>
-
-            <nav class="flex gap-2 overflow-x-auto mt-4 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Lọc theo trạng thái">
+        <section class="card p-4" aria-label="Lọc đơn theo trạng thái">
+            <nav class="flex gap-2 overflow-x-auto -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Lọc theo trạng thái">
                 @php $mTabs = ['' => 'Tất cả'] + $statusTabs; @endphp
                 @foreach ($mTabs as $key => $label)
                     @continue($key === 'cancelled' && ($statusCounts[$key] ?? 0) === 0)
                     @php
                         $isActiveTab = ($key === '' && !$currentStatus) || ($key !== '' && $currentStatus === $key);
                         $cnt = $key === '' ? $statusCounts->sum() : ($statusCounts[$key] ?? 0);
-                        $cntClass = $isActiveTab ? 'bg-white/25 text-white' : ($key === 'pending' ? 'bg-amber-400 text-white' : ($key === 'approved' ? 'bg-sky-400 text-white' : 'bg-slate-200 text-slate-600'));
+                        $cntClass = $isActiveTab ? 'bg-white/25 text-white' : ($key === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : ($key === 'approved' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300'));
                     @endphp
                     <a href="{{ route('staff-requests.index', $key === '' ? $withQuery([], ['status']) : $withQuery(['status' => $key])) }}"
                        @if ($isActiveTab) aria-current="page" @endif
-                       class="shrink-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl text-[13px] transition active:scale-95 {{ $isActiveTab ? 'bg-blue-600 text-white font-bold shadow-[0_4px_12px_rgba(37,99,235,0.3)]' : 'bg-[#F1F5FF] dark:bg-slate-800 text-[#334155] dark:text-slate-300 font-medium' }}">
+                       class="shrink-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 {{ $isActiveTab ? 'bg-pcrm-600 text-white font-bold' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium' }}">
                         {{ $label }}
                         <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold {{ $cntClass }}">{{ number_format($cnt) }}</span>
                     </a>
@@ -103,9 +95,9 @@
             </nav>
 
             @if ($isApprover)
-                <button type="button" onclick="toggleFilterDrawer(true)" class="mt-3 inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 text-[13px] text-[#334155] dark:text-slate-300">
-                    <i class="bi bi-funnel"></i> Bộ lọc
-                    @if (request()->anyFilled(['branch_id', 'team_id', 'employee_id']))<span class="w-2 h-2 rounded-full bg-blue-600" aria-hidden="true"></span>@endif
+                <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary mt-3 h-10 gap-1.5">
+                    <i class="bi bi-funnel" aria-hidden="true"></i> Bộ lọc
+                    @if (request()->anyFilled(['branch_id', 'team_id', 'employee_id']))<span class="w-2 h-2 rounded-full bg-pcrm-600" aria-hidden="true"></span>@endif
                 </button>
             @endif
         </section>
@@ -113,6 +105,7 @@
 
         @unless ($mobileUi)
         <div>
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6"><div><h2 class="text-base font-bold text-slate-900 dark:text-white">Danh sách yêu cầu</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Theo dõi trạng thái và xử lý từng yêu cầu của nhân viên.</p></div><span class="rounded-lg bg-pcrm-50 px-3 py-1.5 text-xs font-semibold tabular-nums text-pcrm-700 dark:bg-slate-800 dark:text-pcrm-200">{{ number_format($requests->total()) }} yêu cầu</span></div>
         {{-- Tab trạng thái (số đếm theo loại đang chọn) --}}
         <nav class="status-tabs" aria-label="Lọc theo trạng thái">
             <a href="{{ route('staff-requests.index', $withQuery([], ['status'])) }}"
@@ -173,12 +166,12 @@
                     <caption class="sr-only">Danh sách yêu cầu của nhân viên</caption>
                     <thead>
                         <tr>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Mã</th>
-                            @if ($isApprover)<th class="table-th min-w-[150px] 2xl:min-w-[170px]" scope="col">Nhân viên</th>@endif
-                            <th class="table-th" scope="col">Loại</th>
+                            <x-th-sort column="code" label="Mã" class="lg:max-xl:hidden" scope="col" />
+                            @if ($isApprover)<x-th-sort column="employee" label="Nhân viên" class="min-w-[150px] 2xl:min-w-[170px]" scope="col" />@endif
+                            <x-th-sort column="type" label="Loại" scope="col" data-mcard-title />
                             <th class="table-th" scope="col">Ngày / thời gian</th>
                             <th class="table-th lg:max-xl:hidden" scope="col">Nội dung</th>
-                            <th class="table-th" scope="col">Trạng thái</th>
+                            <x-th-sort column="status" label="Trạng thái" scope="col" />
                             <th class="table-th text-right" scope="col">Thao tác</th>
                         </tr>
                     </thead>
@@ -191,7 +184,7 @@
                                         <div class="flex items-center gap-2.5">
                                             <x-employee-avatar :employee="$r['employee']" size="w-8 h-8" />
                                             <div class="min-w-0">
-                                                <p class="font-medium text-slate-900 dark:text-white">{{ $r['employee']?->name ?? '—' }}</p>
+                                                <p class="font-semibold text-slate-900 dark:text-white">{{ $r['employee']?->name ?? '—' }}</p>
                                                 <p class="text-xs text-slate-500 dark:text-slate-400">{{ $r['employee']?->team?->name ?? ($r['employee']?->branch?->name ?? '—') }}</p>
                                             </div>
                                         </div>
@@ -204,22 +197,22 @@
                                 <td class="table-td text-sm lg:max-xl:hidden">
                                     <div class="max-w-xs lg:max-2xl:max-w-[10rem] truncate text-slate-600 dark:text-slate-300" title="{{ $r['summary'] }}">{{ $r['summary'] }}</div>
                                     @if ($r['status'] === 'rejected' && $r['rejection_reason'])
-                                        <div class="max-w-xs lg:max-2xl:max-w-[10rem] truncate text-xs text-[#C94758]" title="{{ $r['rejection_reason'] }}">Lý do: {{ $r['rejection_reason'] }}</div>
+                                        <div class="max-w-xs lg:max-2xl:max-w-[10rem] truncate text-xs text-redzone-600 dark:text-redzone-400" title="{{ $r['rejection_reason'] }}">Lý do: {{ $r['rejection_reason'] }}</div>
                                     @endif
                                 </td>
                                 <td class="table-td whitespace-normal min-w-[7rem]">
                                     <span class="badge {{ $r['status_badge'] }}">{{ $r['status_label'] }}</span>
                                     @if (!empty($r['correction_outcome_label']))
-                                        <span class="mt-1 block text-[11px] font-medium {{ $r['correction_outcome_label'] === 'Đã tha lỗi' ? 'text-[#168A63]' : 'text-slate-500' }}">{{ $r['correction_outcome_label'] }}</span>
+                                        <span class="mt-1 block text-[11px] font-medium {{ $r['correction_outcome_label'] === 'Đã tha lỗi' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400' }}">{{ $r['correction_outcome_label'] }}</span>
                                     @endif
                                     @if ($r['status'] !== 'pending' && $r['reviewer']?->name)
-                                        <span class="mt-1 block max-w-[8rem] truncate text-[11px] text-slate-400" title="Xử lý bởi {{ $r['reviewer']->name }}">bởi {{ $r['reviewer']->name }}</span>
+                                        <span class="mt-1 block max-w-[8rem] truncate text-[11px] text-slate-500 dark:text-slate-400" title="Xử lý bởi {{ $r['reviewer']->name }}">bởi {{ $r['reviewer']->name }}</span>
                                     @endif
                                 </td>
                                 <td class="table-td text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-0.5" onclick="event.stopPropagation()">
                                         @if ($r['status'] === 'pending')
-                                            @can($r['approve_permission'])
+                                            @if($r['can_approve'] ?? auth()->user()->can($r['approve_permission']))
                                                 @if ($r['type_key'] === 'late_early')
                                                     <button type="button" class="row-action row-action-success" title="Duyệt" aria-label="Duyệt yêu cầu {{ $r['code'] }}"
                                                             onclick="openApproveLateEarlyModal({{ Illuminate\Support\Js::from($r['approve_route']) }}, {{ Illuminate\Support\Js::from($r['code']) }})">
@@ -235,7 +228,7 @@
                                                         onclick="openRejectStaffRequestModal({{ Illuminate\Support\Js::from($r['reject_route']) }}, {{ Illuminate\Support\Js::from($r['code']) }})">
                                                     <i class="bi bi-x-lg"></i>
                                                 </button>
-                                            @endcan
+                                            @endif
                                             @if ($r['can_manage_own'])
                                                 <button type="button" class="row-action row-action-danger" title="Huỷ yêu cầu" aria-label="Huỷ yêu cầu {{ $r['code'] }}"
                                                         onclick="openCancelStaffRequestModal({{ Illuminate\Support\Js::from($r['destroy_route']) }}, {{ Illuminate\Support\Js::from($r['code']) }})">
@@ -261,14 +254,14 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $isApprover ? 7 : 6 }}" class="table-td py-16 text-center text-slate-400 dark:text-slate-500">
-                                    <i class="bi bi-inbox mb-3 block text-4xl" aria-hidden="true"></i>
-                                    <p class="text-sm font-medium text-slate-600 dark:text-slate-300">{{ ($currentStatus || $currentType || $activeFilters) ? 'Không có yêu cầu nào khớp bộ lọc' : 'Chưa có yêu cầu nào' }}</p>
-                                    @if ($currentStatus || $currentType || $activeFilters)
-                                        <a href="{{ route('staff-requests.index') }}" class="mt-3 inline-flex items-center gap-1.5 text-sm text-pcrm-600 dark:text-pcrm-400 hover:underline">
-                                            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Xoá bộ lọc
-                                        </a>
-                                    @endif
+                                <td colspan="{{ $isApprover ? 7 : 6 }}" class="table-td p-0">
+                                    <x-empty-state icon="bi-inbox" :title="($currentStatus || $currentType || $activeFilters) ? 'Không có yêu cầu nào khớp bộ lọc' : 'Chưa có yêu cầu nào'">
+                                        @if ($currentStatus || $currentType || $activeFilters)
+                                            <a href="{{ route('staff-requests.index') }}" class="btn-ghost btn-sm">
+                                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Xoá bộ lọc
+                                            </a>
+                                        @endif
+                                    </x-empty-state>
                                 </td>
                             </tr>
                         @endforelse
@@ -288,10 +281,10 @@
                     'shift_swap' => 'bi-arrow-left-right',
                 ];
                 $statusPill = [
-                    'pending' => ['bg-[#FFF4E5] text-[#D97706]', 'bi-clock'],
-                    'approved' => ['bg-emerald-50 text-emerald-700', 'bi-check-circle'],
-                    'rejected' => ['bg-red-50 text-red-700', 'bi-x-circle'],
-                    'cancelled' => ['bg-slate-100 text-slate-600', 'bi-slash-circle'],
+                    'pending' => ['badge-warning', 'bi-clock'],
+                    'approved' => ['badge-success', 'bi-check-circle'],
+                    'rejected' => ['badge-danger', 'bi-x-circle'],
+                    'cancelled' => ['badge-neutral', 'bi-slash-circle'],
                 ];
             @endphp
             @if ($mobileUi)
@@ -299,43 +292,42 @@
                 @forelse ($requests as $r)
                     @php [$pillClass, $pillIcon] = $statusPill[$r['status']] ?? $statusPill['cancelled']; @endphp
                     <article onclick="openRequestDetailModal('{{ $r['source'] }}', {{ $r['id'] }})"
-                             class="cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border border-blue-100/70 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.07)] active:scale-[0.99] transition">
+                             class="card cursor-pointer p-4">
                         <div class="flex items-start gap-3">
-                            <i class="bi {{ $typeIcons[$r['type_key']] ?? 'bi-file-earmark-text' }} text-[26px] text-blue-600 w-9 text-center shrink-0 leading-none mt-1"></i>
+                            <i class="bi {{ $typeIcons[$r['type_key']] ?? 'bi-file-earmark-text' }} text-[26px] text-pcrm-600 dark:text-pcrm-400 w-9 text-center shrink-0 leading-none mt-1" aria-hidden="true"></i>
                             <div class="min-w-0 flex-1">
-                                <h2 class="text-lg font-bold text-[#0B1F5C] dark:text-white truncate">{{ $r['type_label'] }}</h2>
-                                <p class="text-xs text-[#475569] dark:text-slate-400 break-all">Mã đơn: #{{ $r['code'] }}</p>
+                                <h2 class="text-lg font-bold text-slate-900 dark:text-white truncate">{{ $r['type_label'] }}</h2>
+                                <p class="text-xs text-slate-600 dark:text-slate-400 break-all">Mã đơn: #{{ $r['code'] }}</p>
                             </div>
-                            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold {{ $pillClass }}"><i class="bi {{ $pillIcon }}"></i> {{ $r['status_label'] }}</span>
+                            <span class="badge shrink-0 gap-1 {{ $pillClass }}"><i class="bi {{ $pillIcon }}" aria-hidden="true"></i> {{ $r['status_label'] }}</span>
                         </div>
                         <dl class="mt-3 pt-1 border-t border-slate-100 dark:border-slate-800 text-[13px]">
                             @if ($isApprover)
                                 <div class="grid grid-cols-[1.25rem_5.5rem_minmax(0,1fr)] items-start gap-x-2 py-1.5">
-                                    <i class="bi bi-person text-[#64748B] text-center"></i>
-                                    <dt class="text-[#475569] dark:text-slate-400">Nhân viên</dt>
-                                    <dd class="min-w-0 text-[#1E293B] dark:text-slate-200 truncate">{{ $r['employee']?->name ?? '—' }}</dd>
+                                    <i class="bi bi-person text-slate-500 dark:text-slate-400 text-center" aria-hidden="true"></i>
+                                    <dt class="text-slate-600 dark:text-slate-400">Nhân viên</dt>
+                                    <dd class="min-w-0 text-slate-800 dark:text-slate-200 truncate">{{ $r['employee']?->name ?? '—' }}</dd>
                                 </div>
                             @endif
                             @foreach (collect($r['details'] ?? [])->take(2) as $row)
                                 <div class="grid grid-cols-[1.25rem_5.5rem_minmax(0,1fr)] items-start gap-x-2 py-1.5">
-                                    <i class="bi {{ $row['icon'] }} text-[#64748B] text-center"></i>
-                                    <dt class="text-[#475569] dark:text-slate-400">{{ $row['label'] }}</dt>
-                                    <dd class="min-w-0 text-[#1E293B] dark:text-slate-200">{{ $row['value'] }}</dd>
+                                    <i class="bi {{ $row['icon'] }} text-slate-500 dark:text-slate-400 text-center" aria-hidden="true"></i>
+                                    <dt class="text-slate-600 dark:text-slate-400">{{ $row['label'] }}</dt>
+                                    <dd class="min-w-0 text-slate-800 dark:text-slate-200">{{ $row['value'] }}</dd>
                                 </div>
                             @endforeach
                             @if ($r['status'] === 'rejected' && $r['rejection_reason'])
                                 <div class="grid grid-cols-[1.25rem_5.5rem_minmax(0,1fr)] items-start gap-x-2 py-1.5">
-                                    <i class="bi bi-exclamation-circle text-red-500 text-center"></i>
-                                    <dt class="text-[#475569]">Lý do từ chối</dt>
-                                    <dd class="min-w-0 text-red-600 line-clamp-2">{{ $r['rejection_reason'] }}</dd>
+                                    <i class="bi bi-exclamation-circle text-redzone-600 dark:text-redzone-400 text-center" aria-hidden="true"></i>
+                                    <dt class="text-slate-600 dark:text-slate-400">Lý do từ chối</dt>
+                                    <dd class="min-w-0 text-redzone-600 dark:text-redzone-400 line-clamp-2">{{ $r['rejection_reason'] }}</dd>
                                 </div>
                             @endif
                         </dl>
                     </article>
                 @empty
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-blue-100 dark:border-slate-800 text-center text-sm text-slate-500 dark:text-slate-400">
-                        <i class="bi bi-inbox mb-2 block text-3xl text-blue-300" aria-hidden="true"></i>
-                        {{ ($currentStatus || $currentType || $activeFilters || request('month')) ? 'Không có yêu cầu nào khớp bộ lọc' : 'Chưa có yêu cầu nào' }}
+                    <div class="card">
+                        <x-empty-state icon="bi-inbox" :title="($currentStatus || $currentType || $activeFilters || request('month')) ? 'Không có yêu cầu nào khớp bộ lọc' : 'Chưa có yêu cầu nào'" />
                     </div>
                 @endforelse
             </div>
@@ -345,7 +337,7 @@
                 @forelse ($requests as $r)
                     <li>
                         <button type="button" onclick="openRequestDetailModal('{{ $r['source'] }}', {{ $r['id'] }})"
-                                class="flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                                class="flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pcrm-500"
                                 aria-label="Xem yêu cầu {{ $r['code'] }}">
                             <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full {{ $typeDots[$r['type_key']] ?? 'bg-slate-400' }}" aria-hidden="true"></span>
                             <span class="min-w-0 flex-1">
@@ -356,15 +348,14 @@
                                 <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                                     @if ($isApprover){{ $r['type_label'] }} · @endif{{ $r['work_date_label'] }}
                                 </span>
-                                <span class="mt-0.5 block truncate text-xs text-slate-400">{{ $r['summary'] }}</span>
+                                <span class="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">{{ $r['summary'] }}</span>
                             </span>
                             <i class="bi bi-chevron-right mt-1 text-slate-400" aria-hidden="true"></i>
                         </button>
                     </li>
                 @empty
-                    <li class="px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
-                        <i class="bi bi-inbox mb-2 block text-3xl text-slate-300" aria-hidden="true"></i>
-                        {{ ($currentStatus || $currentType || $activeFilters) ? 'Không có yêu cầu nào khớp bộ lọc' : 'Chưa có yêu cầu nào' }}
+                    <li>
+                        <x-empty-state icon="bi-inbox" :title="($currentStatus || $currentType || $activeFilters) ? 'Không có yêu cầu nào khớp bộ lọc' : 'Chưa có yêu cầu nào'" />
                     </li>
                 @endforelse
             </ul>
@@ -379,44 +370,39 @@
 @endsection
 
 @push('modals')
-<!-- Request Detail Modal -->
+{{-- Chi tiết yêu cầu: nạp qua fetch (openRequestDetailModal), nút ở chân do JS dựng vào #dtModalActions --}}
 <div id="requestDetailModal" class="hidden fixed inset-0 bg-black/50 z-[120] flex items-center justify-center p-2 sm:p-4"
      onclick="if(event.target===this)closeModal('requestDetailModal')">
-    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
-        <!-- Modal Header -->
-        <div class="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-slate-700">
-            <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <i class="bi bi-file-earmark-text text-pcrm-600"></i> Chi tiết yêu cầu <span id="dtRequestCode" class="font-mono text-slate-550 text-sm"></span>
-            </h3>
-            <button aria-label="Đóng" onclick="closeModal('requestDetailModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
+    <div class="pcrm-dialog max-w-lg" role="dialog" aria-modal="true" aria-labelledby="dtRequestTitle">
+        <div class="pcrm-dialog-head">
+            <span class="pcrm-dialog-icon icon-chip-primary" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+            <div class="min-w-0 flex-1">
+                <h3 id="dtRequestTitle" class="pcrm-dialog-title">Chi tiết yêu cầu <span id="dtRequestCode" class="font-mono text-sm text-slate-500 dark:text-slate-400"></span></h3>
+            </div>
+            <button type="button" onclick="closeModal('requestDetailModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
 
-        <!-- Modal Body -->
-        <div class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
-            <!-- Employee Info -->
-            <div id="dtEmployeeSection" class="flex items-center gap-3 p-3 bg-slate-50/50 dark:bg-slate-900/20 rounded-xl border border-slate-100 dark:border-slate-800/60 hidden">
+        <div class="pcrm-dialog-body space-y-4">
+            <div id="dtEmployeeSection" class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-900/30 rounded-xl border border-slate-200 dark:border-slate-700 hidden">
                 <div class="w-9 h-9 rounded-full bg-pcrm-100 dark:bg-pcrm-900/50 flex items-center justify-center text-pcrm-700 dark:text-pcrm-400 font-bold text-sm shrink-0 overflow-hidden">
                     <img id="dtEmployeeAvatarImg" src="" alt="" class="hidden w-full h-full object-cover">
                     <span id="dtEmployeeAvatar"></span>
                 </div>
                 <div class="min-w-0">
                     <h4 id="dtEmployeeName" class="font-bold text-slate-900 dark:text-white text-sm truncate"></h4>
-                    <p id="dtEmployeeBranch" class="text-[10px] text-slate-400 dark:text-slate-550 truncate"></p>
+                    <p id="dtEmployeeBranch" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
                 </div>
             </div>
 
-            <!-- Fields Grid -->
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wide">Loại yêu cầu</label>
+                    <p class="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Loại yêu cầu</p>
                     <div class="mt-1">
                         <span id="dtRequestTypeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full"></span>
                     </div>
                 </div>
                 <div>
-                    <label class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wide">Trạng thái</label>
+                    <p class="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Trạng thái</p>
                     <div class="mt-1">
                         <span id="dtRequestStatusBadge" class="badge"></span>
                     </div>
@@ -424,23 +410,22 @@
             </div>
 
             <div>
-                <label class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wide">Thời gian áp dụng</label>
+                <p class="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Thời gian áp dụng</p>
                 <p id="dtRequestTime" class="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-1"></p>
             </div>
 
             <div id="dtLeaveShiftsSection" class="hidden">
-                <label class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wide">Ca xin nghỉ</label>
+                <p class="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Ca xin nghỉ</p>
                 <ul id="dtLeaveShiftsList" class="mt-1 space-y-1.5"></ul>
             </div>
 
-            <div class="p-3 bg-slate-50/50 dark:bg-slate-900/20 rounded-xl border border-slate-100 dark:border-slate-800/60 space-y-1">
-                <label class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wide">Nội dung / Lý do</label>
-                <p id="dtRequestSummary" class="text-xs text-slate-700 dark:text-slate-350 leading-relaxed break-words whitespace-pre-wrap"></p>
+            <div class="p-3 bg-slate-50 dark:bg-slate-900/30 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
+                <p class="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 tracking-wide">Nội dung / Lý do</p>
+                <p id="dtRequestSummary" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed break-words whitespace-pre-wrap"></p>
             </div>
 
-            <!-- Outcomes & Reviewer Info -->
-            <div id="dtOutcomeSection" class="p-3 bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-150/40 rounded-xl space-y-1 hidden">
-                <label class="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wide">Kết quả phê duyệt</label>
+            <div id="dtOutcomeSection" class="p-3 bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 rounded-xl space-y-1 hidden">
+                <p class="text-xs uppercase font-semibold text-emerald-700 dark:text-emerald-400 tracking-wide">Kết quả phê duyệt</p>
                 <div class="flex items-center gap-2 mt-1">
                     <span id="dtOutcomeBadge" class="badge text-xs"></span>
                 </div>
@@ -450,20 +435,18 @@
                 Người duyệt: <strong id="dtReviewerName"></strong>
             </div>
 
-            <div id="dtRejectionSection" class="p-3 bg-red-50/50 dark:bg-red-950/15 border border-red-150/40 rounded-xl space-y-1 hidden">
-                <label class="text-[10px] uppercase font-bold text-red-600 dark:text-red-400 tracking-wide">Lý do từ chối</label>
-                <p id="dtRejectionReason" class="text-xs text-red-700 dark:text-red-400 break-words whitespace-pre-wrap"></p>
+            <div id="dtRejectionSection" class="p-3 bg-redzone-50 dark:bg-redzone-900/20 border border-redzone-200 dark:border-redzone-900/50 rounded-xl space-y-1 hidden">
+                <p class="text-xs uppercase font-semibold text-redzone-700 dark:text-redzone-400 tracking-wide">Lý do từ chối</p>
+                <p id="dtRejectionReason" class="text-sm text-redzone-700 dark:text-redzone-400 break-words whitespace-pre-wrap"></p>
             </div>
         </div>
 
-        <!-- Modal Footer Actions -->
-        <div id="dtModalActions" class="px-4 py-3 sm:px-6 bg-slate-50 dark:bg-slate-900/40 border-t border-slate-200 dark:border-slate-750 flex items-center justify-end gap-2 shrink-0">
-            <!-- Appended dynamically via JS -->
-        </div>
+        {{-- Nút thao tác được thêm động bằng JS --}}
+        <div id="dtModalActions" class="pcrm-dialog-foot justify-end"></div>
     </div>
 </div>
 
-<!-- Helper forms for modal actions -->
+{{-- Form ẩn dùng cho thao tác trong modal --}}
 <form id="modalApproveForm" method="POST" class="hidden">
     @csrf
 </form>
@@ -477,19 +460,19 @@
      onclick="if(event.target===this)closeModal('approveStaffRequestModal')">
     <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="approveSrTitle">
         <div class="pcrm-dialog-head">
-            <span class="pcrm-dialog-icon bg-[#e8f5ef] text-[#168A63] dark:bg-[#168A63]/20 dark:text-[#34d399]" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+            <span class="pcrm-dialog-icon icon-chip-success" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
             <div class="min-w-0 flex-1">
                 <h3 id="approveSrTitle" class="pcrm-dialog-title">Duyệt yêu cầu <span id="approveSrCode" class="font-mono"></span></h3>
                 <p id="approveSrSub" class="pcrm-dialog-sub"></p>
             </div>
-            <button type="button" onclick="closeModal('approveStaffRequestModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+            <button type="button" onclick="closeModal('approveStaffRequestModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <form id="approveSrForm" method="POST" class="pcrm-dialog-form">
             @csrf
             <div class="pcrm-dialog-foot justify-end">
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="closeModal('approveStaffRequestModal')" class="btn-secondary">Hủy</button>
-                    <button type="submit" class="btn-primary"><i class="bi bi-check2"></i> Xác nhận duyệt</button>
+                    <button type="submit" class="btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> Xác nhận duyệt</button>
                 </div>
             </div>
         </form>
@@ -500,12 +483,12 @@
      onclick="if(event.target===this)closeModal('cancelStaffRequestModal')">
     <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="cancelSrTitle">
         <div class="pcrm-dialog-head">
-            <span class="pcrm-dialog-icon bg-[#fde8ea] text-[#C94758] dark:bg-[#C94758]/20 dark:text-[#fb7185]" aria-hidden="true"><i class="bi bi-trash"></i></span>
+            <span class="pcrm-dialog-icon icon-chip-danger" aria-hidden="true"><i class="bi bi-trash"></i></span>
             <div class="min-w-0 flex-1">
                 <h3 id="cancelSrTitle" class="pcrm-dialog-title">Huỷ yêu cầu <span id="cancelSrCode" class="font-mono"></span></h3>
                 <p class="pcrm-dialog-sub">Yêu cầu chưa xử lý sẽ bị gỡ khỏi hàng đợi duyệt</p>
             </div>
-            <button type="button" onclick="closeModal('cancelStaffRequestModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg"></i></button>
+            <button type="button" onclick="closeModal('cancelStaffRequestModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <form id="cancelSrForm" method="POST" class="pcrm-dialog-form">
             @csrf
@@ -513,32 +496,31 @@
             <div class="pcrm-dialog-foot justify-end">
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="closeModal('cancelStaffRequestModal')" class="btn-secondary">Giữ lại</button>
-                    <button type="submit" class="btn-danger"><i class="bi bi-trash"></i> Huỷ yêu cầu</button>
+                    <button type="submit" class="btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Huỷ yêu cầu</button>
                 </div>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Overlay for filter drawer -->
-<div id="filterDrawerOverlay" class="fixed inset-0 bg-black/40 z-40 hidden opacity-0 transition-opacity duration-300 pointer-events-none" onclick="toggleFilterDrawer(false)"></div>
+{{-- Ngăn kéo bộ lọc bên phải (trượt vào bằng transform; không phải modal) --}}
+<div id="filterDrawerOverlay" class="fixed inset-0 bg-black/40 z-40 hidden opacity-0 transition-opacity duration-300 motion-reduce:transition-none pointer-events-none" onclick="toggleFilterDrawer(false)"></div>
 
-<!-- Right-Side Filter Drawer -->
-<aside id="filterDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+<aside id="filterDrawer" aria-label="Bộ lọc tìm kiếm" class="fixed inset-y-0 right-0 z-50 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 motion-reduce:transition-none ease-in-out flex flex-col">
     <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
-        <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
-            <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
+        <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
+            <i class="bi bi-funnel text-pcrm-600 dark:text-pcrm-400" aria-hidden="true"></i> Bộ lọc tìm kiếm
         </h3>
-        <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
-            <i class="bi bi-x-lg text-sm"></i>
+        <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="pcrm-dialog-close">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
     </div>
     <form action="{{ route('staff-requests.index') }}" method="GET" class="flex-1 flex flex-col overflow-y-auto">
         <div class="p-5 space-y-4 flex-1">
             @if($isApprover)
             <div>
-                <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Chi nhánh</label>
-                <select name="branch_id" class="form-input text-sm w-full">
+                <label for="srFilterBranch" class="form-label">Chi nhánh</label>
+                <select id="srFilterBranch" name="branch_id" class="form-input text-sm w-full">
                     <option value="">Tất cả</option>
                     @foreach($branches as $b)
                         <option value="{{ $b->id }}" @selected(request('branch_id') == $b->id)>{{ $b->name }}</option>
@@ -546,8 +528,8 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Đội nhóm</label>
-                <select name="team_id" class="form-input text-sm w-full">
+                <label for="srFilterTeam" class="form-label">Đội nhóm</label>
+                <select id="srFilterTeam" name="team_id" class="form-input text-sm w-full">
                     <option value="">Tất cả</option>
                     @foreach($teams as $t)
                         <option value="{{ $t->id }}" @selected(request('team_id') == $t->id)>{{ $t->name }}</option>
@@ -560,8 +542,8 @@
             </div>
             @endif
             <div>
-                <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Loại yêu cầu</label>
-                <select name="type" class="form-input text-sm w-full">
+                <label for="srFilterType" class="form-label">Loại yêu cầu</label>
+                <select id="srFilterType" name="type" class="form-input text-sm w-full">
                     <option value="">Tất cả</option>
                     <option value="attendance_correction" @selected(request('type') === 'attendance_correction')>Lượt chấm công</option>
                     <option value="business_trip" @selected(request('type') === 'business_trip')>Công tác/Ra ngoài</option>
@@ -573,8 +555,8 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Trạng thái</label>
-                <select name="status" class="form-input text-sm w-full">
+                <label for="srFilterStatus" class="form-label">Trạng thái</label>
+                <select id="srFilterStatus" name="status" class="form-input text-sm w-full">
                     <option value="">Tất cả</option>
                     <option value="pending" @selected(request('status') === 'pending')>Chờ duyệt</option>
                     <option value="approved" @selected(request('status') === 'approved')>Đã duyệt</option>
@@ -582,28 +564,27 @@
                 </select>
             </div>
         </div>
-        <div class="p-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-950/20 flex-shrink-0">
-            <button type="button" onclick="resetFilters()" class="btn-secondary flex-1 py-2.5 px-3 text-xs font-bold">Đặt lại</button>
-            <button type="submit" class="btn-primary flex-1 py-2.5 px-3 text-xs font-bold">Áp dụng</button>
+        <div class="p-5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-3 bg-slate-50 dark:bg-slate-950/30 flex-shrink-0">
+            <button type="button" onclick="resetFilters()" class="btn-secondary flex-1">Đặt lại</button>
+            <button type="submit" class="btn-primary flex-1">Áp dụng</button>
         </div>
     </form>
 </aside>
 
 <div id="createStaffRequestModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
      onclick="if(event.target===this)closeModal('createStaffRequestModal')">
-    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
-            <h3 class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <i class="bi bi-plus-circle text-pcrm-600"></i> Tạo yêu cầu
-            </h3>
-            <button aria-label="Đóng" onclick="closeModal('createStaffRequestModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
+    <div class="pcrm-dialog max-w-2xl" role="dialog" aria-modal="true" aria-labelledby="createSrTitle">
+        <div class="pcrm-dialog-head">
+            <span class="pcrm-dialog-icon icon-chip-primary" aria-hidden="true"><i class="bi bi-plus-circle"></i></span>
+            <div class="min-w-0 flex-1">
+                <h3 id="createSrTitle" class="pcrm-dialog-title">Tạo yêu cầu</h3>
+            </div>
+            <button type="button" onclick="closeModal('createStaffRequestModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
 
-        <div class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+        <div class="pcrm-dialog-body space-y-4">
             <div>
-                <label class="form-label">Loại yêu cầu <span class="text-red-500">*</span></label>
+                <label for="srTypeSelect" class="form-label">Loại yêu cầu <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                 <select id="srTypeSelect" class="form-input" onchange="srSwitchType(this.value)">
                     <option value="attendance_correction">Lượt chấm công</option>
                     <option value="business_trip">Công tác/Ra ngoài</option>
@@ -632,40 +613,40 @@
                 @endif
 
                 <div>
-                    <label class="form-label">Ngày <span class="text-red-500">*</span></label>
-                    <input type="date" name="work_date" class="form-input" required>
+                    <label for="srWorkDate" class="form-label">Ngày <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                    <input type="date" id="srWorkDate" name="work_date" class="form-input" required>
                 </div>
 
                 {{-- attendance_correction --}}
                 <div class="sr-field-group" data-type="attendance_correction">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Giờ vào (nếu cần sửa)</label>
-                            <input type="time" name="check_in_at" class="form-input">
+                            <label for="srCheckInAt" class="form-label">Giờ vào (nếu cần sửa)</label>
+                            <input type="time" id="srCheckInAt" name="check_in_at" class="form-input">
                         </div>
                         <div>
-                            <label class="form-label">Giờ ra (nếu cần sửa)</label>
-                            <input type="time" name="check_out_at" class="form-input">
+                            <label for="srCheckOutAt" class="form-label">Giờ ra (nếu cần sửa)</label>
+                            <input type="time" id="srCheckOutAt" name="check_out_at" class="form-input">
                         </div>
                     </div>
-                    <p class="text-xs text-slate-400 mt-1">Nhập ít nhất 1 trong 2 ô — hệ thống sẽ bổ sung/sửa lại lượt chấm công của ngày đã chọn.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Nhập ít nhất 1 trong 2 ô — hệ thống sẽ bổ sung/sửa lại lượt chấm công của ngày đã chọn.</p>
                 </div>
 
                 {{-- business_trip --}}
                 <div class="sr-field-group hidden" data-type="business_trip">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Từ giờ <span class="text-red-500">*</span></label>
-                            <input type="time" name="from_time" class="form-input">
+                            <label for="srBizFromTime" class="form-label">Từ giờ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="time" id="srBizFromTime" name="from_time" class="form-input">
                         </div>
                         <div>
-                            <label class="form-label">Đến giờ <span class="text-red-500">*</span></label>
-                            <input type="time" name="to_time" class="form-input">
+                            <label for="srBizToTime" class="form-label">Đến giờ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="time" id="srBizToTime" name="to_time" class="form-input">
                         </div>
                     </div>
                     <div class="mt-4">
-                        <label class="form-label">Địa điểm <span class="text-red-500">*</span></label>
-                        <input type="text" name="location" class="form-input" placeholder="VD: Gặp khách tại quận 1">
+                        <label for="srBizLocation" class="form-label">Địa điểm <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                        <input type="text" id="srBizLocation" name="location" class="form-input" placeholder="VD: Gặp khách tại quận 1">
                     </div>
                 </div>
 
@@ -673,15 +654,15 @@
                 <div class="sr-field-group hidden" data-type="late_early">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Loại <span class="text-red-500">*</span></label>
-                            <select name="mode" class="form-input">
+                            <label for="srLateMode" class="form-label">Loại <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <select id="srLateMode" name="mode" class="form-input">
                                 <option value="late">Đến muộn</option>
                                 <option value="early">Về sớm</option>
                             </select>
                         </div>
                         <div>
-                            <label class="form-label">Số phút <span class="text-red-500">*</span></label>
-                            <input type="number" name="minutes" class="form-input" min="1" max="480">
+                            <label for="srLateMinutes" class="form-label">Số phút <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="number" id="srLateMinutes" name="minutes" class="form-input" min="1" max="480">
                         </div>
                     </div>
                 </div>
@@ -690,12 +671,12 @@
                 <div class="sr-field-group hidden" data-type="time_change">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Giờ vào mới <span class="text-red-500">*</span></label>
-                            <input type="time" name="new_check_in" class="form-input">
+                            <label for="srNewCheckIn" class="form-label">Giờ vào mới <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="time" id="srNewCheckIn" name="new_check_in" class="form-input">
                         </div>
                         <div>
-                            <label class="form-label">Giờ ra mới <span class="text-red-500">*</span></label>
-                            <input type="time" name="new_check_out" class="form-input">
+                            <label for="srNewCheckOut" class="form-label">Giờ ra mới <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="time" id="srNewCheckOut" name="new_check_out" class="form-input">
                         </div>
                     </div>
                 </div>
@@ -704,27 +685,27 @@
                 <div class="sr-field-group hidden" data-type="overtime">
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Từ giờ <span class="text-red-500">*</span></label>
-                            <input type="time" name="ot_from_time" class="form-input">
+                            <label for="srOtFromTime" class="form-label">Từ giờ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="time" id="srOtFromTime" name="ot_from_time" class="form-input">
                         </div>
                         <div>
-                            <label class="form-label">Đến giờ <span class="text-red-500">*</span></label>
-                            <input type="time" name="ot_to_time" class="form-input">
+                            <label for="srOtToTime" class="form-label">Đến giờ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                            <input type="time" id="srOtToTime" name="ot_to_time" class="form-input">
                         </div>
                     </div>
-                    <p class="text-xs text-slate-400 mt-1">Sau khi được duyệt, số giờ tăng ca sẽ được cộng trực tiếp vào công của ngày đã chọn.
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sau khi được duyệt, số giờ tăng ca sẽ được cộng trực tiếp vào công của ngày đã chọn.
                         Nếu "Đến giờ" sớm hơn hoặc bằng "Từ giờ", hệ thống tự hiểu là tăng ca qua đêm sang ngày hôm sau (VD 23:00–03:00 = 4 giờ).</p>
                 </div>
 
                 <div>
-                    <label class="form-label">Lý do <span class="text-red-500">*</span></label>
-                    <textarea name="reason" rows="3" class="form-input" placeholder="Lý do..." required></textarea>
+                    <label for="srStaffReason" class="form-label">Lý do <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                    <textarea id="srStaffReason" name="reason" rows="3" class="form-input" placeholder="Lý do..." required></textarea>
                     @error('reason') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
 
-                <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                     <button type="button" onclick="closeModal('createStaffRequestModal')" class="btn-secondary">Hủy</button>
-                    <button type="submit" class="btn-primary"><i class="bi bi-send"></i> Gửi yêu cầu</button>
+                    <button type="submit" class="btn-primary"><i class="bi bi-send" aria-hidden="true"></i> Gửi yêu cầu</button>
                 </div>
             </form>
 
@@ -741,16 +722,16 @@
                 @endif
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="form-label">Ngày bắt đầu <span class="text-red-500">*</span></label>
+                        <label for="srLeaveDateFrom" class="form-label">Ngày bắt đầu <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                         <input type="date" name="date_from" id="srLeaveDateFrom" class="form-input" value="{{ old('date_from') }}" required>
                     </div>
                     <div>
-                        <label class="form-label">Đến ngày <span class="text-red-500">*</span></label>
+                        <label for="srLeaveDateTo" class="form-label">Đến ngày <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                         <input type="date" name="date_to" id="srLeaveDateTo" class="form-input" value="{{ old('date_to') }}" required>
                     </div>
                 </div>
                 <div>
-                    <label class="form-label">Loại nghỉ phép <span class="text-red-500">*</span></label>
+                    <label for="srLeaveType" class="form-label">Loại nghỉ phép <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                     <select name="type" class="form-input" id="srLeaveType" required>
                         <option value="annual" @selected(old('type', 'annual') === 'annual')>Nghỉ phép năm</option>
                         <option value="unpaid" @selected(old('type') === 'unpaid')>Nghỉ không lương</option>
@@ -780,39 +761,39 @@
                     </div>
 
                     <div id="srLeaveShiftPickerWrap">
-                        <label class="form-label">Chọn ca cần nghỉ <span class="text-red-500">*</span></label>
+                        <label for="srLeaveShiftSelect" class="form-label">Chọn ca cần nghỉ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                         <select id="srLeaveShiftSelect" name="shift_schedule_ids[]" multiple></select>
-                        <p id="srLeaveNoShiftHint" class="hidden mt-1.5 text-xs text-amber-600 dark:text-amber-400">
-                            <i class="bi bi-exclamation-triangle-fill mr-1"></i>Không tìm thấy ca đã xếp cho nhân viên này trong khoảng ngày đã chọn — vui lòng liên hệ quản lý xếp ca trước, hoặc chọn "Nghỉ cả ngày" thay vì "Chỉ nghỉ một phần".
+                        <p id="srLeaveNoShiftHint" class="hidden mt-1.5 text-xs text-amber-700 dark:text-amber-400">
+                            <i class="bi bi-exclamation-triangle-fill mr-1" aria-hidden="true"></i>Không tìm thấy ca đã xếp cho nhân viên này trong khoảng ngày đã chọn — vui lòng liên hệ quản lý xếp ca trước, hoặc chọn "Nghỉ cả ngày" thay vì "Chỉ nghỉ một phần".
                         </p>
                         @error('shift_schedule_ids') <p class="form-error">{{ $message }}</p> @enderror
                     </div>
 
                     <div id="srLeaveCustomTimeWrap" class="hidden space-y-2">
                         <div>
-                            <label class="form-label">Ca cần nghỉ nửa ngày <span class="text-red-500">*</span></label>
+                            <label for="srLeaveCustomShiftSelect" class="form-label">Ca cần nghỉ nửa ngày <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                             <select id="srLeaveCustomShiftSelect" name="shift_schedule_id"></select>
                             @error('shift_schedule_id') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
                         <div class="flex items-center gap-2">
-                            <button type="button" id="srLeaveCustomMorningBtn" class="btn-secondary text-xs px-2.5 py-1.5">Nghỉ buổi sáng</button>
-                            <button type="button" id="srLeaveCustomAfternoonBtn" class="btn-secondary text-xs px-2.5 py-1.5">Nghỉ buổi chiều</button>
+                            <button type="button" id="srLeaveCustomMorningBtn" class="btn-secondary btn-sm">Nghỉ buổi sáng</button>
+                            <button type="button" id="srLeaveCustomAfternoonBtn" class="btn-secondary btn-sm">Nghỉ buổi chiều</button>
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
-                                <label class="form-label">Từ giờ <span class="text-red-500">*</span></label>
+                                <label for="srLeaveFromTime" class="form-label">Từ giờ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                                 <input type="time" id="srLeaveFromTime" name="from_time" class="form-input" value="{{ old('from_time') }}">
                                 @error('from_time') <p class="form-error">{{ $message }}</p> @enderror
                             </div>
                             <div>
-                                <label class="form-label">Đến giờ <span class="text-red-500">*</span></label>
+                                <label for="srLeaveToTime" class="form-label">Đến giờ <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
                                 <input type="time" id="srLeaveToTime" name="to_time" class="form-input" value="{{ old('to_time') }}">
                                 @error('to_time') <p class="form-error">{{ $message }}</p> @enderror
                             </div>
                         </div>
                         <div id="srLeaveDurationInfo" class="hidden mt-1 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs text-slate-600 dark:text-slate-300"></div>
-                        <p id="srLeaveCustomShiftHint" class="hidden mt-1 text-xs text-amber-600 dark:text-amber-400">
-                            <i class="bi bi-exclamation-triangle-fill mr-1"></i>Không tìm thấy ca đã xếp cho nhân viên này vào đúng ngày đã chọn.
+                        <p id="srLeaveCustomShiftHint" class="hidden mt-1 text-xs text-amber-700 dark:text-amber-400">
+                            <i class="bi bi-exclamation-triangle-fill mr-1" aria-hidden="true"></i>Không tìm thấy ca đã xếp cho nhân viên này vào đúng ngày đã chọn.
                         </p>
                     </div>
                 </div>
@@ -822,36 +803,36 @@
                             label="Người nhận bàn giao" placeholder="Tìm theo tên, mã NV..." />
                     </div>
                     <div>
-                        <label class="form-label">Số điện thoại</label>
-                        <input type="text" name="handover_phone" class="form-input" value="{{ old('handover_phone') }}" placeholder="SĐT người nhận bàn giao...">
+                        <label for="srLeaveHandoverPhone" class="form-label">Số điện thoại</label>
+                        <input type="text" id="srLeaveHandoverPhone" name="handover_phone" class="form-input" value="{{ old('handover_phone') }}" placeholder="SĐT người nhận bàn giao...">
                     </div>
                 </div>
                 <div>
-                    <label class="form-label">Nội dung trao đổi</label>
-                    <textarea name="handover_note" rows="2" class="form-input" placeholder="Nội dung bàn giao, trao đổi công việc...">{{ old('handover_note') }}</textarea>
+                    <label for="srLeaveHandoverNote" class="form-label">Nội dung trao đổi</label>
+                    <textarea id="srLeaveHandoverNote" name="handover_note" rows="2" class="form-input" placeholder="Nội dung bàn giao, trao đổi công việc...">{{ old('handover_note') }}</textarea>
                 </div>
                 <div>
-                    <label class="form-label">Lý do <span class="text-red-500">*</span></label>
-                    <textarea name="reason" rows="3" class="form-input" placeholder="Lý do xin nghỉ..." required>{{ old('reason') }}</textarea>
+                    <label for="srLeaveReason" class="form-label">Lý do <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                    <textarea id="srLeaveReason" name="reason" rows="3" class="form-input" placeholder="Lý do xin nghỉ..." required>{{ old('reason') }}</textarea>
                     @error('reason') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <script type="application/json" id="srLeaveBalanceData">@json($annualLeaveBalances)</script>
                 <script type="application/json" id="srLeaveOfficeData">@json($officeFlags)</script>
-                <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                     <button type="button" onclick="closeModal('createStaffRequestModal')" class="btn-secondary">Hủy</button>
-                    <button type="submit" class="btn-primary"><i class="bi bi-send"></i> Gửi đơn</button>
+                    <button type="submit" class="btn-primary"><i class="bi bi-send" aria-hidden="true"></i> Gửi đơn</button>
                 </div>
             </form>
 
             {{-- ── Đổi ca làm — cần chọn đúng ca cụ thể, tạo từ trang Xếp ca ── --}}
             <div id="srSwapNotice" class="hidden space-y-4">
-                <div class="rounded-lg bg-slate-50 dark:bg-slate-700/50 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                    <i class="bi bi-info-circle text-pcrm-500 mr-1"></i>
+                <div class="rounded-lg bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
+                    <i class="bi bi-info-circle text-pcrm-600 dark:text-pcrm-400 mr-1" aria-hidden="true"></i>
                     Yêu cầu đổi ca cần chọn đúng ca làm việc cụ thể của bạn và đồng nghiệp — vui lòng tạo từ trang <strong>Xếp ca</strong>.
                 </div>
-                <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                     <button type="button" onclick="closeModal('createStaffRequestModal')" class="btn-secondary">Đóng</button>
-                    <a href="{{ route('shift-schedules.index') }}" class="btn-primary"><i class="bi bi-calendar-week"></i> Đến trang Xếp ca</a>
+                    <a href="{{ route('shift-schedules.index') }}" class="btn-primary"><i class="bi bi-calendar-week" aria-hidden="true"></i> Đến trang Xếp ca</a>
                 </div>
             </div>
         </div>
@@ -860,22 +841,25 @@
 
 <div id="rejectStaffRequestModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
      onclick="if(event.target===this)closeModal('rejectStaffRequestModal')">
-    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
-        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
-            <h3 class="font-semibold text-slate-900 dark:text-white">Từ chối yêu cầu <span id="rejectStaffRequestCode"></span></h3>
-            <button aria-label="Đóng" onclick="closeModal('rejectStaffRequestModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
-        </div>
-        <form id="rejectStaffRequestForm" method="POST" class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-            @csrf
-            <div>
-                <label class="form-label">Lý do từ chối <span class="text-red-500">*</span></label>
-                <textarea name="rejection_reason" rows="3" class="form-input" required></textarea>
+    <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="rejectSrTitle">
+        <div class="pcrm-dialog-head">
+            <span class="pcrm-dialog-icon icon-chip-danger" aria-hidden="true"><i class="bi bi-x-circle"></i></span>
+            <div class="min-w-0 flex-1">
+                <h3 id="rejectSrTitle" class="pcrm-dialog-title">Từ chối yêu cầu <span id="rejectStaffRequestCode" class="font-mono"></span></h3>
             </div>
-            <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-                <button type="button" onclick="closeModal('rejectStaffRequestModal')" class="btn-secondary">Hủy</button>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium">Từ chối</button>
+            <button type="button" onclick="closeModal('rejectStaffRequestModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <form id="rejectStaffRequestForm" method="POST" class="pcrm-dialog-form">
+            @csrf
+            <div class="pcrm-dialog-body">
+                <label for="srRejectReason" class="form-label">Lý do từ chối <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                <textarea id="srRejectReason" name="rejection_reason" rows="3" class="form-input" required></textarea>
+            </div>
+            <div class="pcrm-dialog-foot justify-end">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeModal('rejectStaffRequestModal')" class="btn-secondary">Hủy</button>
+                    <button type="submit" class="btn-danger">Từ chối</button>
+                </div>
             </div>
         </form>
     </div>
@@ -883,25 +867,28 @@
 
 <div id="approveLateEarlyModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
      onclick="if(event.target===this)closeModal('approveLateEarlyModal')">
-    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
-        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
-            <h3 class="font-semibold text-slate-900 dark:text-white">Duyệt yêu cầu <span id="approveLateEarlyCode"></span></h3>
-            <button aria-label="Đóng" onclick="closeModal('approveLateEarlyModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
+    <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="approveLateEarlyTitle">
+        <div class="pcrm-dialog-head">
+            <span class="pcrm-dialog-icon icon-chip-success" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+            <div class="min-w-0 flex-1">
+                <h3 id="approveLateEarlyTitle" class="pcrm-dialog-title">Duyệt yêu cầu <span id="approveLateEarlyCode" class="font-mono"></span></h3>
+            </div>
+            <button type="button" onclick="closeModal('approveLateEarlyModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
-        <form id="approveLateEarlyForm" method="POST" class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+        <form id="approveLateEarlyForm" method="POST" class="pcrm-dialog-form">
             @csrf
-            <div>
-                <label class="form-label">Kết quả duyệt <span class="text-red-500">*</span></label>
-                <select name="outcome" class="form-input" required>
+            <div class="pcrm-dialog-body">
+                <label for="srApproveOutcome" class="form-label">Kết quả duyệt <span class="text-redzone-600 dark:text-redzone-400" aria-hidden="true">*</span></label>
+                <select id="srApproveOutcome" name="outcome" class="form-input" required>
                     <option value="normal">Công thường (tính đủ công, quên đi muộn/về sớm)</option>
                     <option value="actual">Trừ giờ thực tế (vẫn tính đi muộn/về sớm)</option>
                 </select>
             </div>
-            <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-                <button type="button" onclick="closeModal('approveLateEarlyModal')" class="btn-secondary">Hủy</button>
-                <button type="submit" class="btn-primary"><i class="bi bi-check-lg"></i> Duyệt</button>
+            <div class="pcrm-dialog-foot justify-end">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeModal('approveLateEarlyModal')" class="btn-secondary">Hủy</button>
+                    <button type="submit" class="btn-primary"><i class="bi bi-check-lg" aria-hidden="true"></i> Duyệt</button>
+                </div>
             </div>
         </form>
     </div>
@@ -910,27 +897,33 @@
 {{-- Xoá yêu cầu (đã duyệt/từ chối). Với yêu cầu đã duyệt, nêu rõ tác động sẽ được ĐẢO NGƯỢC. --}}
 <div id="deleteHubModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 sm:p-4"
      onclick="if(event.target===this)closeModal('deleteHubModal')">
-    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
-        <div class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-700">
-            <h3 class="font-semibold text-slate-900 dark:text-white">Xoá yêu cầu <span id="deleteHubCode"></span></h3>
-            <button aria-label="Đóng" onclick="closeModal('deleteHubModal')" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
-        </div>
-        <form id="deleteHubForm" method="POST" class="px-4 sm:px-6 py-4 sm:py-5 space-y-4">
-            @csrf @method('DELETE')
-            <p class="text-sm text-slate-600 dark:text-slate-300">Bạn có chắc muốn xoá yêu cầu này?</p>
-            <div id="deleteHubNote" class="hidden rounded-lg bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-                <i class="bi bi-arrow-counterclockwise mr-1"></i><span id="deleteHubNoteText"></span>
+    <div class="pcrm-dialog max-w-md" role="dialog" aria-modal="true" aria-labelledby="deleteHubTitle">
+        <div class="pcrm-dialog-head">
+            <span class="pcrm-dialog-icon icon-chip-danger" aria-hidden="true"><i class="bi bi-trash"></i></span>
+            <div class="min-w-0 flex-1">
+                <h3 id="deleteHubTitle" class="pcrm-dialog-title">Xoá yêu cầu <span id="deleteHubCode" class="font-mono"></span></h3>
             </div>
-            <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-                <button type="button" onclick="closeModal('deleteHubModal')" class="btn-secondary">Hủy</button>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium"><i class="bi bi-trash mr-1"></i>Xoá</button>
+            <button type="button" onclick="closeModal('deleteHubModal')" class="pcrm-dialog-close" aria-label="Đóng"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <form id="deleteHubForm" method="POST" class="pcrm-dialog-form">
+            @csrf @method('DELETE')
+            <div class="pcrm-dialog-body space-y-4">
+                <p class="text-sm text-slate-600 dark:text-slate-300">Bạn có chắc muốn xoá yêu cầu này?</p>
+                <div id="deleteHubNote" class="hidden rounded-lg bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                    <i class="bi bi-arrow-counterclockwise mr-1" aria-hidden="true"></i><span id="deleteHubNoteText"></span>
+                </div>
+            </div>
+            <div class="pcrm-dialog-foot justify-end">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeModal('deleteHubModal')" class="btn-secondary">Hủy</button>
+                    <button type="submit" class="btn-danger"><i class="bi bi-trash" aria-hidden="true"></i> Xoá</button>
+                </div>
             </div>
         </form>
     </div>
 </div>
 @endpush
+
 
 @push('scripts')
 <script>
@@ -1464,11 +1457,11 @@ function resetFilters() {
 
 function getTypeBadgeClass(key) {
     const classes = {
-        'attendance_correction': 'bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400',
+        'attendance_correction': 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300',
         'business_trip': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400',
         'late_early': 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400',
         'leave': 'bg-pcrm-100 dark:bg-pcrm-900/30 text-pcrm-700 dark:text-pcrm-400',
-        'time_change': 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400',
+        'time_change': 'bg-pcrm-50 dark:bg-pcrm-900/20 text-pcrm-800 dark:text-pcrm-300',
         'overtime': 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400',
         'shift_swap': 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
     };
@@ -1485,12 +1478,12 @@ function openRequestDetailModal(source, id) {
     document.getElementById('dtModalActions').innerHTML = '';
     
     document.getElementById('dtRequestTypeBadge').textContent = 'Đang tải...';
-    document.getElementById('dtRequestTypeBadge').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-400';
+    document.getElementById('dtRequestTypeBadge').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400';
     document.getElementById('dtRequestStatusBadge').textContent = '...';
     document.getElementById('dtRequestStatusBadge').className = 'badge badge-neutral';
     document.getElementById('dtRequestTime').textContent = '';
     document.getElementById('dtLeaveShiftsSection').classList.add('hidden');
-    document.getElementById('dtRequestSummary').innerHTML = '<div class="flex justify-center py-4"><i class="bi bi-arrow-repeat animate-spin text-2xl text-pcrm-500"></i></div>';
+    document.getElementById('dtRequestSummary').innerHTML = '<div class="flex justify-center py-4"><i class="bi bi-arrow-repeat animate-spin motion-reduce:animate-none text-2xl text-pcrm-500" aria-hidden="true"></i></div>';
     
     openModal('requestDetailModal');
 
@@ -1523,7 +1516,7 @@ function openRequestDetailModal(source, id) {
             if (r.leave_shifts && r.leave_shifts.length) {
                 r.leave_shifts.forEach(function (s) {
                     const li = document.createElement('li');
-                    li.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/20 text-xs';
+                    li.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/30 text-xs';
                     const left = document.createElement('span');
                     left.className = 'font-semibold text-slate-800 dark:text-slate-200';
                     left.textContent = s.name + (s.time ? ' · ' + s.time : '')
@@ -1601,14 +1594,14 @@ function openRequestDetailModal(source, id) {
             // Close button (always present)
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
-            closeBtn.className = 'py-2 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-350 font-bold text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-[0.98]';
+            closeBtn.className = 'btn-secondary';
             closeBtn.textContent = 'Đóng';
             closeBtn.onclick = function() { closeModal('requestDetailModal'); };
             footer.appendChild(closeBtn);
 
             // If pending and has approve permissions
             if (r.status === 'pending') {
-                const canApprove = (r.approve_permission === 'approve-staff-requests' && {{ $canApproveStaff ? 'true' : 'false' }}) ||
+                const canApprove = (typeof r.can_approve === 'boolean') ? r.can_approve : (r.approve_permission === 'approve-staff-requests' && {{ $canApproveStaff ? 'true' : 'false' }}) ||
                                     (r.approve_permission === 'approve-leave-requests' && {{ $canApproveLeave ? 'true' : 'false' }}) ||
                                     (r.approve_permission === 'approve-shift-swaps' && {{ $canApproveSwap ? 'true' : 'false' }});
                 
@@ -1616,8 +1609,8 @@ function openRequestDetailModal(source, id) {
                     // Approve button
                     const appBtn = document.createElement('button');
                     appBtn.type = 'button';
-                    appBtn.className = 'py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition active:scale-[0.98] shadow-sm flex items-center gap-1';
-                    appBtn.innerHTML = '<i class="bi bi-check-lg"></i> Duyệt';
+                    appBtn.className = 'btn-primary';
+                    appBtn.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i> Duyệt';
                     appBtn.onclick = function() {
                         closeModal('requestDetailModal');
                         if (r.type_key === 'late_early') {
@@ -1631,8 +1624,8 @@ function openRequestDetailModal(source, id) {
                     // Reject button
                     const rejBtn = document.createElement('button');
                     rejBtn.type = 'button';
-                    rejBtn.className = 'py-2 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition active:scale-[0.98] shadow-sm flex items-center gap-1';
-                    rejBtn.innerHTML = '<i class="bi bi-x-lg"></i> Từ chối';
+                    rejBtn.className = 'btn-danger';
+                    rejBtn.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i> Từ chối';
                     rejBtn.onclick = function() {
                         closeModal('requestDetailModal');
                         openRejectStaffRequestModal(r.reject_route, r.code);
@@ -1645,8 +1638,8 @@ function openRequestDetailModal(source, id) {
             if (r.source === 'staff_request' && r.edit_data) {
                 const editBtn = document.createElement('button');
                 editBtn.type = 'button';
-                editBtn.className = 'py-2 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition active:scale-[0.98] flex items-center gap-1';
-                editBtn.innerHTML = '<i class="bi bi-pencil"></i> Sửa';
+                editBtn.className = 'btn-secondary';
+                editBtn.innerHTML = '<i class="bi bi-pencil" aria-hidden="true"></i> Sửa';
                 editBtn.onclick = function() {
                     closeModal('requestDetailModal');
                     openEditStaffRequestModal(r.edit_data);
@@ -1658,8 +1651,8 @@ function openRequestDetailModal(source, id) {
             if (r.can_manage_own || r.can_purge) {
                 const delBtn = document.createElement('button');
                 delBtn.type = 'button';
-                delBtn.className = 'py-2 px-4 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/20 dark:text-red-400 text-red-600 font-bold text-xs transition active:scale-[0.98] border border-red-200/30 dark:border-red-800/30 flex items-center gap-1';
-                delBtn.innerHTML = '<i class="bi bi-trash"></i> ' + (r.can_purge && !r.can_manage_own ? 'Xoá' : 'Huỷ');
+                delBtn.className = 'btn-danger';
+                delBtn.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i> ' + (r.can_purge && !r.can_manage_own ? 'Xoá' : 'Huỷ');
                 delBtn.onclick = function() {
                     closeModal('requestDetailModal');
                     if (r.status === 'pending' && r.can_manage_own) {
@@ -1674,7 +1667,7 @@ function openRequestDetailModal(source, id) {
         })
         .catch(err => {
             console.error(err);
-            document.getElementById('dtRequestSummary').innerHTML = '<p class="text-xs text-red-500 font-semibold text-center py-2">Đã xảy ra lỗi khi tải thông tin yêu cầu.</p>';
+            document.getElementById('dtRequestSummary').innerHTML = '<p class="text-xs text-redzone-600 dark:text-redzone-400 font-semibold text-center py-2">Đã xảy ra lỗi khi tải thông tin yêu cầu.</p>';
         });
 }
 </script>

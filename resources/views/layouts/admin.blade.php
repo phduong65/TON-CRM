@@ -1,9 +1,15 @@
+@php
+    $appearance = app(\App\Services\Theme\AppearanceService::class)->resolve($activeTheme ?? []);
+@endphp
 <!DOCTYPE html>
 <html lang="vi" class="{{ auth()->check() && auth()->user()->theme === 'dark' ? 'dark' : '' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @auth
+    <meta name="pcrm-user-id" content="{{ auth()->id() }}">
+    @endauth
     <script>
         window.FIREBASE_CONFIG = {!! json_encode(array_merge(
             config('services.firebase.web', []),
@@ -18,6 +24,30 @@
             document.documentElement.classList.add('splash-dismissed');
         }
     </script>
+    @if(view()->exists('components.page-tabs'))
+    <script>
+        // Chế độ tab kiểu Chrome (public/js/page-tabs.js). Chạy sớm trong <head> để không bị nháy giao diện:
+        //  - Trang đang nằm trong iframe của chế độ tab => html.is-embedded (ẩn sidebar/topbar, chiếm trọn khung).
+        //  - Cửa sổ chính trên desktop (>= 1024px) mà người dùng chưa tắt chế độ tab => html.pcrm-tabs-on.
+        (function () {
+            var root = document.documentElement;
+            var embedded = false;
+            try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+            if (embedded) {
+                root.classList.add('is-embedded', 'splash-dismissed');
+                return;
+            }
+            @auth
+            try {
+                if (window.matchMedia('(min-width: 1024px)').matches &&
+                    localStorage.getItem('pcrm.tabs.enabled.v1.u{{ (int) auth()->id() }}') !== '0') {
+                    root.classList.add('pcrm-tabs-on');
+                }
+            } catch (e) { /* localStorage bị chặn: dùng như cũ, không tab */ }
+            @endauth
+        })();
+    </script>
+    @endif
     <title>@yield('title', config('app.name', 'TON-HR'))</title>
     <link rel="icon" type="image/png" href="{{ asset('assets/images/logos/tonhrm-mark-256.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +60,7 @@
     @stack('styles')
     <style>
         :root {
-            --theme-accent: {{ $activeTheme['colors']['accent'] ?? 'var(--hx-2F55E7, #2F55E7)' }};
+            --theme-accent: {{ $activeTheme['colors']['accent'] ?? 'var(--hx-12296A, #12296A)' }};
             --theme-accent-contrast: {{ $activeTheme['colors']['accentContrast'] ?? '#FFFFFF' }};
             --theme-bg-tint: {{ $activeTheme['colors']['bgTint'] ?? 'transparent' }};
             --theme-accent-secondary: {{ $activeTheme['colors']['accentSecondary'] ?? '#4F46E5' }};
@@ -40,15 +70,16 @@
     </style>
     @include('themes.slots.palette')
 </head>
-<body class="bg-[#F5F7FB] dark:bg-slate-900 min-h-screen {{ !empty($activeTheme['id']) && ($activeTheme['slug'] ?? '') !== 'default' ? 'theme-holiday' : '' }} {{ ($activeTheme['slug'] ?? '') === 'noel' ? 'theme-noel' : '' }}" style="@if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 35%, #F5F7FB); @endif">
+<body data-cards="{{ $appearance['cards'] }}" data-sidebar="{{ $appearance['sidebar'] }}" data-topbar="{{ $appearance['topbar'] }}" class="bg-[var(--surface-canvas)] min-h-screen {{ !empty($activeTheme['id']) && ($activeTheme['slug'] ?? '') !== 'default' ? 'theme-holiday' : '' }} {{ ($activeTheme['slug'] ?? '') === 'noel' ? 'theme-noel' : '' }} {{ $appearance['background'] ? 'appearance-image' : '' }}" style="@if($appearance['background']) --appearance-image: url('{{ asset($appearance['background']) }}'); @endif @if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 35%, #F5F7FB); @endif">
 
     @include('components.splash-loader')
+    @include('hr-announcements.partials.required-popup')
     @include('components.page-loader')
 
     <a href="#main-content" class="skip-link">Bỏ qua điều hướng</a>
 
     @if(session('impersonator_id'))
-    <div class="bg-amber-500 text-white text-sm px-4 py-2 flex items-center justify-center gap-3 flex-wrap">
+    <div class="app-impersonate-bar bg-amber-500 text-white text-sm px-4 py-2 flex items-center justify-center gap-3 flex-wrap">
         <span><i class="bi bi-person-badge"></i> Đang đăng nhập hộ <strong>{{ auth()->user()->name }}</strong></span>
         <form action="{{ route('impersonate.leave') }}" method="POST" class="inline">
             @csrf @method('DELETE')
@@ -57,17 +88,22 @@
     </div>
     @endif
 
-    <!-- Top Navigation Bar -->
-    @include('components.topbar')
-
-    <!-- Body layout: left panel + main content -->
-    <div class="flex h-[calc(100dvh-4rem)] lg:h-[calc(100dvh-70px)]">
+    <!-- Body layout: left panel + topbar and main content -->
+    <div class="app-shell flex {{ session('impersonator_id') ? 'h-[calc(100dvh-3rem)]' : 'h-dvh' }}">
 
         <!-- Left Profile Panel -->
         @include('components.sidebar')
 
+        <!-- Cột nội dung: thanh tab + vùng iframe (chế độ tab, desktop) + vùng cuộn của trang -->
+        <div id="app-column" class="relative flex-1 min-w-0 flex flex-col">
+        <button type="button" onclick="toggleMobilePanel(event)" aria-label="Mở menu chính" aria-controls="mobile-panel" aria-expanded="false"
+            class="lg:hidden fixed bottom-5 left-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-pcrm-600 text-white shadow-lg">
+            <i class="bi bi-list text-2xl" aria-hidden="true"></i>
+        </button>
+        @includeIf('components.page-tabs')
+
         <!-- Main content scroll area -->
-        <div class="relative flex-1 min-w-0 overflow-y-auto flex flex-col">
+        <div id="host-scroll" class="relative flex-1 min-h-0 min-w-0 overflow-y-auto flex flex-col">
             <main id="main-content" tabindex="-1" class="flex-1 px-4 py-5 md:px-6 2xl:px-8 lg:py-6 2xl:py-7 pcrm-animate-in">
                 <div class="mx-auto w-full">
                 @hasSection('page-title')
@@ -78,7 +114,7 @@
                             <div class="flex items-center gap-1 text-xs font-medium text-slate-400 dark:text-slate-500 mb-1.5">
                                 <span>TON-HR</span>
                                 <i class="bi bi-chevron-right text-[8px] text-slate-300 dark:text-slate-600"></i>
-                                <span class="text-pcrm-550 dark:text-pcrm-400">@yield('breadcrumb')</span>
+                                <span class="text-pcrm-600 dark:text-pcrm-400">@yield('breadcrumb')</span>
                             </div>
                             @endif
                             <h1 class="@yield('page-title-class', 'text-2xl sm:text-[28px] font-bold') text-slate-950 dark:text-white tracking-[-0.025em] leading-tight">@yield('page-title')</h1>
@@ -100,6 +136,7 @@
                 </div>
                 </div>
             </main>
+        </div>
         </div>
     </div>
 
@@ -150,8 +187,15 @@
     </div>
     <!-- ── /TON-HR Alert Modal ── -->
 
+    @include('components.employee-drawer')
     @stack('modals')
     @stack('scripts')
+
+    <script src="{{ asset('js/page-tabs-core.js') }}?v={{ @filemtime(public_path('js/page-tabs-core.js')) }}"></script>
+    <script src="{{ asset('js/page-tabs.js') }}?v={{ @filemtime(public_path('js/page-tabs.js')) }}"></script>
+    <script src="{{ asset('js/doc-discard-guard.js') }}?v={{ @filemtime(public_path('js/doc-discard-guard.js')) }}"></script>
+    <script src="{{ asset('js/modal-dirty-guard.js') }}?v={{ @filemtime(public_path('js/modal-dirty-guard.js')) }}"></script>
+    <script src="{{ asset('js/table-sort.js') }}?v={{ @filemtime(public_path('js/table-sort.js')) }}" defer></script>
 
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
 
@@ -177,6 +221,7 @@
     function openModal(id) {
         const el = document.getElementById(id);
         if (!el) return;
+        if (typeof window.preparePcrmModal === 'function') window.preparePcrmModal(el);
         _ensureDialogSemantics(el);
         _modalLastFocus = document.activeElement;
         el.classList.remove('hidden');
@@ -379,6 +424,17 @@
 
             @if(session('warning'))
             pcrmAlert('warning', 'Lưu ý', @json(session('warning')));
+            @if(session('asset_recall_url'))
+            (function () {
+                var m = document.getElementById('pcrm-alert-message');
+                if (!m) return;
+                var a = document.createElement('a');
+                a.href = @json(session('asset_recall_url'));
+                a.textContent = ' Mở danh sách thu hồi';
+                a.className = 'underline font-semibold';
+                m.appendChild(a);
+            })();
+            @endif
             @endif
 
             @if(session('info'))

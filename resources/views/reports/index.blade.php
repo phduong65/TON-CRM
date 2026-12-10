@@ -69,13 +69,13 @@
                     <caption class="sr-only">Danh sách báo cáo nhân viên</caption>
                     <thead>
                         <tr>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Mã báo cáo</th>
-                            <th class="table-th min-w-[180px]" scope="col" data-mcard-title>Người bị báo cáo</th>
-                            <th class="table-th" scope="col">Người báo cáo</th>
-                            <th class="table-th" scope="col">Vi phạm</th>
-                            <th class="table-th text-right" scope="col">Điểm</th>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Thời gian</th>
-                            <th class="table-th" scope="col">Trạng thái</th>
+                            <x-th-sort column="code" label="Mã báo cáo" class="lg:max-xl:hidden" scope="col" />
+                            <x-th-sort column="reported" label="Người bị báo cáo" class="min-w-[180px]" scope="col" data-mcard-title />
+                            <x-th-sort column="reporter" label="Người báo cáo" scope="col" />
+                            <x-th-sort column="violation" label="Vi phạm" scope="col" />
+                            <x-th-sort column="points" label="Điểm" class="text-right" scope="col" />
+                            <x-th-sort column="created_at" label="Thời gian" class="lg:max-xl:hidden" scope="col" />
+                            <x-th-sort column="status" label="Trạng thái" scope="col" />
                             <th class="table-th text-right" scope="col">Thao tác</th>
                         </tr>
                     </thead>

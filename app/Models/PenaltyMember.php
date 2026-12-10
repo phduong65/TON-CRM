@@ -13,6 +13,7 @@ class PenaltyMember extends Model
         'points_deducted',
         'money_deducted',
         'note',
+        'refunded_at',
     ];
 
     protected function casts(): array
@@ -20,6 +21,7 @@ class PenaltyMember extends Model
         return [
             'points_deducted' => 'integer',
             'money_deducted' => 'decimal:2',
+            'refunded_at' => 'datetime',
         ];
     }
 

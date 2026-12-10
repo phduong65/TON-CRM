@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appeal;
 use App\Models\Employee;
 use App\Models\EmployeeReport;
 use App\Models\LeaveRequest;
@@ -11,6 +12,7 @@ use App\Models\Reward;
 use App\Models\ShiftSwapRequest;
 use App\Models\StaffRequest;
 use App\Models\User;
+use App\Services\Hr\Approvals\TeamApproverResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -82,6 +84,18 @@ class NotificationService
     private function approverIds(string $permission): Collection
     {
         return User::permission($permission)->pluck('id');
+    }
+
+    /**
+     * Người nhận thông báo đơn nghỉ/yêu cầu: người có quyền duyệt toàn hệ thống + người duyệt theo đội
+     * của nhân viên (nếu đã cấu hình), đã khử trùng.
+     */
+    private function requestApproverIds(string $permission, ?Employee $employee): Collection
+    {
+        return $this->approverIds($permission)
+            ->merge(app(TeamApproverResolver::class)->approverUserIds($employee))
+            ->unique()
+            ->values();
     }
 
     private function employeeUserIds(Collection $employeeIds): Collection
@@ -191,6 +205,61 @@ class NotificationService
 
         // Exclude the current rejecter from self-notification
         $this->dispatchToMany($recipients, 'penalty_rejected', 'Phiếu phạt bị từ chối', $body, $data, auth()->id());
+    }
+
+    // -------------------------------------------------------------------------
+    // Appeal notifications
+    // Recipients: người có quyền review-appeals (khi có khiếu nại mới) / người khiếu nại (khi có kết quả)
+    // -------------------------------------------------------------------------
+
+    public function notifyAppealCreated(Appeal $appeal): void
+    {
+        $appeal->loadMissing(['penalty.employee', 'appellant', 'member.employee']);
+
+        $isMember = (bool) $appeal->penalty_member_id;
+        $subject  = ($isMember ? $appeal->member?->employee : null) ?? $appeal->penalty?->employee;
+        $body = sprintf(
+            '%s vừa gửi khiếu nại phiếu phạt %s — NV: %s%s',
+            $appeal->appellant?->name ?? '—',
+            $appeal->penalty?->code ?? '#' . $appeal->penalty_id,
+            $subject?->name ?? '—',
+            $isMember ? ' (liên đới)' : ''
+        );
+        $data = ['penalty_id' => $appeal->penalty_id, 'appeal_id' => $appeal->id];
+
+        $this->dispatchToMany(
+            $this->approverIds('review-appeals'),
+            'appeal_created',
+            'Khiếu nại phiếu phạt mới',
+            $body,
+            $data,
+            $appeal->appellant_id
+        );
+    }
+
+    /** Thông báo kết quả (accepted/rejected) cho người khiếu nại; bỏ qua nếu chính họ là người xử lý. */
+    public function notifyAppealResolved(Appeal $appeal): void
+    {
+        $appeal->loadMissing('penalty');
+        if (! $appeal->appellant_id || (int) $appeal->appellant_id === (int) auth()->id()) {
+            return;
+        }
+
+        $code     = $appeal->penalty?->code ?? '#' . $appeal->penalty_id;
+        $accepted = $appeal->status === 'accepted';
+        $body     = $accepted
+            ? ($appeal->penalty_member_id
+                ? sprintf('Khiếu nại phiếu phạt %s đã được chấp nhận — điểm liên đới của bạn đã được hoàn', $code)
+                : sprintf('Khiếu nại phiếu phạt %s đã được chấp nhận — phiếu phạt đã được thu hồi', $code))
+            : sprintf('Khiếu nại phiếu phạt %s bị từ chối — Lý do: %s', $code, Str::limit((string) $appeal->reviewer_note, 80));
+
+        $this->sendToUser(
+            $appeal->appellant_id,
+            $accepted ? 'appeal_accepted' : 'appeal_rejected',
+            $accepted ? 'Khiếu nại được chấp nhận' : 'Khiếu nại bị từ chối',
+            $body,
+            ['penalty_id' => $appeal->penalty_id, 'appeal_id' => $appeal->id]
+        );
     }
 
     // -------------------------------------------------------------------------
@@ -402,7 +471,7 @@ class NotificationService
         $leaveRequest->loadMissing('employee');
 
         $data        = ['leave_request_id' => $leaveRequest->id];
-        $approverIds = $this->approverIds('approve-leave-requests');
+        $approverIds = $this->requestApproverIds('approve-leave-requests', $leaveRequest->employee);
 
         $approverBody = sprintf(
             '%s vừa gửi đơn xin nghỉ %s — Từ %s đến %s',
@@ -433,7 +502,7 @@ class NotificationService
             $leaveRequest->date_to->format('d/m/Y')
         );
 
-        $recipients = $this->approverIds('approve-leave-requests')
+        $recipients = $this->requestApproverIds('approve-leave-requests', $leaveRequest->employee)
             ->merge($this->employeeUserIds(collect([$leaveRequest->employee_id])));
 
         $this->dispatchToMany($recipients, 'leave_approved', $title, $body, $data, auth()->id());
@@ -450,7 +519,7 @@ class NotificationService
             Str::limit($reason, 80)
         );
 
-        $recipients = $this->approverIds('approve-leave-requests')
+        $recipients = $this->requestApproverIds('approve-leave-requests', $leaveRequest->employee)
             ->merge($this->employeeUserIds(collect([$leaveRequest->employee_id])));
 
         $this->dispatchToMany($recipients, 'leave_rejected', 'Đơn xin nghỉ bị từ chối', $body, $data, auth()->id());
@@ -547,7 +616,7 @@ class NotificationService
         $staffRequest->loadMissing('employee');
 
         $data        = ['staff_request_id' => $staffRequest->id];
-        $approverIds = $this->approverIds('approve-staff-requests');
+        $approverIds = $this->requestApproverIds('approve-staff-requests', $staffRequest->employee);
 
         $approverBody = sprintf(
             '%s vừa gửi yêu cầu %s — %s (%s)',
@@ -573,7 +642,7 @@ class NotificationService
         $title = 'Yêu cầu đã được duyệt';
         $body  = sprintf('Yêu cầu %s (%s, %s) đã được duyệt', $staffRequest->typeLabel(), $staffRequest->code, $staffRequest->work_date->format('d/m/Y'));
 
-        $recipients = $this->approverIds('approve-staff-requests')
+        $recipients = $this->requestApproverIds('approve-staff-requests', $staffRequest->employee)
             ->merge($this->employeeUserIds(collect([$staffRequest->employee_id])));
 
         $this->dispatchToMany($recipients, 'staff_request_approved', $title, $body, $data, auth()->id());
@@ -591,7 +660,7 @@ class NotificationService
             Str::limit($reason, 80)
         );
 
-        $recipients = $this->approverIds('approve-staff-requests')
+        $recipients = $this->requestApproverIds('approve-staff-requests', $staffRequest->employee)
             ->merge($this->employeeUserIds(collect([$staffRequest->employee_id])));
 
         $this->dispatchToMany($recipients, 'staff_request_rejected', 'Yêu cầu bị từ chối', $body, $data, auth()->id());
@@ -706,5 +775,38 @@ class NotificationService
             sprintf('Ca của bạn kết thúc lúc %s nhưng hệ thống chưa ghi nhận check-out. Vui lòng chấm công ngay.', $schedule->endAt()?->format('H:i') ?? '—'),
             ['shift_schedule_id' => $schedule->id]
         );
+    }
+
+    // -------------------------------------------------------------------------
+    // Payslip notifications (M6c). Nội dung KHÔNG chứa số tiền.
+    // -------------------------------------------------------------------------
+
+    public function notifyPayslipPublished(\App\Models\Payslip $payslip): void
+    {
+        $payslip->loadMissing(['employee', 'period']);
+        $userId = $payslip->employee?->user_id;
+        if (! $userId) {
+            return;
+        }
+        $this->sendToUser($userId, 'payslip_published', 'Phiếu lương mới',
+            sprintf('Phiếu lương tháng %s của bạn đã sẵn sàng. Hãy đăng nhập để xem.', $payslip->period?->periodLabel()), ['payslip_id' => $payslip->id]);
+    }
+
+    /** @param \Illuminate\Support\Collection<int, int> $recipientUserIds */
+    public function notifyPayslipQuestion(\App\Models\PayslipQuestion $question, Collection $recipientUserIds): void
+    {
+        $question->loadMissing('employee');
+        $this->dispatchToMany($recipientUserIds, 'payslip_question', 'Câu hỏi về phiếu lương',
+            sprintf('%s vừa gửi câu hỏi về phiếu lương.', $question->employee?->name ?? 'Nhân viên'), ['payslip_id' => $question->payslip_id, 'question_id' => $question->id]);
+    }
+
+    public function notifyPayslipAnswered(\App\Models\PayslipQuestion $question): void
+    {
+        $question->loadMissing('employee');
+        $userId = $question->employee?->user_id;
+        if ($userId) {
+            $this->sendToUser($userId, 'payslip_answered', 'Câu hỏi phiếu lương đã được trả lời', 'Bộ phận nhân sự đã trả lời câu hỏi của bạn về phiếu lương.',
+                ['payslip_id' => $question->payslip_id, 'question_id' => $question->id]);
+        }
     }
 }

@@ -13,7 +13,7 @@ class HolidaysController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Holiday::with(['teams.branch'])->withCount('teams')->orderByDesc('date');
+        $query = Holiday::with(['teams.branch'])->withCount('teams');
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -27,6 +27,14 @@ class HolidaysController extends Controller
         if ($request->filled('status')) {
             $query->where('is_active', $request->status === '1');
         }
+
+        \App\Support\TableSort::apply($query, $request, [
+            'date' => 'holidays.date',
+            'name' => 'holidays.name',
+            'is_paid' => 'holidays.is_paid',
+            'bonus' => 'holidays.bonus_amount',
+            'status' => 'holidays.is_active',
+        ], 'date', 'desc');
 
         $holidays = $query->paginate(15)->withQueryString();
 

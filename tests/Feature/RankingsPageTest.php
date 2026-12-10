@@ -41,7 +41,6 @@ class RankingsPageTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('rk-podium', false);
-        $response->assertSee('rk-list', false);
         $response->assertSee('Nhân viên 6');
     }
 

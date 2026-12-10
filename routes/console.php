@@ -44,3 +44,26 @@ Schedule::command('attendance:scan-alerts --days=7')
 Schedule::call(fn () => Setting::setValue('scheduler_heartbeat_at', now()->toDateTimeString()))
     ->everyMinute()
     ->name('scheduler-heartbeat');
+
+// R1: durable recipient records are the source of truth; retry safely after a worker failure.
+Artisan::command('hr:dispatch', function (\App\Services\Hr\HrPublicationService $service) {
+    $service->deliver();
+    $this->info('Đã xử lý thông báo HR đến hạn.');
+})->purpose('Gửi thông báo tài liệu và chiến dịch HR đến hạn');
+Schedule::command('hr:dispatch')->everyMinute()->withoutOverlapping();
+
+Artisan::command('hr:remind', function (\App\Services\Hr\HrReminderService $service) {
+    $service->run();
+    $this->info('Đã xử lý nhắc hạn HR.');
+})->purpose('Nhắc hạn hợp đồng và xác nhận tài liệu');
+Schedule::command('hr:remind')->dailyAt('08:00')->withoutOverlapping();
+
+Artisan::command('hr:inbox-notify', function (\App\Services\Hr\Inbox\HrInboxNotifier $notifier) {
+    $count = $notifier->run();
+    $this->info("Đã gửi {$count} thông báo tổng hợp việc gấp.");
+})->purpose('Thông báo tổng hợp việc HR gấp chưa xử lý');
+Schedule::command('hr:inbox-notify')->dailyAt('08:10')->withoutOverlapping();
+
+// Thưởng đánh giá khách theo % cuối kỳ: command tự kiểm tra bật/tắt thưởng + chế độ (percent_week/percent_month).
+Schedule::command('reviews:award-period --period=week')->weeklyOn(1, '06:30')->withoutOverlapping()->name('reviews-award-week');
+Schedule::command('reviews:award-period --period=month')->monthlyOn(1, '06:40')->withoutOverlapping()->name('reviews-award-month');

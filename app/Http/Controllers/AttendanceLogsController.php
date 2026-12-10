@@ -32,8 +32,40 @@ class AttendanceLogsController extends Controller
 
     public function index(Request $request)
     {
-        $query = AttendanceLog::with(['employee.branch', 'employee.team', 'employee.user', 'shiftSchedule.shift'])
-            ->orderByDesc('work_date');
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+        $todayList = $request->input('today_list') === 'scheduled' ? 'scheduled' : 'working';
+        $applyTodayEmployeeFilters = function ($query) use ($request) {
+            $query->whereHas('employee', function ($employee) use ($request) {
+                $employee->when($request->filled('branch_id'), fn ($q) => $q->where('branch_id', $request->input('branch_id')))
+                    ->when($request->filled('team_id'), fn ($q) => $q->where('team_id', $request->input('team_id')))
+                    ->when($request->filled('employee_id'), fn ($q) => $q->where('id', $request->input('employee_id')));
+            });
+        };
+        $scheduledToday = ShiftSchedule::query()->where('work_date', $today)->where('status', 'scheduled');
+        $workingToday = AttendanceLog::query()->whereNotNull('check_in_at')->where('check_in_at', '<=', now())->whereNull('check_out_at')
+            ->where(function ($q) use ($today, $yesterday) {
+                $q->where('work_date', $today)->orWhere(function ($q) use ($yesterday) {
+                    $q->where('work_date', $yesterday)->where(function ($q) {
+                        $q->where('shift_is_overnight', true)->orWhereHas('shiftSchedule', fn ($s) => $s->where('custom_is_overnight', true)->orWhereHas('shift', fn ($shift) => $shift->where('is_overnight', true)));
+                    });
+                });
+            });
+        $applyTodayEmployeeFilters($scheduledToday);
+        $applyTodayEmployeeFilters($workingToday);
+        $todayScheduledCount = (clone $scheduledToday)->distinct()->count('employee_id');
+        $todayWorkingCount = (clone $workingToday)->distinct()->count('employee_id');
+        $todayUncheckedShifts = (clone $scheduledToday)->where(function ($query) {
+            $query->whereDoesntHave('attendanceLog')->orWhereHas('attendanceLog', fn ($log) => $log->whereNull('check_in_at'));
+        })->count();
+        $completedToday = AttendanceLog::query()->where('work_date', $today)->whereNotNull('check_in_at')->whereNotNull('check_out_at');
+        $applyTodayEmployeeFilters($completedToday);
+        $todayCompletedCount = $completedToday->count();
+        $todayRows = $todayList === 'scheduled'
+            ? $scheduledToday->with(['employee.branch', 'employee.team', 'shift', 'attendanceLog'])->orderBy('id')->paginate(10, ['*'], 'today_page')->withQueryString()
+            : $workingToday->with(['employee.branch', 'employee.team', 'shiftSchedule.shift'])->orderByDesc('check_in_at')->paginate(10, ['*'], 'today_page')->withQueryString();
+
+        $query = AttendanceLog::with(['employee.branch', 'employee.team', 'employee.user', 'shiftSchedule.shift']);
 
         if ($request->filled('branch_id')) {
             $query->whereHas('employee', fn($q) => $q->where('branch_id', $request->branch_id));
@@ -65,6 +97,21 @@ class AttendanceLogsController extends Controller
             }
         }
 
+        $summary = (clone $query)->reorder()->selectRaw(
+            'COUNT(*) as total, COUNT(DISTINCT employee_id) as employees, SUM(CASE WHEN check_in_at IS NOT NULL AND check_out_at IS NULL THEN 1 ELSE 0 END) as open_shifts, SUM(CASE WHEN late_minutes > 0 OR early_minutes > 0 THEN 1 ELSE 0 END) as late_or_early'
+        )->first();
+
+        \App\Support\TableSort::apply($query, $request, [
+            'date' => 'attendance_logs.work_date',
+            'employee' => fn ($q, $dir) => $q->orderBy(\App\Models\Employee::select('name')->whereColumn('employees.id', 'attendance_logs.employee_id')->limit(1), $dir),
+            'shift' => fn ($q, $dir) => $q->orderBy(\App\Models\Shift::select('name')->whereIn('id', \App\Models\ShiftSchedule::select('shift_id')->whereColumn('shift_schedules.id', 'attendance_logs.shift_schedule_id'))->limit(1), $dir),
+            'check_in' => 'attendance_logs.check_in_at',
+            'check_out' => 'attendance_logs.check_out_at',
+            'overtime' => 'attendance_logs.overtime_hours',
+            'late' => 'attendance_logs.late_minutes',
+            'method' => 'attendance_logs.check_in_method',
+        ], 'date', 'desc');
+
         $logs             = $query->paginate(20)->withQueryString();
         $partialLeaveIndex = $this->partialLeaveFractionIndex($logs->getCollection());
         $approvedCorrectionIndex = $this->approvedCorrectionIndex($logs->getCollection());
@@ -72,7 +119,7 @@ class AttendanceLogsController extends Controller
         $teams            = Team::where('is_active', true)->orderBy('name')->get();
         $employees        = Employee::where('is_active', true)->orderBy('name')->get();
 
-        return view('attendance-logs.index', compact('logs', 'branches', 'teams', 'employees', 'isDefaultTodayView', 'partialLeaveIndex', 'approvedCorrectionIndex'));
+        return view('attendance-logs.index', compact('logs', 'branches', 'teams', 'employees', 'isDefaultTodayView', 'partialLeaveIndex', 'approvedCorrectionIndex', 'summary', 'todayList', 'todayRows', 'todayScheduledCount', 'todayWorkingCount', 'todayUncheckedShifts', 'todayCompletedCount'));
     }
 
     /**

@@ -50,6 +50,18 @@ class TimesheetConfirmationTest extends TestCase
         Setting::setValue('timesheet_confirmation_enabled', '1');
     }
 
+    public function test_overview_counts_confirmed_employees_for_selected_month_and_filters(): void
+    {
+        $other = Employee::create(['code' => 'EMP-02', 'name' => 'Nguyễn Văn B', 'is_active' => true]);
+        TimesheetConfirmation::create(['employee_id' => $this->employee->id, 'month' => 7, 'year' => 2026, 'status' => 'confirmed']);
+        TimesheetConfirmation::create(['employee_id' => $other->id, 'month' => 8, 'year' => 2026, 'status' => 'confirmed']);
+
+        $this->actingAs($this->adminUser)->get(route('timesheet-confirmations.index', ['month' => 7, 'year' => 2026]))
+            ->assertOk()->assertViewHas('confirmedCount', 1);
+        $this->actingAs($this->adminUser)->get(route('timesheet-confirmations.index', ['month' => 7, 'year' => 2026, 'employee_id' => $other->id]))
+            ->assertOk()->assertViewHas('confirmedCount', 0);
+    }
+
     public function test_employee_can_confirm_own_month(): void
     {
         $response = $this->actingAs($this->staffUser)->post(route('timesheet-confirmation.confirm'), [

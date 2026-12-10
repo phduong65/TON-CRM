@@ -13,7 +13,7 @@
             <span class="hidden sm:inline">Quản lý người dùng</span>
         </a>
         <button type="button" onclick="openModal('createRoleModal')"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#2F55E7] hover:bg-[#2546c7] rounded-xl shadow-sm transition-all">
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#12296A] hover:bg-[#2546c7] rounded-xl shadow-sm transition-all">
             <i class="bi bi-plus-lg"></i>
             <span>Thêm vai trò</span>
         </button>
@@ -53,10 +53,10 @@
             'desc'      => 'Duyệt phiếu phạt/thưởng, quản lý nhân sự, ca làm và báo cáo vận hành.',
             'badge'     => 'Vận hành',
             'icon'      => 'bi-person-badge-fill',
-            'color'     => 'text-[#2F55E7]',
-            'bgLight'   => 'bg-blue-50 border-blue-100 text-[#2F55E7] dark:bg-blue-950/30 dark:border-blue-900/50 dark:text-blue-400',
-            'iconBg'    => 'bg-blue-100 text-[#2F55E7] dark:bg-blue-950/50 dark:text-blue-400',
-            'barColor'  => 'bg-[#2F55E7]',
+            'color'     => 'text-[#12296A]',
+            'bgLight'   => 'bg-blue-50 border-blue-100 text-[#12296A] dark:bg-blue-950/30 dark:border-blue-900/50 dark:text-blue-400',
+            'iconBg'    => 'bg-blue-100 text-[#12296A] dark:bg-blue-950/50 dark:text-blue-400',
+            'barColor'  => 'bg-[#12296A]',
         ],
         'director' => [
             'title'     => 'Giám đốc',
@@ -151,7 +151,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-700/80">
             <div class="flex items-center justify-between">
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Tổng vai trò</p>
-                <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#2F55E7] dark:text-blue-400 flex items-center justify-center text-sm">
+                <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-[#12296A] dark:text-blue-400 flex items-center justify-center text-sm">
                     <i class="bi bi-shield-check"></i>
                 </span>
             </div>
@@ -169,7 +169,7 @@
                 </span>
             </div>
             <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1">{{ $roles->sum('users_count') }}</div>
-            <a href="{{ route('users.index') }}" class="text-[11px] text-[#2F55E7] dark:text-blue-400 hover:underline mt-0.5 inline-flex items-center gap-1 font-medium">
+            <a href="{{ route('users.index') }}" class="text-[11px] text-[#12296A] dark:text-blue-400 hover:underline mt-0.5 inline-flex items-center gap-1 font-medium">
                 <span>Xem danh sách tài khoản</span>
                 <i class="bi bi-arrow-right text-[10px]"></i>
             </a>
@@ -208,10 +208,10 @@
             {{-- Tabs --}}
             <nav class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900/60 rounded-xl self-start sm:self-auto" role="tablist">
                 <button type="button" onclick="switchRoleView('cards')" id="tabBtnCards"
-                        class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 bg-white dark:bg-slate-800 text-[#2F55E7] dark:text-blue-400 shadow-sm">
+                        class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 bg-white dark:bg-slate-800 text-[#12296A] dark:text-blue-400 shadow-sm">
                     <i class="bi bi-grid-fill"></i>
                     <span>Danh sách vai trò</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-50 dark:bg-blue-900/40 text-[#2F55E7] dark:text-blue-400 font-semibold">
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-50 dark:bg-blue-900/40 text-[#12296A] dark:text-blue-400 font-semibold">
                         {{ $roles->count() }}
                     </span>
                 </button>
@@ -236,7 +236,7 @@
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <input type="text" id="roleLiveSearch" oninput="filterRoles()"
                            placeholder="Tìm kiếm vai trò..."
-                           class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white pl-8.5 pr-8 py-2 focus:ring-2 focus:ring-[#2F55E7]">
+                           class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white pl-8.5 pr-8 py-2 focus:ring-2 focus:ring-[#12296A]">
                     <button type="button" id="clearRoleSearch" aria-label="Xóa từ khóa tìm kiếm" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                         <i class="bi bi-x-circle-fill text-xs"></i>
                     </button>
@@ -316,7 +316,7 @@
                                 @if($role->name !== 'admin')
                                     <button type="button"
                                             onclick='openEditRoleModal({{ json_encode(["id"=>$role->id,"name"=>$role->name,"permissions"=>$role->permissions->pluck("name")]) }})'
-                                            class="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:text-[#2F55E7] hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                            class="w-8 h-8 flex items-center justify-center rounded-xl text-slate-500 hover:text-[#12296A] hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
                                             title="Sửa quyền">
                                         <i class="bi bi-pencil text-xs"></i>
                                     </button>
@@ -353,7 +353,7 @@
                                 <span class="text-slate-400 text-[11px] block">Người dùng</span>
                                 @if($role->users_count > 0)
                                     <a href="{{ route('users.index', ['role' => $role->name]) }}"
-                                       class="text-sm font-bold text-[#2F55E7] dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+                                       class="text-sm font-bold text-[#12296A] dark:text-blue-400 hover:underline inline-flex items-center gap-1">
                                         <span>{{ $role->users_count }} người</span>
                                         <i class="bi bi-arrow-up-right text-[10px]"></i>
                                     </a>
@@ -383,7 +383,7 @@
                             <div class="flex flex-wrap gap-1.5">
                                 @forelse(array_slice($moduleCoverages, 0, 4, true) as $modName => $modStat)
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-700/70 text-slate-700 dark:text-slate-300">
-                                        <i class="bi {{ $moduleIcons[$modName] ?? 'bi-app' }} text-[10px] text-[#2F55E7]"></i>
+                                        <i class="bi {{ $moduleIcons[$modName] ?? 'bi-app' }} text-[10px] text-[#12296A]"></i>
                                         <span>{{ $modName }}</span>
                                         <span class="text-slate-400 text-[10px]">({{ $modStat['count'] }})</span>
                                     </span>
@@ -404,7 +404,7 @@
                     <div class="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700/80 flex items-center justify-between gap-2">
                         @if($role->users_count > 0)
                             <a href="{{ route('users.index', ['role' => $role->name]) }}"
-                               class="text-xs text-slate-500 hover:text-[#2F55E7] dark:hover:text-blue-400 flex items-center gap-1 transition-colors">
+                               class="text-xs text-slate-500 hover:text-[#12296A] dark:hover:text-blue-400 flex items-center gap-1 transition-colors">
                                 <i class="bi bi-people text-xs"></i>
                                 <span>Xem người dùng</span>
                             </a>
@@ -415,7 +415,7 @@
                         @if($role->name !== 'admin')
                             <button type="button"
                                     onclick='openEditRoleModal({{ json_encode(["id"=>$role->id,"name"=>$role->name,"permissions"=>$role->permissions->pluck("name")]) }})'
-                                    class="text-xs font-semibold text-[#2F55E7] dark:text-blue-400 hover:underline inline-flex items-center gap-1">
+                                    class="text-xs font-semibold text-[#12296A] dark:text-blue-400 hover:underline inline-flex items-center gap-1">
                                 <span>Chỉnh sửa quyền</span>
                                 <i class="bi bi-chevron-right text-[10px]"></i>
                             </button>
@@ -452,7 +452,7 @@
             <div class="p-4 bg-slate-50/60 dark:bg-slate-700/30 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="bi bi-table text-[#2F55E7]"></i>
+                        <i class="bi bi-table text-[#12296A]"></i>
                         <span>Ma trận phân quyền chi tiết</span>
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -463,7 +463,7 @@
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <input type="text" id="matrixSearchInput" oninput="filterMatrix()"
                            placeholder="Lọc quyền hạn trong ma trận..."
-                           class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white pl-8.5 pr-3 py-1.5 focus:ring-2 focus:ring-[#2F55E7]">
+                           class="w-full text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-white pl-8.5 pr-3 py-1.5 focus:ring-2 focus:ring-[#12296A]">
                 </div>
             </div>
 
@@ -497,7 +497,7 @@
                             <tr class="matrix-group-row bg-slate-50 dark:bg-slate-800/80 border-t-2 border-slate-200 dark:border-slate-700 font-semibold text-slate-800 dark:text-slate-200">
                                 <td colspan="{{ count($roles) + 1 }}" class="py-2.5 px-4">
                                     <div class="flex items-center gap-2">
-                                        <i class="bi {{ $moduleIcons[$groupName] ?? 'bi-app' }} text-[#2F55E7] text-sm"></i>
+                                        <i class="bi {{ $moduleIcons[$groupName] ?? 'bi-app' }} text-[#12296A] text-sm"></i>
                                         <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">{{ $groupName }}</span>
                                         <span class="text-[11px] text-slate-400 font-normal">({{ count($groupPerms) }} quyền)</span>
                                     </div>
@@ -546,7 +546,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
-                    <div class="w-12 h-12 rounded-2xl bg-[#2F55E7] text-white flex items-center justify-center text-lg font-bold shadow-sm">
+                    <div class="w-12 h-12 rounded-2xl bg-[#12296A] text-white flex items-center justify-center text-lg font-bold shadow-sm">
                         {{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
                     </div>
                     <div>
@@ -562,7 +562,7 @@
                         <div class="flex items-center gap-1.5 mt-2 flex-wrap">
                             @foreach($myRoleNames as $rn)
                                 <span class="px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600 inline-flex items-center gap-1">
-                                    <i class="bi bi-shield-check text-[#2F55E7]"></i>
+                                    <i class="bi bi-shield-check text-[#12296A]"></i>
                                     {{ $rn }}
                                 </span>
                             @endforeach
@@ -577,7 +577,7 @@
                             {{ $myPerms->count() }} <span class="text-xs font-normal text-slate-400">/ {{ $totalSystemPerms }} quyền</span>
                         </div>
                     </div>
-                    <span class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-[#2F55E7] dark:text-blue-400 flex items-center justify-center text-base">
+                    <span class="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-[#12296A] dark:text-blue-400 flex items-center justify-center text-base">
                         <i class="bi bi-key-fill"></i>
                     </span>
                 </div>
@@ -588,7 +588,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-700/80 p-5">
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3 mb-4">
                 <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <i class="bi bi-shield-check text-[#2F55E7]"></i>
+                    <i class="bi bi-shield-check text-[#12296A]"></i>
                     <span>Danh sách quyền hạn đã được kích hoạt</span>
                 </h3>
                 <span class="text-xs text-slate-400">
@@ -607,7 +607,7 @@
                         <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-700/20 space-y-2.5">
                             <div class="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700 pb-2">
                                 <div class="flex items-center gap-1.5">
-                                    <i class="bi {{ $moduleIcons[$groupTitle] ?? 'bi-app' }} text-[#2F55E7] text-xs"></i>
+                                    <i class="bi {{ $moduleIcons[$groupTitle] ?? 'bi-app' }} text-[#12296A] text-xs"></i>
                                     <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">
                                         {{ $groupTitle }}
                                     </span>
@@ -627,7 +627,7 @@
                                             in_array($action, ['approve', 'review', 'revoke'])
                                                 => 'bg-amber-50 text-[#C98219] border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900',
                                             in_array($action, ['create', 'edit', 'import'])
-                                                => 'bg-blue-50 text-[#2F55E7] border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900',
+                                                => 'bg-blue-50 text-[#12296A] border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900',
                                             default
                                                 => 'bg-white text-slate-700 border-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600',
                                         };
@@ -706,7 +706,7 @@ function switchRoleView(view) {
         'my-perms': document.getElementById('tabBtnMyPerms')
     };
 
-    const activeClasses = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 bg-white dark:bg-slate-800 text-[#2F55E7] dark:text-blue-400 shadow-sm';
+    const activeClasses = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 bg-white dark:bg-slate-800 text-[#12296A] dark:text-blue-400 shadow-sm';
     const inactiveClasses = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
 
     Object.keys(panels).forEach(key => {

@@ -88,25 +88,13 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Tên vi phạm</th>
-                            <th class="table-th">Quy chế</th>
-                            <th class="table-th">Mức độ</th>
-                            <th class="table-th">Hình thức phạt</th>
-                            <th class="table-th text-right">
-                                @php
-                                    $currentSort = request('sort', 'points_asc');
-                                    $nextSort    = $currentSort === 'points_asc' ? 'points_desc' : 'points_asc';
-                                    $sortIcon    = $currentSort === 'points_asc' ? 'bi-sort-numeric-down' : 'bi-sort-numeric-up';
-                                @endphp
-                                <a href="{{ request()->fullUrlWithQuery(['sort' => $nextSort, 'page' => 1]) }}"
-                                   class="inline-flex items-center gap-1 hover:text-pcrm-600 dark:hover:text-pcrm-400 transition-colors"
-                                   title="{{ $currentSort === 'points_asc' ? 'Đang: ít → nhiều. Click để đổi' : 'Đang: nhiều → ít. Click để đổi' }}">
-                                    Trừ điểm
-                                    <i class="bi {{ $sortIcon }} text-pcrm-500"></i>
-                                </a>
-                            </th>
-                            <th class="table-th text-right">Phạt tiền</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="name" label="Tên vi phạm" />
+                            <x-th-sort column="regulation" label="Quy chế" />
+                            <x-th-sort column="severity" label="Mức độ" />
+                            <x-th-sort column="penalty_type" label="Hình thức phạt" />
+                            <x-th-sort column="points" label="Trừ điểm" class="text-right" />
+                            <x-th-sort column="money" label="Phạt tiền" class="text-right" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             @canany(['update-violations', 'delete-violations'])
                             <th class="table-th text-center">Thao tác</th>
                             @endcanany
@@ -115,7 +103,7 @@
                     <tbody>
                         @forelse($violations as $v)
                         <tr class="table-tr-hover">
-                            <td class="table-td font-medium">{{ $v->name }}</td>
+                            <td class="table-td font-medium">{{ $v->name }}@if($v->is_system) <span class="badge-neutral ml-1">Hệ thống</span>@endif</td>
                             <td class="table-td text-sm">{{ $v->regulation->name ?? '—' }}</td>
                             <td class="table-td">
                                 @php
@@ -156,6 +144,9 @@
                             </td>
                             @canany(['edit-violations', 'delete-violations'])
                             <td class="table-td text-center">
+                                @if($v->is_system)
+                                <span class="text-xs text-slate-400" title="Vi phạm hệ thống của tích hợp đánh giá khách">Khoá</span>
+                                @else
                                 <div class="flex items-center justify-center gap-1">
                                     @can('edit-violations')
                                     <button onclick='openEditViolationModal({{ json_encode([
@@ -180,6 +171,7 @@
                                     </button>
                                     @endcan
                                 </div>
+                                @endif
                             </td>
                             @endcanany
                         </tr>

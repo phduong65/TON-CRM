@@ -25,7 +25,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {{-- Card: Current Winning Theme --}}
         @php
-            $activeAccent = $activeLoginTheme['colors']['accent'] ?? '#2F55E7';
+            $activeAccent = $activeLoginTheme['colors']['accent'] ?? '#12296A';
             $activeScopes = $activeLoginTheme['scope'] ?? ['login', 'dashboard_greeting', 'app_header'];
         @endphp
         <div class="lg:col-span-8 card p-5 sm:p-6 relative overflow-hidden bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 shadow-xs flex flex-col justify-between h-full">
@@ -35,9 +35,9 @@
                     <div class="flex items-center gap-2">
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            Chủ đề đang áp dụng thực tế
+                            Chủ đề đang áp dụng
                         </span>
-                        <span class="text-xs text-slate-400 font-mono">Timezone: Asia/Ho_Chi_Minh</span>
+                        <span class="text-xs text-slate-400 font-mono">Giờ Việt Nam</span>
                     </div>
 
                     <div class="flex items-center gap-2 text-xs">
@@ -111,80 +111,80 @@
                     @if(!empty($activeLoginTheme['id']) && ($activeLoginTheme['slug'] ?? '') !== 'default')
                         <button type="button" onclick="openRollbackModal({{ $activeLoginTheme['id'] }}, '{{ addslashes($activeLoginTheme['name']) }}')"
                                 class="btn-danger btn-sm text-xs inline-flex items-center gap-1.5">
-                            <i class="bi bi-arrow-counterclockwise"></i> Rollback khẩn cấp
+                            <i class="bi bi-arrow-counterclockwise"></i> Khôi phục mặc định
                         </button>
                     @endif
                 </div>
             </div>
         </div>
 
-        {{-- Card: 2x2 Stats Summary --}}
-        <div class="lg:col-span-4 grid grid-cols-2 gap-3.5 h-full">
-            {{-- Stat 1: Total --}}
-            <div class="card p-4 sm:p-4.5 flex flex-col justify-between border border-slate-200/90 dark:border-slate-700/80 shadow-xs h-full">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Tổng chủ đề</span>
-                    <span class="w-8 h-8 rounded-xl bg-pcrm-50 dark:bg-pcrm-900/30 text-pcrm-600 dark:text-pcrm-300 flex items-center justify-center text-sm">
-                        <i class="bi bi-palette"></i>
-                    </span>
+        {{-- Thống kê theo trạng thái --}}
+        <div class="lg:col-span-4 grid grid-cols-2 gap-3 h-full">
+            @foreach([
+                ['Tổng chủ đề', $stats['total'] ?? $themes->total(), 'bi-palette', 'bg-blue-800', 'Chủ đề đã lưu'],
+                ['Đang chạy', $stats['active'] ?? 0, 'bi-check-circle', 'bg-emerald-800', 'Đã kích hoạt'],
+                ['Đã lên lịch', $stats['scheduled'] ?? 0, 'bi-calendar-event', 'bg-indigo-800', 'Theo lịch áp dụng'],
+                ['Nháp / Tạm dừng', $stats['draft'] ?? 0, 'bi-pause-circle', 'bg-slate-700', 'Chưa hoạt động'],
+            ] as [$label, $value, $icon, $background, $description])
+                <div class="{{ $background }} rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-white">{{ $label }}</span>
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="mt-3">
+                        <p class="text-2xl font-bold tabular-nums">{{ number_format($value) }}</p>
+                        <p class="mt-1 text-xs text-white/80">{{ $description }}</p>
+                    </div>
                 </div>
-                <div class="mt-3">
-                    <p class="text-2xl font-heading font-extrabold text-slate-900 dark:text-white tabular-nums">
-                        {{ $stats['total'] ?? $themes->total() }}
-                    </p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Sự kiện & chủ đề lưu</p>
-                </div>
-            </div>
-
-            {{-- Stat 2: Active --}}
-            <div class="card p-4 sm:p-4.5 flex flex-col justify-between border border-slate-200/90 dark:border-slate-700/80 shadow-xs h-full">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Đang chạy</span>
-                    <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-sm">
-                        <i class="bi bi-check-circle"></i>
-                    </span>
-                </div>
-                <div class="mt-3">
-                    <p class="text-2xl font-heading font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {{ $stats['active'] ?? 0 }}
-                    </p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Kích hoạt trực tiếp</p>
-                </div>
-            </div>
-
-            {{-- Stat 3: Scheduled --}}
-            <div class="card p-4 sm:p-4.5 flex flex-col justify-between border border-slate-200/90 dark:border-slate-700/80 shadow-xs h-full">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Đã lên lịch</span>
-                    <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 flex items-center justify-center text-sm">
-                        <i class="bi bi-calendar-event"></i>
-                    </span>
-                </div>
-                <div class="mt-3">
-                    <p class="text-2xl font-heading font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">
-                        {{ $stats['scheduled'] ?? 0 }}
-                    </p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Chờ đến mốc ngày</p>
-                </div>
-            </div>
-
-            {{-- Stat 4: Draft / Paused --}}
-            <div class="card p-4 sm:p-4.5 flex flex-col justify-between border border-slate-200/90 dark:border-slate-700/80 shadow-xs h-full">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Nháp / Tạm dừng</span>
-                    <span class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-sm">
-                        <i class="bi bi-pause-circle"></i>
-                    </span>
-                </div>
-                <div class="mt-3">
-                    <p class="text-2xl font-heading font-extrabold text-slate-700 dark:text-slate-300 tabular-nums">
-                        {{ $stats['draft'] ?? 0 }}
-                    </p>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Chưa xuất bản</p>
-                </div>
-            </div>
+            @endforeach
         </div>
     </div>
+
+    {{-- Màu chủ đề mặc định (áp dụng khi không có chủ đề lễ nào đang chạy) --}}
+    @php $defaultAccent = \App\Services\Theme\ThemeResolverService::defaultAccent(); @endphp
+    <div class="card p-4 sm:p-5 bg-white dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700/80 shadow-xs">
+        <form method="POST" action="{{ route('themes.default-color') }}" class="flex flex-wrap items-end gap-4">
+            @csrf
+            @method('PUT')
+            <div class="min-w-[220px] flex-1">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="bi bi-palette text-pcrm-600"></i> Màu chủ đề mặc định
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Áp dụng cho toàn bộ giao diện khi không có chủ đề lễ nào đang chạy.</p>
+            </div>
+            <div>
+                <label for="defaultAccentText" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Màu chủ đạo</label>
+                <div class="flex items-center gap-2">
+                    <input type="color" id="defaultAccentPicker" value="{{ strtolower($defaultAccent) }}" aria-label="Chọn màu chủ đề mặc định"
+                           class="h-10 w-12 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 p-1 cursor-pointer">
+                    <input type="text" id="defaultAccentText" name="accent_color" value="{{ old('accent_color', $defaultAccent) }}" maxlength="7"
+                           pattern="#[0-9a-fA-F]{6}" placeholder="#12296A"
+                           class="h-10 w-28 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 text-sm font-mono uppercase text-slate-800 dark:text-slate-100">
+                </div>
+                @error('accent_color')
+                    <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="submit" class="btn-primary h-10 px-4 text-sm inline-flex items-center gap-2">
+                    <i class="bi bi-check-lg"></i><span>Lưu màu</span>
+                </button>
+                <button type="submit" name="reset" value="1" formnovalidate class="btn-secondary h-10 px-4 text-sm inline-flex items-center gap-2">
+                    <i class="bi bi-arrow-counterclockwise"></i><span>Khôi phục #12296A</span>
+                </button>
+            </div>
+        </form>
+    </div>
+    <script>
+        (function () {
+            var picker = document.getElementById('defaultAccentPicker');
+            var text = document.getElementById('defaultAccentText');
+            picker.addEventListener('input', function () { text.value = picker.value.toUpperCase(); });
+            text.addEventListener('input', function () {
+                if (/^#[0-9a-fA-F]{6}$/.test(text.value)) { picker.value = text.value.toLowerCase(); }
+            });
+        })();
+    </script>
 
     {{-- Conflict Warning Matrix if any --}}
     @if(!empty($conflicts))
@@ -195,10 +195,10 @@
             </span>
             <div class="space-y-1.5 flex-1 min-w-0">
                 <h4 class="font-heading font-bold text-amber-900 dark:text-amber-200 text-sm">
-                    Phát hiện trùng lịch giữa các sự kiện (Conflict Resolution Matrix)
+                    Các chủ đề có lịch áp dụng trùng nhau
                 </h4>
                 <p class="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-                    Hệ thống tự động giải quyết xung đột bằng cách ưu tiên chủ đề có <strong>Priority (độ ưu tiên) cao hơn</strong> tại cùng một thời điểm.
+                    Hệ thống tự động giải quyết xung đột bằng cách ưu tiên chủ đề có <strong>độ ưu tiên cao hơn</strong> tại cùng một thời điểm.
                 </p>
                 <div class="mt-3 space-y-2 pt-1">
                     @foreach($conflicts as $cf)
@@ -227,14 +227,14 @@
                 {{-- Search --}}
                 <div class="relative flex-1 min-w-[200px]">
                     <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                    <input type="text" name="search" value="{{ request('search') }}"
-                           placeholder="Tìm kiếm theo tên chủ đề, slug..."
+                    <input type="text" name="search" aria-label="Tìm chủ đề" value="{{ request('search') }}"
+                           placeholder="Tìm theo tên hoặc mã chủ đề..."
                            class="form-input h-9 text-sm pl-8 pr-3 w-full">
                 </div>
 
                 {{-- Status Filter --}}
                 <div class="w-full sm:w-44 shrink-0">
-                    <select name="status" class="form-input h-9 text-sm w-full" onchange="this.form.submit()">
+                    <select name="status" aria-label="Lọc theo trạng thái" class="form-input h-9 text-sm w-full" onchange="this.form.submit()">
                         <option value="">Tất cả trạng thái</option>
                         <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Đang chạy (Active)</option>
                         <option value="scheduled" {{ request('status') === 'scheduled' ? 'selected' : '' }}>Đã lên lịch (Scheduled)</option>
@@ -245,7 +245,7 @@
 
                 {{-- Level Filter --}}
                 <div class="w-full sm:w-48 shrink-0">
-                    <select name="level" class="form-input h-9 text-sm w-full" onchange="this.form.submit()">
+                    <select name="level" aria-label="Lọc theo cấp độ" class="form-input h-9 text-sm w-full" onchange="this.form.submit()">
                         <option value="">Tất cả cấp độ</option>
                         <option value="1" {{ request('level') === '1' ? 'selected' : '' }}>Level 1 — Corporate</option>
                         <option value="2" {{ request('level') === '2' ? 'selected' : '' }}>Level 2 — Celebration</option>
@@ -276,18 +276,18 @@
                 </h4>
                 <span class="badge badge-neutral text-xs font-bold">{{ $themes->total() }}</span>
             </div>
-            <span class="text-xs text-slate-400">Tự động ưu tiên sự kiện đang hoạt động</span>
+            <span class="hidden sm:inline text-xs text-slate-400">Sắp xếp theo độ ưu tiên</span>
         </div>
 
         <div class="table-container border-0 rounded-none overflow-x-auto">
             <table class="table-base w-full">
                 <thead>
                     <tr>
-                        <th class="table-th min-w-[200px] !px-3">Chủ đề & Màu sắc</th>
-                        <th class="table-th w-32 !px-2.5 whitespace-nowrap">Cấp độ</th>
-                        <th class="table-th w-44 !px-2.5 whitespace-nowrap">Lịch áp dụng</th>
+                        <x-th-sort column="name" label="Chủ đề & Màu sắc" class="min-w-[200px] !px-3" />
+                        <x-th-sort column="level" label="Cấp độ" class="w-32 !px-2.5 whitespace-nowrap" />
+                        <x-th-sort column="schedule" label="Lịch áp dụng" class="w-44 !px-2.5 whitespace-nowrap" />
                         <th class="table-th w-28 !px-2.5 whitespace-nowrap">Phạm vi</th>
-                        <th class="table-th w-28 !px-2.5 whitespace-nowrap">Trạng thái</th>
+                        <x-th-sort column="status" label="Trạng thái" class="w-28 !px-2.5 whitespace-nowrap" />
                         <th class="table-th text-right w-36 !px-3 whitespace-nowrap">Thao tác</th>
                     </tr>
                 </thead>
@@ -295,14 +295,14 @@
                     @forelse($themes as $theme)
                     @php
                         $isDef = $theme->slug === 'default';
-                        $accent = $theme->config['colors']['accent'] ?? '#2F55E7';
+                        $accent = $theme->config['colors']['accent'] ?? '#12296A';
                         $scopes = is_array($theme->scope) ? $theme->scope : [];
                     @endphp
                     <tr class="table-tr-hover">
                         {{-- Theme name & color --}}
                         <td class="table-td !px-3 whitespace-nowrap">
                             <div class="flex items-center gap-2.5">
-                                <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs ring-2 ring-white dark:ring-slate-800 border border-black/10"
+                                <span class="w-10 h-10 rounded-xl shrink-0 shadow-sm ring-2 ring-white dark:ring-slate-800 border border-black/10"
                                       style="background-color: {{ $accent }};"
                                       title="Màu Accent: {{ $accent }}"></span>
                                 <div class="min-w-0">

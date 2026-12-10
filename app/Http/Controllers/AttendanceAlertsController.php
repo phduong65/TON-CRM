@@ -17,8 +17,12 @@ class AttendanceAlertsController extends Controller
 
     public function index(Request $request)
     {
+        $user = $request->user();
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
-        $teams = Team::where('is_active', true)->orderBy('name')->get();
+        $teams = Team::where('is_active', true)
+            ->when($user->hasRole('team_leader') && ! $user->hasAnyRole(['admin', 'director', 'manager']),
+                fn ($query) => $query->whereKey($user->employee?->team_id ?? 0))
+            ->orderBy('name')->get();
 
         $query = $this->filteredQuery($request)->with([
             'employee.team',
@@ -46,7 +50,21 @@ class AttendanceAlertsController extends Controller
 
         $unresolvedCount = ($statusCounts['open'] ?? 0) + ($statusCounts['seen'] ?? 0);
 
-        $alerts = $query->orderByDesc('triggered_at')->paginate(25)->withQueryString();
+        $query->orderByDesc('triggered_at');
+        \App\Support\TableSort::apply($query, $request, [
+            'employee' => fn ($q, $dir) => $q->orderBy(
+                \App\Models\Employee::select('name')->whereColumn('employees.id', 'attendance_alerts.employee_id')->limit(1),
+                $dir
+            ),
+            'shift' => fn ($q, $dir) => $q->orderBy(
+                \App\Models\ShiftSchedule::select('work_date')->whereColumn('shift_schedules.id', 'attendance_alerts.shift_schedule_id')->limit(1),
+                $dir
+            ),
+            'alert' => 'attendance_alerts.triggered_at',
+            'status' => 'attendance_alerts.status',
+        ]);
+
+        $alerts = $query->paginate(25)->withQueryString();
 
         return view('attendance-alerts.index', compact(
             'alerts',
@@ -64,15 +82,8 @@ class AttendanceAlertsController extends Controller
      */
     private function filteredQuery(Request $request): \Illuminate\Database\Eloquent\Builder
     {
-        $user  = auth()->user();
         // Chỉ cảnh báo của ca có chấm công dở dang (đã có log) — ca không chấm công lần nào bị bỏ qua.
-        $query = AttendanceAlert::query()->whereHas('shiftSchedule.attendanceLog');
-
-        if ($user->hasRole('manager') && $user->employee?->branch_id) {
-            $query->whereHas('employee', fn($eq) => $eq->where('branch_id', $user->employee->branch_id));
-        } elseif ($user->hasRole('team_leader') && $user->employee?->team_id) {
-            $query->whereHas('employee', fn($eq) => $eq->where('team_id', $user->employee->team_id));
-        }
+        $query = $this->scopedQuery()->whereHas('shiftSchedule.attendanceLog');
 
         if ($request->filled('branch_id')) {
             $query->whereHas('employee', fn($eq) => $eq->where('branch_id', $request->branch_id));
@@ -98,6 +109,11 @@ class AttendanceAlertsController extends Controller
         }
 
         return $query;
+    }
+
+    private function scopedQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return AttendanceAlert::forViewer(auth()->user());
     }
 
     /**
@@ -132,6 +148,11 @@ class AttendanceAlertsController extends Controller
         $request->validate([
             'resolution_note' => 'required|string|max:500',
         ]);
+
+        $attendanceAlert = $this->scopedQuery()
+            ->whereKey($attendanceAlert->getKey())
+            ->whereIn('status', ['open', 'seen'])
+            ->firstOrFail();
 
         $attendanceAlert->excuse(auth()->id(), $request->resolution_note);
 

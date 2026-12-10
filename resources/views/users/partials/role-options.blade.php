@@ -6,7 +6,7 @@
 @php
     $roleMeta = [
         'admin'       => ['Quản trị viên', 'Toàn quyền hệ thống', 'bi-shield-fill', 'text-[#C94758]'],
-        'manager'     => ['Quản lý', 'Duyệt phiếu, quản lý nhân sự', 'bi-person-badge-fill', 'text-[#2F55E7]'],
+        'manager'     => ['Quản lý', 'Duyệt phiếu, quản lý nhân sự', 'bi-person-badge-fill', 'text-[#12296A]'],
         'director'    => ['Giám đốc', 'Xem báo cáo, giám sát chi nhánh', 'bi-briefcase-fill', 'text-[#1686B8]'],
         'hr'          => ['Nhân sự (HR)', 'Ca làm, chấm công, hồ sơ', 'bi-people-fill', 'text-[#168A63]'],
         'team_leader' => ['Trưởng nhóm', 'Tạo phiếu phạt, xem nhân viên', 'bi-diagram-3-fill', 'text-[#C98219]'],

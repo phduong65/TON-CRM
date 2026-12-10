@@ -5,13 +5,19 @@
 @section('breadcrumb', 'Ca làm việc & Chấm công')
 
 @section('page-subtitle')
-    Danh sách bảng công cần xác nhận
+    Theo dõi trạng thái xác nhận bảng công của nhân viên theo từng tháng
 @endsection
 
 @section('content')
-    <div class="card">
+    <section class="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Tổng quan xác nhận công">
+        <div class="rounded-2xl bg-pcrm-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Nhân viên trong danh sách</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-people" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($employees->total()) }}</p><p class="mt-1 text-xs text-white/85">Theo bộ lọc hiện tại</p></div>
+        <div class="rounded-2xl bg-emerald-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Đã xác nhận</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($confirmedCount) }}</p><p class="mt-1 text-xs text-white/85">Bảng công đã được xác nhận</p></div>
+        <div class="rounded-2xl bg-amber-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Chưa xác nhận</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-clock-history" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($employees->total() - $confirmedCount) }}</p><p class="mt-1 text-xs text-white/85">Bảng công đang chờ xác nhận</p></div>
+    </section>
+    <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6"><div><h2 class="text-base font-bold text-slate-900 dark:text-white">Danh sách xác nhận công</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Xem trạng thái và chi tiết bảng công của từng nhân viên.</p></div><button type="button" onclick="toggleFilterDrawer(true)" class="inline-flex items-center gap-2 rounded-lg bg-pcrm-50 px-3 py-2 text-xs font-semibold text-pcrm-700 hover:bg-pcrm-100 dark:bg-slate-800 dark:text-pcrm-200"><i class="bi bi-calendar3" aria-hidden="true"></i> Tháng {{ sprintf('%02d/%04d', $month, $year) }} <i class="bi bi-chevron-down" aria-hidden="true"></i></button></div>
         <x-table-toolbar :paginator="$employees">
-            <button onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
+            <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
                 <i class="bi bi-funnel"></i>
                 <span>Bộ lọc</span>
                 @if(request()->anyFilled(['employee_id', 'branch_id', 'team_id', 'month', 'year']))
@@ -25,22 +31,22 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Nhân viên</th>
-                            <th class="table-th">Chi nhánh</th>
-                            <th class="table-th">Đội nhóm</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="name" label="Nhân viên" />
+                            <x-th-sort column="branch" label="Chi nhánh" />
+                            <x-th-sort column="team" label="Đội nhóm" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Hành động</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($employees as $employee)
                             @php $confirmation = $employee->timesheetConfirmations->first(); @endphp
-                            <tr>
+                            <tr class="table-tr-hover">
                                 <td class="table-td">
                                     <div class="flex items-center gap-2.5">
                                         <x-employee-avatar :employee="$employee" size="w-8 h-8" />
                                         <div class="min-w-0">
-                                            <span class="font-medium text-slate-800 dark:text-slate-100">{{ $employee->name }}</span>
+                                            <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $employee->name }}</span>
                                             <span class="block text-xs text-slate-400">{{ $employee->code }}</span>
                                         </div>
                                     </div>
@@ -56,14 +62,14 @@
                                 </td>
                                 <td class="table-td text-center">
                                     <a href="{{ route('timesheet-confirmations.show', [$employee, 'month' => $month, 'year' => $year]) }}"
-                                        class="btn-ghost btn-sm">
-                                        <i class="bi bi-eye"></i> Xem chi tiết
+                                        class="btn-secondary btn-sm">
+                                        <i class="bi bi-eye" aria-hidden="true"></i> Xem chi tiết
                                     </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="table-td text-center py-10 text-slate-400">Không có nhân viên phù hợp.</td>
+                                <td colspan="5" class="table-td text-center py-12 text-slate-400"><i class="bi bi-person-search mb-2 block text-3xl" aria-hidden="true"></i><p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p><p class="mt-1 text-xs">Hãy thử điều chỉnh bộ lọc để xem kết quả.</p></td>
                             </tr>
                         @endforelse
                     </tbody>

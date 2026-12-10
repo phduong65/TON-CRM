@@ -50,7 +50,7 @@
     ];
 @endphp
 
-<header class="mb-4 sm:mb-6 {{ $showEmployeeMobileHeader ? 'rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800' : '' }}">
+<header class="mb-4 sm:mb-6 {{ ($showEmployeeMobileHeader || ! $isEmployeeView) ? 'rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-700 dark:bg-slate-800' : '' }}">
     @if ($showEmployeeMobileHeader)
         <div class="mb-4 border-b border-slate-100 pb-3 dark:border-slate-700">
             <div class="flex items-center gap-2">
@@ -60,7 +60,7 @@
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Xác nhận bảng công của bạn theo kỳ</p>
         </div>
     @endif
-    <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div class="flex min-w-0 items-center gap-3 sm:gap-4">
             <x-employee-avatar :employee="$employee" size="h-12 w-12 sm:h-14 sm:w-14" shape="rounded-xl sm:rounded-2xl"
                 text="text-lg sm:text-xl" fallback="bg-pcrm-800 text-white dark:bg-pcrm-300 dark:text-pcrm-900"
@@ -121,7 +121,7 @@
 @else
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] xl:gap-6">
         <main class="min-w-0">
-            <section class="mb-4 overflow-hidden rounded-2xl border border-pcrm-100 bg-pcrm-50 px-4 pb-4 pt-4 shadow-[0_14px_36px_rgba(30,64,175,0.08)] sm:mb-6 sm:px-6 sm:pb-5 dark:border-pcrm-900/60 dark:bg-pcrm-900/25">
+            <section class="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 pb-4 pt-4 sm:mb-6 sm:px-6 sm:pb-5 dark:border-slate-700 dark:bg-slate-800">
                 <div class="mb-4 flex items-center justify-between sm:mb-5">
                     <div>
                         <p class="text-sm font-semibold text-pcrm-900 dark:text-pcrm-200">Tổng quan chấm công</p>
@@ -131,13 +131,13 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
                     @foreach($stats as $stat)
-                        <article class="rounded-xl bg-white/90 p-3.5 shadow-sm ring-1 ring-pcrm-100/80 last:col-span-2 lg:last:col-span-1 dark:bg-pcrm-900/30 dark:ring-pcrm-900/70">
-                            <span class="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-pcrm-100 text-sm text-pcrm-700 dark:bg-pcrm-900/50 dark:text-pcrm-300">
+                        <article class="rounded-xl p-3.5 text-white last:col-span-2 lg:last:col-span-1 {{ ['bg-pcrm-800', 'bg-emerald-800', 'bg-amber-800', 'bg-slate-800', 'bg-slate-700'][$loop->index] }}">
+                            <span class="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-sm text-white">
                                 <i class="bi {{ $stat['icon'] }}"></i>
                             </span>
-                            <p class="text-2xl font-bold tabular-nums tracking-tight text-pcrm-900 dark:text-white">{{ $stat['value'] }}</p>
-                            <p class="mt-1 text-xs font-semibold text-pcrm-800 dark:text-pcrm-200">{{ $stat['label'] }}</p>
-                            <p class="mt-0.5 text-[11px] text-pcrm-600/70 dark:text-pcrm-400">{{ $stat['note'] }}</p>
+                            <p class="text-2xl font-bold tabular-nums tracking-tight text-white">{{ $stat['value'] }}</p>
+                            <p class="mt-1 text-xs font-semibold text-white">{{ $stat['label'] }}</p>
+                            <p class="mt-0.5 text-[11px] text-white/80">{{ $stat['note'] }}</p>
                         </article>
                     @endforeach
                 </div>

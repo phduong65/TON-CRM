@@ -3,7 +3,7 @@
      onclick="if(event.target===this)closeModal('createNotificationModal')">
     <div class="pcrm-dialog max-w-lg" role="dialog" aria-modal="true" aria-labelledby="createNotifTitle">
         <div class="pcrm-dialog-head">
-            <span class="pcrm-dialog-icon bg-[#E9EEFF] text-[#2F55E7] dark:bg-[#2F55E7]/20 dark:text-[#809ff9]" aria-hidden="true"><i class="bi bi-send"></i></span>
+            <span class="pcrm-dialog-icon bg-[#E9EEFF] text-[#12296A] dark:bg-[#12296A]/20 dark:text-[#809ff9]" aria-hidden="true"><i class="bi bi-send"></i></span>
             <div class="min-w-0 flex-1">
                 <h3 id="createNotifTitle" class="pcrm-dialog-title">Gửi thông báo</h3>
                 <p class="pcrm-dialog-sub">Thông báo xuất hiện trong hộp thư và chuông thông báo của người nhận</p>
@@ -22,7 +22,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <label class="role-option">
                             <input type="radio" name="target" value="all" class="sr-only" @checked($target === 'all') onchange="toggleNotifTarget(this.value)">
-                            <span class="role-option-icon text-[#2F55E7]" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+                            <span class="role-option-icon text-[#12296A]" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm font-semibold text-slate-900 dark:text-white">Tất cả người dùng</span>
                                 <span class="block text-xs text-slate-500 dark:text-slate-400">{{ $users->count() }} tài khoản</span>

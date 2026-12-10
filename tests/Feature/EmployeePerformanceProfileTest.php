@@ -65,7 +65,7 @@ class EmployeePerformanceProfileTest extends TestCase
 
     public function test_employee_show_page_displays_performance_overview(): void
     {
-        $response = $this->actingAs($this->adminUser)->get(route('employees.show', $this->employee));
+        $response = $this->actingAs($this->adminUser)->get(route('employees.show', ['employee' => $this->employee, 'tab' => 'performance']));
 
         $response->assertOk();
         $response->assertSee('Nguyễn Tường Vy');
@@ -90,7 +90,7 @@ class EmployeePerformanceProfileTest extends TestCase
             'zone'            => 'green',
         ]);
 
-        $response = $this->actingAs($this->adminUser)->get(route('employees.show', $this->employee));
+        $response = $this->actingAs($this->adminUser)->get(route('employees.show', ['employee' => $this->employee, 'tab' => 'performance']));
 
         $response->assertOk();
         // Current total score = 99 (100 - 1). Previous final_score = 96. Trend = +3
@@ -115,7 +115,7 @@ class EmployeePerformanceProfileTest extends TestCase
             'description'           => 'Đi trễ ca sáng',
         ]);
 
-        $response = $this->actingAs($this->adminUser)->get(route('employees.show', $this->employee));
+        $response = $this->actingAs($this->adminUser)->get(route('employees.show', ['employee' => $this->employee, 'tab' => 'performance']));
 
         $response->assertOk();
         $response->assertSee('Đi trễ 15-30p');

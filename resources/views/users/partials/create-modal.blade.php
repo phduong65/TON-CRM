@@ -3,7 +3,7 @@
      onclick="if(event.target===this)closeModal('createUserModal')">
     <div class="pcrm-dialog max-w-3xl" role="dialog" aria-modal="true" aria-labelledby="createUserTitle">
         <div class="pcrm-dialog-head">
-            <span class="pcrm-dialog-icon bg-[#E9EEFF] text-[#2F55E7] dark:bg-[#2F55E7]/20 dark:text-[#809ff9]" aria-hidden="true">
+            <span class="pcrm-dialog-icon bg-[#E9EEFF] text-[#12296A] dark:bg-[#12296A]/20 dark:text-[#809ff9]" aria-hidden="true">
                 <i class="bi bi-person-plus"></i>
             </span>
             <div class="min-w-0 flex-1">
@@ -67,7 +67,7 @@
             </div>
 
             <div class="pcrm-dialog-foot">
-                <p class="text-sm text-slate-500 dark:text-slate-400"><strong data-perm-total class="text-[#2F55E7] dark:text-[#809ff9] tabular-nums">0</strong> quyền riêng</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400"><strong data-perm-total class="text-[#12296A] dark:text-[#809ff9] tabular-nums">0</strong> quyền riêng</p>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="closeModal('createUserModal')" class="btn-secondary">Hủy</button>
                     <button type="submit" class="btn-primary"><i class="bi bi-check2"></i> Tạo người dùng</button>

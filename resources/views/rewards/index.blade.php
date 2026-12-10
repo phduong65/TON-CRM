@@ -84,12 +84,12 @@
                     <caption class="sr-only">Danh sách phiếu thưởng{{ $currentStatus ? ' — ' . ($statusMeta[$currentStatus][0] ?? $currentStatus) : '' }}</caption>
                     <thead>
                         <tr>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Mã phiếu</th>
-                            <th class="table-th min-w-[170px] xl:min-w-[190px]" scope="col" data-mcard-title>Người nhận</th>
-                            <th class="table-th" scope="col">Loại thưởng</th>
-                            <th class="table-th text-right" scope="col">Điểm</th>
-                            <th class="table-th lg:max-xl:hidden" scope="col">Thời gian</th>
-                            <th class="table-th" scope="col">Trạng thái</th>
+                            <x-th-sort column="code" label="Mã phiếu" class="lg:max-xl:hidden" scope="col" />
+                            <x-th-sort column="employee" label="Người nhận" class="min-w-[170px] xl:min-w-[190px]" scope="col" data-mcard-title />
+                            <x-th-sort column="reward_type" label="Loại thưởng" scope="col" />
+                            <x-th-sort column="points" label="Điểm" class="text-right" scope="col" />
+                            <x-th-sort column="created_at" label="Thời gian" class="lg:max-xl:hidden" scope="col" />
+                            <x-th-sort column="status" label="Trạng thái" scope="col" />
                             <th class="table-th text-right" scope="col">Thao tác</th>
                         </tr>
                     </thead>
@@ -173,7 +173,7 @@
                         @empty
                             <tr>
                                 <td colspan="7" class="table-td py-16 text-center text-slate-400 dark:text-slate-500">
-                                    <i class="bi bi-gift mb-3 block text-4xl" aria-hidden="true"></i>
+                                    <x-mascot pose="search" class="mb-3 h-24 w-24" />
                                     @if ($currentStatus || $activeFilters)
                                         <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Không có phiếu thưởng nào khớp bộ lọc</p>
                                         <a href="{{ route('rewards.index') }}" class="mt-3 inline-flex items-center gap-1.5 text-sm text-pcrm-600 dark:text-pcrm-400 hover:underline">

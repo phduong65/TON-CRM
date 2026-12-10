@@ -54,6 +54,25 @@ class AttendanceLogsTest extends TestCase
         $response->assertSee('data-employee-combobox', false);
     }
 
+    public function test_today_lists_include_scheduled_without_checkin_and_only_open_checkins(): void
+    {
+        AttendanceLog::where('employee_id', $this->employeeB->id)->delete();
+        $shift = Shift::create(['code' => 'TODAY', 'name' => 'Ca hôm nay', 'start_time' => '09:00', 'end_time' => '17:00', 'work_mode' => 'onsite']);
+        ShiftSchedule::create(['employee_id' => $this->employeeB->id, 'shift_id' => $shift->id, 'work_date' => now()->toDateString(), 'assignment_type' => 'rotation', 'status' => 'scheduled']);
+
+        $scheduled = $this->actingAs($this->manager)->get(route('attendance-logs.index', ['today_list' => 'scheduled']));
+        $scheduled->assertOk()->assertViewHas('todayScheduledCount', 1)->assertViewHas('todayUncheckedShifts', 1)->assertViewHas('todayCompletedCount', 0)->assertSee('Chưa check-in')->assertSee('Ca hôm nay');
+        $this->actingAs($this->manager)->get(route('attendance-logs.index'))->assertOk()->assertViewHas('todayWorkingCount', 1);
+    }
+
+    public function test_today_working_list_includes_open_overnight_shift_from_yesterday(): void
+    {
+        AttendanceLog::where('employee_id', $this->employeeB->id)->delete();
+        AttendanceLog::create(['employee_id' => $this->employeeB->id, 'work_date' => now()->subDay()->toDateString(), 'check_in_at' => now()->subDay(), 'shift_is_overnight' => true]);
+
+        $this->actingAs($this->manager)->get(route('attendance-logs.index'))->assertOk()->assertViewHas('todayWorkingCount', 2);
+    }
+
     public function test_filtering_by_employee_id_narrows_results(): void
     {
         $response = $this->actingAs($this->manager)
@@ -244,7 +263,7 @@ class AttendanceLogsTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee(now()->subDay()->format('d/m/Y'));
-        $response->assertDontSee(now()->format('d/m/Y'));
+        $response->assertViewHas('logs', fn ($logs) => $logs->count() === 1 && $logs->first()->work_date->toDateString() === now()->subDay()->toDateString());
     }
 
     public function test_user_without_permission_cannot_view_attendance_logs(): void

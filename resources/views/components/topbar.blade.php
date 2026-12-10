@@ -1,71 +1,52 @@
 @php
-    // Danh sách tính năng cho ô search topbar — cùng danh sách trang + cùng điều kiện quyền với
-    // sidebar (resources/views/components/sidebar.blade.php), để search không gợi ý trang mà
-    // user không có quyền truy cập. "keywords" là các từ liên quan gõ tắt vẫn tìm ra được (VD gõ
-    // "chấm công" ra cả cụm Ca làm việc & Chấm công, không chỉ đúng trang tên "Chấm công").
+    // Danh sách tính năng cho ô search topbar lấy từ CÙNG nguồn cấu hình với sidebar
+    // (App\Support\Navigation\SidebarMenu) nên cùng danh sách trang + cùng điều kiện quyền: search không
+    // gợi ý trang mà user không có quyền. "keywords" (kèm tên nhóm cha) giúp gõ tắt vẫn tìm ra
+    // (VD gõ "lương" ra cả cụm Lương).
     $user = auth()->user();
     $topbarUnreadCount = \App\Models\Notification::where('user_id', auth()->id())
         ->whereNull('read_at')
         ->count();
-    $topbarSearchItems = collect([
-        ['label' => 'Bảng điều khiển', 'route' => 'dashboard', 'icon' => 'bi-speedometer2', 'perm' => null],
-        ['label' => 'Thông báo', 'route' => 'notifications.index', 'icon' => 'bi-bell', 'perm' => null],
-        ['label' => 'Hồ sơ của tôi', 'route' => 'profile.show', 'icon' => 'bi-person', 'perm' => null],
-        ['label' => 'Cài đặt cá nhân', 'route' => 'profile.settings', 'icon' => 'bi-gear', 'perm' => 'checkin-attendance', 'keywords' => 'nhân vật streak chấm công'],
-        ['label' => 'Nhân viên', 'route' => 'employees.index', 'icon' => 'bi-people', 'perm' => 'view-employees'],
-        ['label' => 'Đội nhóm', 'route' => 'teams.index', 'icon' => 'bi-diagram-3', 'perm' => 'view-teams'],
-        ['label' => 'Chi nhánh', 'route' => 'branches.index', 'icon' => 'bi-building', 'perm' => 'view-branches'],
-        ['label' => 'Lịch làm việc', 'route' => 'my-schedule.index', 'icon' => 'bi-calendar3', 'perm' => 'view-own-schedule', 'keywords' => 'ca làm việc'],
-        ['label' => 'Chấm công', 'route' => 'attendance.index', 'icon' => 'bi-fingerprint', 'perm' => 'checkin-attendance', 'keywords' => 'check in check out', 'requiresShift' => true],
-        ['label' => 'Lịch sử chấm công', 'route' => 'my-attendance-logs.index', 'icon' => 'bi-list-check', 'perm' => 'view-own-attendance', 'keywords' => 'chấm công', 'requiresShift' => true],
-        ['label' => 'Ca làm việc', 'route' => 'shifts.index', 'icon' => 'bi-clock-history', 'perm' => 'view-shifts', 'keywords' => 'mẫu ca chấm công'],
-        ['label' => 'Ngày nghỉ lễ', 'route' => 'holidays.index', 'icon' => 'bi-calendar-event', 'perm' => 'view-holidays'],
-        ['label' => 'Xếp ca', 'route' => 'shift-schedules.index', 'icon' => 'bi-calendar-week', 'perm' => 'view-shift-schedules', 'keywords' => 'xep ca lich cham cong'],
-        ['label' => 'Điểm chấm công', 'route' => 'attendance-locations.index', 'icon' => 'bi-geo-alt', 'perm' => 'view-attendance-locations', 'keywords' => 'chấm công gps wifi'],
-        ['label' => 'Báo cáo chấm công', 'route' => 'attendance-logs.index', 'icon' => 'bi-clipboard-check', 'perm' => 'view-attendance', 'keywords' => 'chấm công'],
-        ['label' => 'Đơn & Phê duyệt', 'route' => 'staff-requests.index', 'icon' => 'bi-clipboard2-check', 'perm' => ['view-staff-requests', 'view-leave-requests', 'view-shift-swaps'], 'keywords' => 'nghỉ phép đổi ca tăng ca yêu cầu'],
-        ['label' => 'Xử phạt', 'route' => 'penalties.index', 'icon' => 'bi-hammer', 'perm' => 'view-penalties'],
-        ['label' => 'Thưởng điểm', 'route' => 'rewards.index', 'icon' => 'bi-gift', 'perm' => 'view-rewards'],
-        ['label' => 'Báo cáo vi phạm', 'route' => 'reports.index', 'icon' => 'bi-flag', 'perm' => 'view-reports'],
-        ['label' => 'Khiếu nại', 'route' => 'appeals.index', 'icon' => 'bi-chat-left-text', 'perm' => 'view-appeals'],
-        ['label' => 'Import Chấm Công', 'route' => 'attendance-import.index', 'icon' => 'bi-file-earmark-arrow-up', 'perm' => 'import-attendance'],
-        ['label' => 'Bảng xếp hạng', 'route' => 'rankings.index', 'icon' => 'bi-trophy', 'perm' => null],
-        ['label' => 'Redzone', 'route' => 'redzone.index', 'icon' => 'bi-exclamation-octagon', 'perm' => 'view-redzone'],
-        ['label' => 'Vi phạm', 'route' => 'violations.index', 'icon' => 'bi-book', 'perm' => 'view-violations'],
-        ['label' => 'Loại thưởng', 'route' => 'reward-types.index', 'icon' => 'bi-star', 'perm' => 'view-reward-types'],
-        ['label' => 'Danh sách quy chế', 'route' => 'regulations.index', 'icon' => 'bi-journal-check', 'perm' => 'view-regulations', 'keywords' => 'quy chế quy định'],
-        ['label' => 'Danh mục thưởng', 'route' => 'reward-categories.index', 'icon' => 'bi-folder-check', 'perm' => 'view-reward-categories'],
-        ['label' => 'Cài đặt', 'route' => 'settings.index', 'icon' => 'bi-gear', 'perm' => 'manage-settings'],
-        ['label' => 'Google Sheets', 'route' => 'google-sheets.index', 'icon' => 'bi-file-earmark-spreadsheet', 'perm' => 'manage-settings'],
-        ['label' => 'Nhật ký hoạt động', 'route' => 'activity.log', 'icon' => 'bi-clipboard-data', 'perm' => 'view-activity-log'],
-        ['label' => 'System Logs', 'route' => 'log-viewer.index', 'icon' => 'bi-terminal', 'perm' => 'view-log-viewer'],
-        ['label' => 'Tài khoản', 'route' => 'users.index', 'icon' => 'bi-people', 'perm' => 'manage-users'],
-        ['label' => 'Vai trò & Quyền hạn', 'route' => 'roles.index', 'icon' => 'bi-shield-lock', 'perm' => 'manage-roles'],
-    ])
-    ->filter(function ($item) use ($user) {
-        if (!empty($item['requiresShift']) && !$user->canSeeSelfAttendance()) {
-            return false;
-        }
-
-        if (!$item['perm']) {
-            return true;
-        }
-
-        return $user->canAny((array) $item['perm']);
-    })
-    ->map(fn($item) => [
-        'label'    => $item['label'],
-        'url'      => route($item['route']),
-        'icon'     => $item['icon'],
-        'keywords' => $item['keywords'] ?? '',
-    ])
-    ->values();
+    $topbarSearchItems = \App\Support\Navigation\SidebarMenu::searchItems($user);
 
     $routeName = request()->route()?->getName() ?? '';
     $activeModule = match (true) {
         str_starts_with($routeName, 'employees') ||
             str_starts_with($routeName, 'teams') ||
-            str_starts_with($routeName, 'branches')
+            str_starts_with($routeName, 'branches') ||
+            str_starts_with($routeName, 'positions') ||
+            str_starts_with($routeName, 'hr-profiles') ||
+            str_starts_with($routeName, 'hr-dashboard') ||
+            str_starts_with($routeName, 'hr-inbox') ||
+            str_starts_with($routeName, 'hr-recurring-tasks') ||
+            str_starts_with($routeName, 'org-chart') ||
+            str_starts_with($routeName, 'hr-document-matrix') ||
+            str_starts_with($routeName, 'hr-document-types') ||
+            str_starts_with($routeName, 'hr-document-waivers') ||
+            str_starts_with($routeName, 'hr-contracts') ||
+            str_starts_with($routeName, 'assets') ||
+            str_starts_with($routeName, 'payroll') ||
+            str_starts_with($routeName, 'payout') ||
+            str_starts_with($routeName, 'payslip') ||
+            str_starts_with($routeName, 'my-payslips') ||
+            str_starts_with($routeName, 'asset-') ||
+            str_starts_with($routeName, 'onboarding') ||
+            str_starts_with($routeName, 'my-onboarding') ||
+            str_starts_with($routeName, 'staff-accounts') ||
+            str_starts_with($routeName, 'team-approvers') ||
+            str_starts_with($routeName, 'contract-templates') ||
+            str_starts_with($routeName, 'hr-documents') ||
+            str_starts_with($routeName, 'hr-announcements') ||
+            str_starts_with($routeName, 'job-requisitions') ||
+            str_starts_with($routeName, 'candidates') ||
+            str_starts_with($routeName, 'interview') ||
+            str_starts_with($routeName, 'job-offers') ||
+            str_starts_with($routeName, 'recruitment-') ||
+            str_starts_with($routeName, 'courses') ||
+            str_starts_with($routeName, 'course-') ||
+            str_starts_with($routeName, 'quiz-') ||
+            str_starts_with($routeName, 'learning-') ||
+            str_starts_with($routeName, 'my-learning')
             => 'nhansu',
         str_starts_with($routeName, 'penalties') ||
             str_starts_with($routeName, 'violations') ||
@@ -80,7 +61,7 @@
     $thuongPhatActive = $activeModule === 'thuongphat';
 @endphp
 
-<header class="flex lg:hidden h-16 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 items-center justify-between sticky top-0 z-40 px-2 backdrop-blur-sm">
+<header class="app-topbar flex lg:hidden h-16 shrink-0 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 items-center justify-between sticky top-0 z-40 px-2 backdrop-blur-sm">
     <button type="button" onclick="toggleMobilePanel(event)" class="app-icon-button" aria-label="Mở menu chính" aria-controls="mobile-panel" aria-expanded="false">
         <i class="bi bi-list text-xl" aria-hidden="true"></i>
     </button>
@@ -103,19 +84,7 @@
 </header>
 
 <header
-    class="hidden lg:flex h-[70px] bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 items-stretch justify-between sticky top-0 z-40 shrink-0">
-
-    <!-- Logo -->
-    <div class="flex items-center">
-        <a aria-label="Mở menu" href="{{ route('menu.index') }}"
-            class="lg:hidden flex items-center justify-center px-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
-            <i class="bi bi-list text-xl"></i>
-        </a>
-        <a href="{{ route('dashboard') }}"
-            class="flex items-center px-5 shrink-0" aria-label="TonHRM">
-            <x-tonhrm-logo type="primary" />
-        </a>
-    </div>
+    class="app-topbar hidden lg:flex h-[70px] bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 items-stretch justify-between sticky top-0 z-40 shrink-0">
 
     <!-- Search -->
     <div class="hidden md:flex flex-1 items-center px-4 max-w-xl">
@@ -548,7 +517,8 @@
                 const first = results.querySelector('a');
                 if (first) {
                     e.preventDefault();
-                    window.location.href = first.getAttribute('href');
+                    // click() để chế độ tab (page-tabs.js) chặn được và mở tab; không có tab thì điều hướng như thường.
+                    first.click();
                 }
             }
         });

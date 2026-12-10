@@ -16,7 +16,7 @@ class ShiftsController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Shift::with('branch')->orderBy('name');
+        $query = Shift::with('branch');
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -35,10 +35,21 @@ class ShiftsController extends Controller
             $query->where('branch_id', $request->branch_id);
         }
 
+        $summary = (clone $query)->reorder()->selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) as active, COALESCE(SUM(CASE WHEN is_overnight = 1 THEN 1 ELSE 0 END), 0) as overnight')->first();
+        \App\Support\TableSort::apply($query, $request, [
+            'code' => 'shifts.code',
+            'name' => 'shifts.name',
+            'branch' => fn ($q, $dir) => $q->orderBy(\App\Models\Branch::select('name')->whereColumn('branches.id', 'shifts.branch_id')->limit(1), $dir),
+            'time' => 'shifts.start_time',
+            'grace' => 'shifts.grace_late_minutes',
+            'mode' => 'shifts.work_mode',
+            'status' => 'shifts.is_active',
+        ], 'name');
+
         $shifts   = $query->paginate(15)->withQueryString();
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
 
-        return view('shifts.index', compact('shifts', 'branches'));
+        return view('shifts.index', compact('shifts', 'branches', 'summary'));
     }
 
     public function store(StoreShiftRequest $request)

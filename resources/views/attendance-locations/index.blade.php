@@ -46,12 +46,12 @@
                 <table class="table-base min-w-[900px]">
                     <thead>
                         <tr>
-                            <th class="table-th">Tên điểm</th>
-                            <th class="table-th">Chi nhánh</th>
-                            <th class="table-th">Toạ độ</th>
-                            <th class="table-th text-center">Bán kính</th>
+                            <x-th-sort column="name" label="Tên điểm" />
+                            <x-th-sort column="branch" label="Chi nhánh" />
+                            <x-th-sort column="latitude" label="Toạ độ" />
+                            <x-th-sort column="radius" label="Bán kính" class="text-center" />
                             <th class="table-th">IP văn phòng</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>
@@ -198,7 +198,7 @@ function ensureLocationMap(key, mapElId, latInputId, lngInputId, radiusInputId, 
     const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
     const circle = L.circle([lat, lng], {
         radius: parseInt(radiusInput.value) || 100,
-        color: '#2563eb', fillColor: '#2563eb', fillOpacity: 0.1, weight: 1,
+        color: '#12296A', fillColor: '#12296A', fillOpacity: 0.1, weight: 1,
     }).addTo(map);
 
     function applyLatLng(newLat, newLng, zoom) {

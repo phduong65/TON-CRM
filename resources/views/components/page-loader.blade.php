@@ -9,7 +9,7 @@
 
 <!-- Page Loading Bar (Option 1 & Option 3) -->
 <div id="tonhrm-page-loader" class="fixed top-0 left-0 right-0 h-[3px] z-[99999] pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="tonhrm-page-loader-bar" class="h-full w-0 bg-gradient-to-r from-blue-600 via-pcrm-600 to-indigo-500 shadow-[0_0_10px_rgba(47,85,231,0.6)] transition-all duration-300 ease-out"></div>
+    <div id="tonhrm-page-loader-bar" class="h-full w-0 bg-gradient-to-r from-pcrm-600 via-pcrm-600 to-pcrm-400 shadow-[0_0_10px_rgba(47,85,231,0.6)] transition-all duration-300 ease-out"></div>
 </div>
 
 <!-- Center Brand Pulse Loader (Option 2 - Activated when loaderStyle is option2 or called programmatically) -->

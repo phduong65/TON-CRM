@@ -29,24 +29,6 @@
             <input id="mobileMenuSearch" type="search" autocomplete="off" placeholder="Tìm chức năng, báo cáo..." class="menu-search-input h-13 w-full rounded-2xl border-0 bg-white pl-12 pr-4 text-sm outline-none dark:bg-slate-800 dark:text-white" aria-controls="mobileMenuCategories">
         </div>
 
-        <section id="mobileMenuQuick" class="menu-quick-section" aria-labelledby="mobileMenuQuickTitle">
-            <h2 id="mobileMenuQuickTitle" class="mb-3 px-1 text-lg font-extrabold">Truy cập nhanh</h2>
-            <div class="grid grid-cols-4 gap-2">
-                @can('checkin-attendance')
-                    @if ($menuUser->canSeeSelfAttendance())
-                        <a href="{{ route('attendance.index') }}" class="menu-quick-link" aria-label="Chấm công"><span class="menu-quick-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span>Chấm công</span></a>
-                    @endif
-                @endcan
-                @can('view-own-schedule')
-                    <a href="{{ route('my-schedule.index') }}" class="menu-quick-link" aria-label="Lịch làm việc"><span class="menu-quick-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span><span>Lịch làm việc</span></a>
-                @endcan
-                @canany(['view-staff-requests', 'view-leave-requests', 'view-shift-swaps'])
-                    <a href="{{ route('staff-requests.index') }}" class="menu-quick-link" aria-label="Yêu cầu và phê duyệt"><span class="menu-quick-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><span>Yêu cầu</span></a>
-                @endcanany
-                <a href="{{ route('notifications.index') }}" class="menu-quick-link" aria-label="Thông báo"><span class="menu-quick-icon"><i class="bi bi-bell" aria-hidden="true"></i></span><span>Thông báo</span></a>
-            </div>
-        </section>
-
         <div id="mobileMenuCategories" class="menu-categories space-y-3">
 
         {{-- Group 1: TỔNG QUAN --}}
@@ -226,7 +208,7 @@
                             <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                                 <i class="bi bi-file-earmark-arrow-up text-[24px]"></i>
                             </div>
-                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Import Chấm Công</span>
+                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Nhập / xuất dữ liệu</span>
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-550"></i>
                     </a>
@@ -287,49 +269,8 @@
         </div>
         @endcanany
 
-        {{-- Group 2: NHÂN SỰ --}}
-        @canany(['view-employees', 'view-teams', 'view-branches'])
-        <div>
-            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span><span class="menu-category-name">Nhân sự</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
-            <div class="grid grid-cols-2 gap-2.5">
-                @can('view-employees')
-                    <a href="{{ route('employees.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                                <i class="bi bi-people text-[24px]"></i>
-                            </div>
-                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Nhân viên</span>
-                        </div>
-                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-550"></i>
-                    </a>
-                @endcan
-
-                @can('view-teams')
-                    <a href="{{ route('teams.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                                <i class="bi bi-diagram-3 text-[24px]"></i>
-                            </div>
-                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Đội nhóm</span>
-                        </div>
-                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
-                    </a>
-                @endcan
-
-                @can('view-branches')
-                    <a href="{{ route('branches.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                                <i class="bi bi-building text-[24px]"></i>
-                            </div>
-                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Chi nhánh</span>
-                        </div>
-                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
-                    </a>
-                @endcan
-            </div>
-        </div>
-        @endcanany
+        {{-- Các nhóm HR (Tổng quan HR, Hồ sơ & Tổ chức, Lương, BHXH, Tuyển dụng, Hội nhập, Đào tạo, Tài khoản) — cùng nguồn cấu hình với sidebar desktop; accordion thu/mở. --}}
+        @include('components.sidebar-menu', ['variant' => 'directory', 'sections' => ['hr'], 'excludeGroups' => ['shifts', 'attendance'], 'excludeItems' => ['users.index', 'roles.index']])
 
         {{-- Group 5: THƯỞNG PHẠT --}}
         <div>
@@ -654,8 +595,8 @@
 <script>
 (function () {
     const search = document.getElementById('mobileMenuSearch');
+    const categories = document.getElementById('mobileMenuCategories');
     const sections = [...document.querySelectorAll('#mobileMenuCategories > div')];
-    const quick = document.getElementById('mobileMenuQuick');
     const empty = document.getElementById('mobileMenuNoResults');
     if (!search) return;
 
@@ -666,10 +607,28 @@
         if (count) count.textContent = items.length;
     });
 
+    // Nhóm HR dạng accordion: nhớ thu/mở ở localStorage; khi đang tìm kiếm thì mở hết để thấy kết quả.
+    const groupKey = key => 'mobileMenuGroup:' + key;
+    document.querySelectorAll('#mobileMenuCategories .menu-group').forEach(group => {
+        const toggle = group.querySelector('.menu-group-toggle');
+        const setOpen = open => {
+            group.classList.toggle('menu-group-collapsed', !open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        let saved = null;
+        try { saved = localStorage.getItem(groupKey(group.dataset.menuGroup)); } catch (e) {}
+        setOpen(saved === '1');
+        toggle.addEventListener('click', () => {
+            const open = group.classList.contains('menu-group-collapsed');
+            setOpen(open);
+            try { localStorage.setItem(groupKey(group.dataset.menuGroup), open ? '1' : '0'); } catch (e) {}
+        });
+    });
+
     search.addEventListener('input', () => {
         const query = plain(search.value);
+        categories.classList.toggle('menu-searching', query.length > 0);
         let matches = 0;
-        quick.classList.toggle('hidden', query.length > 0);
         sections.forEach(section => {
             const titleMatches = plain(section.querySelector('.menu-category-name')?.textContent).includes(query);
             const items = [...section.querySelectorAll(':scope > .grid > a, :scope > .grid > div')];

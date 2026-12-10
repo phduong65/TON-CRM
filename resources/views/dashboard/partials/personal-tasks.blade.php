@@ -31,7 +31,7 @@
         </div>
     @else
         <div class="flex min-h-48 flex-col items-center justify-center px-5 py-6 text-center">
-            <span class="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"><i class="bi bi-check2-circle text-xl" aria-hidden="true"></i></span>
+            <x-mascot pose="success" class="mb-2 h-20 w-20" />
             <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Không có việc cần xử lý</p>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Các thông báo khác vẫn có trong mục Thông báo.</p>
         </div>

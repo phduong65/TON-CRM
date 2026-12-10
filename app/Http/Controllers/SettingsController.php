@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateSettingsRequest;
 use App\Models\Penalty;
 use App\Models\Setting;
 use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SettingsController extends Controller
 {
@@ -17,17 +19,20 @@ class SettingsController extends Controller
         return view('settings.index', compact('settings', 'totalMoneyDeducted', 'firebaseEnabled'));
     }
 
-    public function update(Request $request)
+    public function update(UpdateSettingsRequest $request)
     {
-        $validated = $request->validate([
-            'settings' => 'required|array',
-            'settings.*' => 'nullable|string|max:255',
-            'settings.overtime_full_time_enabled' => 'nullable|in:0,1',
-        ]);
+        $validated = $request->validated();
 
-        foreach ($validated['settings'] as $key => $value) {
-            Setting::setValue($key, $value);
-        }
+        DB::transaction(function () use ($validated) {
+            $before = Setting::whereIn('key', array_keys($validated['settings']))->pluck('value', 'key')->all();
+            foreach ($validated['settings'] as $key => $value) {
+                Setting::setValue($key, $value);
+            }
+
+            activity()->causedBy(auth()->user())
+                ->withProperties(['before' => $before, 'after' => $validated['settings']])
+                ->log('updated_settings');
+        });
 
         return back()->with('success', 'Cài đặt đã được cập nhật!');
     }

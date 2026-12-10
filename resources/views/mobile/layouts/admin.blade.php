@@ -1,3 +1,6 @@
+@php
+    $appearance = app(\App\Services\Theme\AppearanceService::class)->resolve($activeTheme ?? []);
+@endphp
 <!DOCTYPE html>
 <html lang="vi" class="{{ auth()->check() && auth()->user()->theme === 'dark' ? 'dark' : '' }}">
 <head>
@@ -27,7 +30,7 @@
 
     <style>
         :root {
-            --theme-accent: {{ $activeTheme['colors']['accent'] ?? 'var(--hx-2563EB, #2563EB)' }};
+            --theme-accent: {{ $activeTheme['colors']['accent'] ?? 'var(--hx-12296A, #12296A)' }};
             --theme-accent-contrast: {{ $activeTheme['colors']['accentContrast'] ?? '#FFFFFF' }};
             --theme-bg-tint: {{ $activeTheme['colors']['bgTint'] ?? 'transparent' }};
             --theme-accent-secondary: {{ $activeTheme['colors']['accentSecondary'] ?? '#4F46E5' }};
@@ -35,19 +38,20 @@
             --theme-badge-text: {{ $activeTheme['colors']['badgeText'] ?? '#1E3A8A' }};
         }
         .theme-active-nav {
-            color: var(--theme-accent, var(--hx-2563EB, #2563EB)) !important;
+            color: var(--theme-accent, var(--hx-12296A, #12296A)) !important;
         }
         .theme-accent-btn {
-            background: linear-gradient(135deg, var(--theme-accent, var(--hx-3B82F6, #3b82f6)), color-mix(in srgb, var(--theme-accent, var(--hx-2563EB, #2563eb)) 80%, black)) !important;
+            background: linear-gradient(135deg, var(--theme-accent, var(--hx-3B82F6, #3b82f6)), color-mix(in srgb, var(--theme-accent, var(--hx-12296A, #12296A)) 80%, black)) !important;
         }
     </style>
 
     @stack('styles')
     @include('themes.slots.palette')
 </head>
-<body class="bg-[#F5F7FB] dark:bg-slate-900 min-h-dvh {{ !empty($activeTheme['id']) && ($activeTheme['slug'] ?? '') !== 'default' ? 'theme-holiday' : '' }} {{ ($activeTheme['slug'] ?? '') === 'noel' ? 'theme-noel' : '' }}" style="@if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 30%, #F5F7FB); @endif">
+<body data-cards="{{ $appearance['cards'] }}" data-sidebar="{{ $appearance['sidebar'] }}" data-topbar="{{ $appearance['topbar'] }}" class="bg-[#F5F7FB] dark:bg-slate-900 min-h-dvh {{ !empty($activeTheme['id']) && ($activeTheme['slug'] ?? '') !== 'default' ? 'theme-holiday' : '' }} {{ ($activeTheme['slug'] ?? '') === 'noel' ? 'theme-noel' : '' }} {{ $appearance['background'] ? 'appearance-image' : '' }}" style="@if($appearance['background']) --appearance-image: url('{{ asset($appearance['background']) }}'); @endif @if(!empty($activeTheme['colors']['bgTint']) && $activeTheme['colors']['bgTint'] !== 'transparent') background-color: color-mix(in srgb, {{ $activeTheme['colors']['bgTint'] }} 30%, #F5F7FB); @endif">
 
     @include('components.splash-loader')
+    @include('hr-announcements.partials.required-popup')
 
     @if(session('impersonator_id'))
     <div class="bg-amber-500 text-white text-sm px-4 py-2 flex items-center justify-center gap-3 flex-wrap">
@@ -162,7 +166,7 @@
             <!-- 3. Chấm công (Center, Floating, Large) -->
             <div class="flex-1 flex justify-center -mt-7 relative z-10">
                 @if ($attendanceRoute)
-                    <a href="{{ $attendanceRoute }}" class="group relative flex items-center justify-center w-14 h-14 rounded-full bg-[#2F55E7] text-white ring-4 ring-white dark:ring-slate-900 shadow-[0_4px_14px_rgba(47,85,231,0.25)] transition-colors duration-200 hover:bg-[#2447CB] active:bg-[#1E3A8A] {{ $attendanceActive ? 'ring-4 ring-offset-2 ring-blue-400 dark:ring-offset-slate-900' : '' }}" title="Chấm công">
+                    <a href="{{ $attendanceRoute }}" class="group relative flex items-center justify-center w-14 h-14 rounded-full bg-[#12296A] text-white ring-4 ring-white dark:ring-slate-900 shadow-[0_4px_14px_rgba(47,85,231,0.25)] transition-colors duration-200 hover:bg-[#2447CB] active:bg-[#1E3A8A] {{ $attendanceActive ? 'ring-4 ring-offset-2 ring-blue-400 dark:ring-offset-slate-900' : '' }}" title="Chấm công">
                         <i class="bi bi-fingerprint text-[28px] relative z-10"></i>
                     </a>
                 @else
@@ -241,6 +245,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+    <script src="{{ asset('js/doc-discard-guard.js') }}?v={{ @filemtime(public_path('js/doc-discard-guard.js')) }}"></script>
+    <script src="{{ asset('js/modal-dirty-guard.js') }}?v={{ @filemtime(public_path('js/modal-dirty-guard.js')) }}"></script>
+    <script src="{{ asset('js/table-sort.js') }}?v={{ @filemtime(public_path('js/table-sort.js')) }}" defer></script>
     <script>
     (function () {
         // Auto-stagger: cards inside .aos-stagger containers get incremental delays
@@ -276,6 +283,7 @@
     function openModal(id) {
         const el = document.getElementById(id);
         if (!el) return;
+        if (typeof window.preparePcrmModal === 'function') window.preparePcrmModal(el);
         _ensureDialogSemantics(el);
         _modalLastFocus = document.activeElement;
         el.classList.remove('hidden');

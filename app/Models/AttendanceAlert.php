@@ -59,6 +59,21 @@ class AttendanceAlert extends Model
         return $query->where('employee_id', $employeeId);
     }
 
+    public function scopeForViewer(Builder $query, User $user): Builder
+    {
+        if ($user->hasAnyRole(['admin', 'director', 'manager'])) {
+            return $query;
+        }
+
+        if ($user->hasRole('team_leader')) {
+            $teamId = $user->employee?->team_id ?? 0;
+
+            return $query->whereHas('employee', fn (Builder $employeeQuery) => $employeeQuery->where('team_id', $teamId));
+        }
+
+        return $query;
+    }
+
     public function markSeen(): bool
     {
         if ($this->status === 'open') {

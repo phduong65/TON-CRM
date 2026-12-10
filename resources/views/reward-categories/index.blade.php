@@ -64,10 +64,10 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Tên danh mục</th>
-                            <th class="table-th">Mô tả</th>
-                            <th class="table-th text-center">Số loại thưởng</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="name" label="Tên danh mục" />
+                            <x-th-sort column="description" label="Mô tả" />
+                            <x-th-sort column="reward_types_count" label="Số loại thưởng" class="text-center" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             @canany(['edit-reward-categories', 'delete-reward-categories'])
                             <th class="table-th text-center">Thao tác</th>
                             @endcanany

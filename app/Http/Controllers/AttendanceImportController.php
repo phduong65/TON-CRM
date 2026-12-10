@@ -17,6 +17,18 @@ class AttendanceImportController extends Controller
 {
     public function index()
     {
+        return view('attendance-import.index');
+    }
+
+    public function upload()
+    {
+        $hasRules = AttendanceImportRule::where('is_active', true)->exists();
+
+        return view('attendance-import.upload', compact('hasRules'));
+    }
+
+    public function rules()
+    {
         $violations = Violation::where('is_active', true)->orderBy('name')->get();
 
         $lateRules  = AttendanceImportRule::with('violation')
@@ -31,7 +43,7 @@ class AttendanceImportController extends Controller
 
         $hasRules = $lateRules->isNotEmpty() || $earlyRules->isNotEmpty();
 
-        return view('attendance-import.index', compact('violations', 'lateRules', 'earlyRules', 'hasRules'));
+        return view('attendance-import.rules', compact('violations', 'lateRules', 'earlyRules', 'hasRules'));
     }
 
     public function preview(Request $request)
@@ -108,7 +120,7 @@ class AttendanceImportController extends Controller
         $sessionData = session("import_preview_{$token}");
 
         if (!$sessionData) {
-            return redirect()->route('attendance-import.index')
+            return redirect()->route('attendance-import.upload')
                 ->withErrors(['error' => 'Phiên import đã hết hạn. Vui lòng thực hiện lại.']);
         }
 

@@ -14,6 +14,7 @@ use App\Models\RewardType;
 use App\Models\Team;
 use App\Services\NotificationService;
 use App\Support\Concerns\PreventsDuplicateSubmission;
+use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,8 +24,7 @@ class RewardsController extends Controller
 
     public function index(Request $request)
     {
-        $query = Reward::with(['employee.branch', 'employee.team', 'employee.user', 'rewardType.category', 'approver'])
-            ->orderBy('created_at', 'desc');
+        $query = Reward::with(['employee.branch', 'employee.team', 'employee.user', 'rewardType.category', 'approver']);
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -57,7 +57,16 @@ class RewardsController extends Controller
         }
 
         // withCount sau khi đếm theo trạng thái: subselect members_count trong GROUP BY vi phạm only_full_group_by (MySQL)
-        $rewards = $query->withCount('members')->paginate(15)->withQueryString();
+        $query->withCount('members');
+        TableSort::apply($query, $request, [
+            'code' => 'rewards.code',
+            'employee' => fn($q, $d) => $q->orderBy(Employee::select('name')->whereColumn('employees.id', 'rewards.employee_id')->limit(1), $d),
+            'reward_type' => fn($q, $d) => $q->orderBy(RewardType::select('name')->whereColumn('reward_types.id', 'rewards.reward_type_id')->limit(1), $d),
+            'points' => 'rewards.total_points_awarded',
+            'created_at' => 'rewards.created_at',
+            'status' => 'rewards.status',
+        ], 'created_at', 'desc');
+        $rewards = $query->paginate(15)->withQueryString();
 
         // Tên đối tượng của phiếu tập thể (chi nhánh/đội) — tải 1 lần thay vì find() từng dòng
         $targetBranchNames = Branch::withTrashed()

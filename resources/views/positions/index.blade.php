@@ -58,9 +58,9 @@
                 <table class="table-base">
                     <thead>
                         <tr>
-                            <th class="table-th">Tên chức danh</th>
-                            <th class="table-th text-center">Số nhân viên</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="name" label="Tên chức danh" />
+                            <x-th-sort column="employees_count" label="Số nhân viên" class="text-center" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             @canany(['edit-positions', 'delete-positions'])
                             <th class="table-th text-center">Thao tác</th>
                             @endcanany

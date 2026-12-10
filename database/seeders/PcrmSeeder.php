@@ -106,7 +106,7 @@ class PcrmSeeder extends Seeder
             'view-reward-types',
             'view-reward-categories',
             'view-reports', 'create-reports',
-            'create-appeals',
+            'create-appeals', 'view-appeals',
             'view-notifications',
         ]);
 
@@ -115,7 +115,7 @@ class PcrmSeeder extends Seeder
             'view-employees', 'view-penalties',
             'view-rewards',
             'view-reports', 'create-reports',
-            'create-appeals',
+            'create-appeals', 'view-appeals',
             'view-notifications',
         ]);
 

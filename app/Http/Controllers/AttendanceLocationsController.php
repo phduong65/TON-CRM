@@ -12,11 +12,19 @@ class AttendanceLocationsController extends Controller
 {
     public function index(Request $request)
     {
-        $query = AttendanceLocation::with('branch')->orderBy('name');
+        $query = AttendanceLocation::with('branch');
 
         if ($request->filled('branch_id')) {
             $query->where('branch_id', $request->branch_id);
         }
+
+        \App\Support\TableSort::apply($query, $request, [
+            'name' => 'attendance_locations.name',
+            'branch' => fn ($q, $dir) => $q->orderBy(\App\Models\Branch::select('name')->whereColumn('branches.id', 'attendance_locations.branch_id')->limit(1), $dir),
+            'latitude' => 'attendance_locations.latitude',
+            'radius' => 'attendance_locations.radius_meters',
+            'status' => 'attendance_locations.is_active',
+        ], 'name');
 
         $locations = $query->paginate(15)->withQueryString();
         $branches  = Branch::where('is_active', true)->orderBy('name')->get();

@@ -14,7 +14,17 @@ class UpdatePenaltyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'violation_id'               => 'required|exists:violations,id',
+            'violation_id'               => ['required', 'exists:violations,id', function (string $attribute, mixed $value, \Closure $fail) {
+                // Không gắn vi phạm hệ thống vào phiếu tay; riêng phiếu đang mang sẵn vi phạm đó (phiếu tự động) vẫn
+                // được giữ nguyên khi chỉ sửa trường khác.
+                $current = $this->route('penalty');
+                if ($current instanceof \App\Models\Penalty && (int) $current->violation_id === (int) $value) {
+                    return;
+                }
+                if (! \App\Models\Violation::selectableManually()->whereKey($value)->exists()) {
+                    $fail('Vi phạm này là vi phạm hệ thống, không dùng được cho phiếu phạt thủ công.');
+                }
+            }],
             'employee_id'                => 'required|exists:employees,id',
             'points_deducted'            => 'required|integer|min:0|max:100',
             'money_deducted'             => 'nullable|numeric|min:0',

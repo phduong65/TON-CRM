@@ -18,20 +18,28 @@
 @endsection
 
 @section('content')
-    <div class="card">
-        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
+    <section class="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Tổng quan ca làm việc">
+        <div class="rounded-2xl bg-pcrm-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Tổng số ca</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-clock-history" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ $summary->total }}</p><p class="mt-1 text-xs text-white/85">Ca theo bộ lọc hiện tại</p></div>
+        <div class="rounded-2xl bg-emerald-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Đang hoạt động</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ $summary->active }}</p><p class="mt-1 text-xs text-white/85">Ca có thể sử dụng</p></div>
+        <div class="rounded-2xl bg-slate-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Ca qua đêm</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-moon-stars" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ $summary->overnight }}</p><p class="mt-1 text-xs text-white/85">Ca kết thúc vào ngày hôm sau</p></div>
+    </section>
+    <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6"><div><h2 class="text-base font-bold text-slate-900 dark:text-white">Danh sách ca làm việc</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Quản lý thời gian, chế độ và trạng thái của từng ca.</p></div><span class="rounded-lg bg-pcrm-50 px-3 py-1.5 text-xs font-semibold tabular-nums text-pcrm-700 dark:bg-slate-800 dark:text-pcrm-200">{{ $shifts->total() }} ca</span></div>
+        <div class="border-y border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-slate-700 dark:bg-slate-800/30 sm:px-6">
             @php $shiftFilterActive = request()->anyFilled(['search', 'work_mode', 'shift_type', 'branch_id']); @endphp
             <form action="{{ route('shifts.index') }}" method="GET"
-                  class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-                <div class="relative min-w-0 sm:flex-1 sm:max-w-xs">
-                    <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                    <input type="text" name="search" value="{{ request('search') }}"
+                  class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                <div class="min-w-0 sm:flex-1 sm:min-w-48">
+                    <label for="shiftSearch" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tìm kiếm</label>
+                    <div class="relative"><i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" aria-hidden="true"></i>
+                    <input id="shiftSearch" type="text" name="search" value="{{ request('search') }}"
                            class="form-input pl-7 h-9 text-sm w-full" placeholder="Tên, mã ca...">
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2 sm:contents">
                     <div>
                         <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Chi nhánh</label>
-                        <select name="branch_id" class="form-input h-9 text-sm w-full">
+                        <select aria-label="Chi nhánh" name="branch_id" class="form-input h-9 text-sm w-full">
                             <option value="">Tất cả</option>
                             @foreach($branches as $b)
                                 <option value="{{ $b->id }}" @selected(request('branch_id') == $b->id)>{{ $b->name }}</option>
@@ -40,7 +48,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Chế độ</label>
-                        <select name="work_mode" class="form-input h-9 text-sm w-full">
+                        <select aria-label="Chế độ" name="work_mode" class="form-input h-9 text-sm w-full">
                             <option value="">Tất cả</option>
                             <option value="onsite" @selected(request('work_mode') === 'onsite')>Tại chỗ</option>
                             <option value="wfh" @selected(request('work_mode') === 'wfh')>WFH</option>
@@ -48,7 +56,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Loại ca</label>
-                        <select name="shift_type" class="form-input h-9 text-sm w-full">
+                        <select aria-label="Loại ca" name="shift_type" class="form-input h-9 text-sm w-full">
                             <option value="">Tất cả</option>
                             <option value="fulltime" @selected(request('shift_type') === 'fulltime')>Full-time / Văn phòng</option>
                             <option value="parttime" @selected(request('shift_type') === 'parttime')>Part-time</option>
@@ -56,7 +64,7 @@
                     </div>
                 </div>
                 <div class="flex items-end gap-2">
-                    <button type="submit" class="btn-secondary h-9 px-4 text-sm gap-1.5">
+                    <button type="submit" class="btn-primary h-9 px-4 text-sm gap-1.5">
                         <i class="bi bi-funnel text-xs"></i> Lọc
                     </button>
                     @if($shiftFilterActive)
@@ -71,27 +79,27 @@
                 <table class="table-base min-w-[1000px]">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã ca</th>
-                            <th class="table-th" data-mcard-title>Tên ca</th>
-                            <th class="table-th">Chi nhánh</th>
-                            <th class="table-th">Giờ làm</th>
+                            <x-th-sort column="code" label="Mã ca" />
+                            <x-th-sort column="name" label="Tên ca" data-mcard-title />
+                            <x-th-sort column="branch" label="Chi nhánh" />
+                            <x-th-sort column="time" label="Giờ làm" />
                             <th class="table-th text-center">Giờ công chuẩn</th>
-                            <th class="table-th text-center">Cho phép trễ/sớm</th>
-                            <th class="table-th text-center">Chế độ</th>
-                            <th class="table-th text-center">Trạng thái</th>
+                            <x-th-sort column="grace" label="Cho phép trễ/sớm" class="text-center" />
+                            <x-th-sort column="mode" label="Chế độ" class="text-center" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($shifts as $s)
                         <tr class="table-tr-hover">
-                            <td class="table-td font-mono text-xs">{{ $s->code }}</td>
-                            <td class="table-td font-medium">
+                            <td class="table-td"><span class="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ $s->code }}</span></td>
+                            <td class="table-td font-semibold text-slate-900 dark:text-white">
                                 {{ $s->name }}
                                 @if($s->is_overnight)<span class="badge badge-neutral ml-1" title="Ca qua đêm"><i class="bi bi-moon-stars"></i></span>@endif
                             </td>
                             <td class="table-td text-slate-500 text-sm">{{ $s->branch?->name ?? 'Mọi chi nhánh' }}</td>
-                            <td class="table-td text-sm">{{ substr($s->start_time,0,5) }} – {{ substr($s->end_time,0,5) }}</td>
+                            <td class="table-td text-sm font-semibold tabular-nums"><i class="bi bi-clock mr-1 text-slate-400" aria-hidden="true"></i> {{ substr($s->start_time,0,5) }} – {{ substr($s->end_time,0,5) }}</td>
                             <td class="table-td text-center text-sm">{{ rtrim(rtrim(number_format($s->standard_work_hours, 2, '.', ''), '0'), '.') }}h/công</td>
                             <td class="table-td text-center text-sm">{{ $s->grace_late_minutes }}p / {{ $s->grace_early_minutes }}p</td>
                             <td class="table-td text-center">
@@ -120,13 +128,13 @@
                                         "standard_work_hours"=>$s->standard_work_hours,"shift_type"=>$s->shift_type,
                                         "work_mode"=>$s->work_mode,"is_active"=>$s->is_active,
                                     ]) }})'
-                                            class="btn-ghost btn-sm text-amber-600 dark:text-amber-400" title="Sửa">
+                                            class="btn-ghost btn-sm text-amber-600 dark:text-amber-400" title="Sửa" aria-label="Sửa ca {{ $s->name }}">
                                         <i class="bi bi-pencil"></i>
                                     </button>
                                     @endcan
                                     @can('delete-shifts')
                                     <button onclick="openDeleteShiftModal({{ $s->id }}, '{{ addslashes($s->name) }}')"
-                                            class="btn-ghost btn-sm text-red-600 dark:text-red-400" title="Xoá ca">
+                                            class="btn-ghost btn-sm text-red-600 dark:text-red-400" title="Xoá ca" aria-label="Xoá ca {{ $s->name }}">
                                         <i class="bi bi-trash3"></i>
                                     </button>
                                     @endcan
@@ -135,9 +143,9 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="10" class="table-td text-center py-8 text-slate-400">
+                            <td colspan="9" class="table-td text-center py-12 text-slate-400">
                                 <i class="bi bi-clock-history text-3xl mb-2 block opacity-40"></i>
-                                <p>Chưa có ca làm việc nào</p>
+                                <p class="font-semibold text-slate-600 dark:text-slate-300">{{ $shiftFilterActive ? 'Không tìm thấy ca phù hợp' : 'Chưa có ca làm việc nào' }}</p><p class="mt-1 text-xs">{{ $shiftFilterActive ? 'Hãy thử thay đổi hoặc xóa bộ lọc.' : 'Thêm ca làm việc để bắt đầu xếp lịch cho nhân viên.' }}</p>
                             </td>
                         </tr>
                         @endforelse

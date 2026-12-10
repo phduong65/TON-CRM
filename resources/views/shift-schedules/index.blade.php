@@ -14,6 +14,21 @@
 @endsection
 @endcan
 
+@push('styles')
+<style>
+    /* Giữ cột nhân viên đủ rộng trên mọi màn hình; các ngày cuộn ngang khi cần. */
+    #scheduleMatrixView .sched-sticky-col {
+        width: 13rem;
+        min-width: 13rem;
+        max-width: 13rem;
+    }
+    #scheduleMatrixView .sched-emp-name {
+        overflow-wrap: break-word;
+        line-height: 1.4;
+    }
+</style>
+@endpush
+
 @section('content')
     @php
         \App\Support\ShiftDayCellPresenter::flush();
@@ -32,6 +47,23 @@
             });
         }
     @endphp
+    @php
+        $scheduledEmployeeCount = $rawSchedules->pluck('employee_id')->unique()->count();
+    @endphp
+    <section class="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Tổng quan xếp ca trong tuần">
+        <div class="rounded-2xl bg-pcrm-800 p-5 text-white">
+            <div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Nhân viên trong danh sách</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-people" aria-hidden="true"></i></span></div>
+            <p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($employees->count()) }}</p><p class="mt-1 text-xs text-white/85">Theo bộ lọc hiện tại</p>
+        </div>
+        <div class="rounded-2xl bg-emerald-800 p-5 text-white">
+            <div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Nhân viên có ca</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-person-check" aria-hidden="true"></i></span></div>
+            <p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($scheduledEmployeeCount) }}</p><p class="mt-1 text-xs text-white/85">Có ít nhất một ca trong tuần</p>
+        </div>
+        <div class="rounded-2xl bg-slate-800 p-5 text-white">
+            <div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Lượt ca trong tuần</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-calendar2-week" aria-hidden="true"></i></span></div>
+            <p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($rawSchedules->count()) }}</p><p class="mt-1 text-xs text-white/85">{{ $weekStart->format('d/m') }} – {{ $weekEnd->format('d/m/Y') }}</p>
+        </div>
+    </section>
     <form action="{{ route('shift-schedules.index') }}" method="GET" id="shiftSchedulesFilterForm">
         <input type="hidden" name="view" id="schedCurrentViewInput" value="{{ $viewMode }}">
         @if(request('employee_id'))<input type="hidden" name="employee_id" value="{{ request('employee_id') }}">@endif
@@ -40,6 +72,10 @@
         @if(request('team_id'))<input type="hidden" name="team_id" value="{{ request('team_id') }}">@endif
 
         <div class="card overflow-hidden mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+                <div><h2 class="text-base font-bold text-slate-900 dark:text-white">Lịch làm việc theo tuần</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Chọn chi nhánh, đội nhóm và tuần để theo dõi hoặc xếp ca.</p></div>
+                <span class="inline-flex items-center gap-2 rounded-lg bg-pcrm-50 px-3 py-1.5 text-xs font-semibold text-pcrm-700 dark:bg-slate-800 dark:text-pcrm-200"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ $weekStart->format('d/m') }} – {{ $weekEnd->format('d/m/Y') }}</span>
+            </div>
             {{-- Status Tabs: Lọc theo Chi nhánh (như trang Thông báo) --}}
             <div class="notif-head">
                 <nav class="status-tabs" aria-label="Lọc theo Chi nhánh">
@@ -92,8 +128,10 @@
                 <x-slot:info>
                     <div class="flex items-center justify-between gap-2 w-full flex-wrap sm:flex-nowrap">
                         <div class="flex items-center gap-1.5 shrink-0">
+                            <a href="{{ route('shift-schedules.index', $q(['week' => $weekStart->copy()->subWeek()->toDateString()])) }}" class="btn-secondary h-8 w-8 !p-0" aria-label="Tuần trước" title="Tuần trước"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
                             <label for="schedWeekInput" class="text-xs font-semibold text-slate-500 dark:text-slate-400 font-sans">Tuần:</label>
                             <input type="date" id="schedWeekInput" name="week" value="{{ $weekStart->toDateString() }}" class="form-input text-xs w-auto py-1 px-2.5 h-8 font-mono font-medium rounded-lg" onchange="this.form.submit()">
+                            <a href="{{ route('shift-schedules.index', $q(['week' => $weekStart->copy()->addWeek()->toDateString()])) }}" class="btn-secondary h-8 w-8 !p-0" aria-label="Tuần sau" title="Tuần sau"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
                         </div>
 
                         <div class="ops-views shrink-0" role="tablist" aria-label="Chế độ hiển thị">

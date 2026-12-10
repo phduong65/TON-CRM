@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Quản lý Nhân viên')
-@section('page-title', 'Nhân viên')
+@section('title', 'Hồ sơ Nhân Sự')
+@section('page-title', 'Hồ sơ Nhân Sự')
 @section('page-subtitle', 'Danh sách nhân viên theo chi nhánh, đội nhóm và trạng thái')
 @section('breadcrumb', 'Quản lý nhân sự')
 
@@ -9,36 +9,111 @@
     @can('create-employees')
     <button onclick="openModal('createEmployeeModal')" class="btn-primary h-9 text-xs font-bold gap-1.5">
         <i class="bi bi-person-plus"></i>
-        <span>Thêm nhân viên</span>
+        <span>Thêm hồ sơ</span>
     </button>
     @endcan
 @endsection
 
 @section('content')
+    <div class="mb-5">
+        <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Tổng quan nhân sự</h2>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Số liệu theo bộ lọc hiện tại</p>
+            </div>
+        </div>
+        @php
+            $total = (int) $summary->total;
+            $active = (int) $summary->active;
+            $inactive = (int) $summary->inactive;
+        @endphp
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach([
+                ['Tổng hồ sơ', $total, 'bi-people', 'bg-blue-700', number_format($active).' đang làm · '.number_format($inactive).' đã nghỉ'],
+                ['Đang làm', $active, 'bi-person-check', 'bg-emerald-800', number_format((int) $summary->full_time).' toàn thời gian · '.number_format((int) $summary->part_time).' bán thời gian · '.number_format((int) $summary->probation).' thử việc'],
+                ['Đã nghỉ', $inactive, 'bi-person-dash', 'bg-slate-700', ($total ? number_format($inactive / $total * 100, 1) : '0').'%' .' tổng hồ sơ'],
+                ['Đội nhóm', $summary->teams, 'bi-diagram-3', 'bg-violet-800', number_format((int) $summary->branches).' chi nhánh có nhân viên'],
+            ] as [$label, $value, $icon, $background, $detail])
+                <div class="{{ $background }} rounded-xl p-4 text-white shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-white"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15"><i class="bi {{ $icon }} text-sm" aria-hidden="true"></i></span>{{ $label }}</div>
+                    <div class="mt-2 text-2xl font-bold leading-none">{{ number_format((int) $value) }}</div>
+                    <p class="mt-2 text-xs leading-relaxed text-white/80">{{ $detail }}</p>
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <section class="card mb-5" aria-labelledby="employee-filter-heading">
+        <details open class="group p-4 sm:p-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span class="flex items-center gap-2">
+                    <i class="bi bi-funnel text-pcrm-600 dark:text-pcrm-400" aria-hidden="true"></i>
+                    <span id="employee-filter-heading" class="text-sm font-bold text-slate-900 dark:text-slate-100">Bộ lọc nhân sự</span>
+                    @if(request()->anyFilled(['search', 'branch_id', 'team_id', 'status']))
+                        <span class="badge badge-info">Đang lọc</span>
+                    @endif
+                </span>
+                <span class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span class="group-open:hidden">Mở rộng</span>
+                    <span class="hidden group-open:inline">Thu gọn</span>
+                    <i class="bi bi-chevron-down group-open:rotate-180" aria-hidden="true"></i>
+                </span>
+            </summary>
+            <form action="{{ route('employees.index') }}" method="GET" class="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:grid-cols-12">
+                <div class="xl:col-span-4">
+                    <label for="employee-search" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Tìm kiếm</label>
+                    <input id="employee-search" type="search" name="search" value="{{ request('search') }}" class="form-input w-full text-sm" placeholder="Tên, mã nhân viên hoặc email">
+                </div>
+                <div class="xl:col-span-2">
+                    <label for="employee-branch" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Chi nhánh</label>
+                    <select id="employee-branch" name="branch_id" class="form-input w-full text-sm">
+                        <option value="">Tất cả chi nhánh</option>
+                        @foreach($branches as $branch)
+                            <option value="{{ $branch->id }}" @selected(request('branch_id') == $branch->id)>{{ $branch->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="xl:col-span-2">
+                    <label for="employee-team" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Đội nhóm</label>
+                    <select id="employee-team" name="team_id" class="form-input w-full text-sm">
+                        <option value="">Tất cả đội nhóm</option>
+                        @foreach($teams as $team)
+                            <option value="{{ $team->id }}" @selected(request('team_id') == $team->id)>{{ $team->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="xl:col-span-2">
+                    <label for="employee-status" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Trạng thái</label>
+                    <select id="employee-status" name="status" class="form-input w-full text-sm">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="1" @selected(request('status') === '1')>Đang làm</option>
+                        <option value="0" @selected(request('status') === '0')>Đã nghỉ</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 xl:col-span-2">
+                    <button type="submit" class="btn-primary flex-1 whitespace-nowrap"><i class="bi bi-search" aria-hidden="true"></i> Lọc</button>
+                    <a href="{{ route('employees.index') }}" class="btn-secondary whitespace-nowrap">Đặt lại</a>
+                </div>
+            </form>
+        </details>
+    </section>
+
     <div class="card">
-        <x-table-toolbar :paginator="$employees">
-            <button onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
-                <i class="bi bi-funnel"></i>
-                <span>Bộ lọc</span>
-                @if(request()->anyFilled(['search', 'branch_id', 'team_id', 'status']))
-                    <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-pcrm-600 rounded-full animate-pulse"></span>
-                @endif
-            </button>
-        </x-table-toolbar>
+        <x-table-toolbar :paginator="$employees" />
 
         <div class="card-body p-0">
             <div class="table-container border-0 rounded-none">
                 <table class="table-base employees-table">
                     <thead>
                         <tr>
-                            <th class="table-th">Mã NV</th>
-                            <th class="table-th" data-mcard-title>Họ và tên</th>
-                            <th class="table-th employee-email-col">Email</th>
-                            <th class="table-th">Chi nhánh</th>
-                            <th class="table-th">Đội nhóm</th>
-                            <th class="table-th">Chức vụ</th>
-                            <th class="table-th text-center">Trạng thái</th>
-                            <th class="table-th text-right">Điểm</th>
+                            <x-th-sort column="code" label="Mã NV" />
+                            <x-th-sort column="name" label="Họ và tên" data-mcard-title />
+                            <x-th-sort column="email" label="Email" class="employee-email-col" />
+                            <x-th-sort column="branch" label="Chi nhánh" />
+                            <x-th-sort column="team" label="Đội nhóm" />
+                            <x-th-sort column="position" label="Chức vụ" />
+                            <x-th-sort column="status" label="Trạng thái" class="text-center" />
+                            <x-th-sort column="score" label="Điểm" class="text-right" />
                             <th class="table-th text-center">Thao tác</th>
                         </tr>
                     </thead>
@@ -49,9 +124,11 @@
                             <td class="table-td font-medium min-w-44">
                                 <div class="flex items-center gap-2.5">
                                     <x-employee-avatar :employee="$emp" size="w-8 h-8" />
-                                    <a href="{{ route('employees.show', $emp) }}" class="text-pcrm-600 dark:text-pcrm-400 hover:underline">
+                                    <a href="{{ route('employees.show', $emp) }}" data-employee-drawer class="text-pcrm-600 dark:text-pcrm-400 hover:underline">
                                         {{ $emp->name }}
                                     </a>
+                                    @php $missingFields = collect($requiredFields)->filter(fn($field) => blank($emp->hrProfile?->$field)); @endphp
+                                    @if($missingFields->isNotEmpty())<span class="badge badge-warning whitespace-nowrap" title="Hồ sơ còn thiếu thông tin cơ bản">Thiếu {{ $missingFields->count() }} mục</span>@endif
                                 </div>
                             </td>
                             <td class="table-td text-slate-500 employee-email-col">{{ $emp->email ?? '—' }}</td>
@@ -74,12 +151,12 @@
                                     <a href="{{ route('employees.penalties', $emp) }}" class="btn-ghost btn-sm" title="Lịch sử xử phạt">
                                         <i class="bi bi-file-earmark-text"></i>
                                     </a>
-                                    @can('edit-employees')
-                                    <button onclick='openEditEmployeeModal({{ json_encode(["id"=>$emp->id,"code"=>$emp->code,"name"=>$emp->name,"position_id"=>$emp->position_id,"email"=>$emp->email,"phone"=>$emp->phone,"branch_id"=>$emp->branch_id,"team_id"=>$emp->team_id,"joined_at"=>optional($emp->joined_at)->format("Y-m-d"),"is_active"=>$emp->is_active,"employment_type"=>$emp->employment_type,"is_office"=>$emp->is_office]) }})'
+                                    @canany(['edit-employees', 'edit-hr-profiles'])
+                                    <button onclick="openModal('profile-{{ $emp->id }}')"
                                             class="btn-ghost btn-sm text-amber-600 dark:text-amber-400" title="Sửa">
                                         <i class="bi bi-pencil"></i>
                                     </button>
-                                    @endcan
+                                    @endcanany
                                     @can('delete-employees')
                                     <button onclick="openDeleteEmployeeModal({{ $emp->id }}, '{{ addslashes($emp->name) }}')"
                                             class="btn-ghost btn-sm text-red-600 dark:text-red-400" title="Vô hiệu hóa">
@@ -102,7 +179,7 @@
                                     <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Danh sách sẽ hiển thị khi nhân viên được thêm vào hệ thống.</p>
                                     @can('create-employees')
                                         <button type="button" onclick="openModal('createEmployeeModal')" class="btn-primary mt-4">
-                                            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm nhân viên
+                                            <i class="bi bi-person-plus" aria-hidden="true"></i> Thêm hồ sơ
                                         </button>
                                     @endcan
                                 @endif
@@ -128,81 +205,10 @@
     @include('employees.partials.edit-modal')
     @include('employees.partials.delete-modal')
 
-    <!-- Overlay for filter drawer -->
-    <div id="filterDrawerOverlay" class="fixed inset-0 bg-black/40 z-40 hidden opacity-0 transition-opacity duration-300 pointer-events-none" onclick="toggleFilterDrawer(false)"></div>
-
-    <!-- Right-Side Filter Drawer -->
-    <aside id="filterDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
-        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
-            <h3 class="text-sm font-black text-slate-855 dark:text-slate-100 uppercase tracking-wide flex items-center gap-1.5">
-                <i class="bi bi-funnel text-pcrm-600"></i> Bộ lọc tìm kiếm
-            </h3>
-            <button aria-label="Đóng bộ lọc" type="button" onclick="toggleFilterDrawer(false)" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
-        </div>
-        <form action="{{ route('employees.index') }}" method="GET" class="flex-1 flex flex-col overflow-y-auto">
-            <div class="p-5 space-y-4 flex-1">
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Tìm kiếm</label>
-                    <div class="relative w-full">
-                        <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                        <input type="text" name="search" value="{{ request('search') }}" class="form-input pl-7 text-sm w-full" placeholder="Tên, mã NV, email...">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Chi nhánh</label>
-                    <select name="branch_id" class="form-input text-sm w-full">
-                        <option value="">Tất cả</option>
-                        @foreach($branches as $branch)
-                            <option value="{{ $branch->id }}" @selected(request('branch_id') == $branch->id)>{{ $branch->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Đội nhóm</label>
-                    <select name="team_id" class="form-input text-sm w-full">
-                        <option value="">Tất cả</option>
-                        @foreach($teams as $team)
-                            <option value="{{ $team->id }}" @selected(request('team_id') == $team->id)>{{ $team->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-450 dark:text-slate-500 uppercase tracking-wider mb-2">Trạng thái</label>
-                    <select name="status" class="form-input text-sm w-full">
-                        <option value="">Tất cả</option>
-                        <option value="1" @selected(request('status') === '1')>Đang làm</option>
-                        <option value="0" @selected(request('status') === '0')>Đã nghỉ</option>
-                    </select>
-                </div>
-            </div>
-            <div class="p-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-950/20 flex-shrink-0">
-                <button type="button" onclick="resetFilters()" class="btn-secondary flex-1 py-2.5 px-3 text-xs font-bold">Đặt lại</button>
-                <button type="submit" class="btn-primary flex-1 py-2.5 px-3 text-xs font-bold">Áp dụng</button>
-            </div>
-        </form>
-    </aside>
 @endpush
 
 @push('scripts')
 <script>
-function openEditEmployeeModal(data) {
-    document.getElementById('editEmpId').value       = data.id;
-    document.getElementById('editEmpCode').value     = data.code       ?? '';
-    document.getElementById('editEmpPosition').value = data.position_id ?? '';
-    document.getElementById('editEmpName').value     = data.name       ?? '';
-    document.getElementById('editEmpEmail').value    = data.email      ?? '';
-    document.getElementById('editEmpPhone').value    = data.phone      ?? '';
-    document.getElementById('editEmpBranch').value   = data.branch_id  ?? '';
-    document.getElementById('editEmpTeam').value     = data.team_id    ?? '';
-    document.getElementById('editEmpJoined').value   = data.joined_at  ?? '';
-    document.getElementById('editEmpActive').checked = !!data.is_active;
-    document.getElementById('editEmpEmploymentType').value = data.employment_type ?? 'full_time';
-    document.getElementById('editEmpOffice').checked = !!data.is_office;
-    document.getElementById('editEmployeeForm').action = '/employees/' + data.id;
-    openModal('editEmployeeModal');
-}
 function openDeleteEmployeeModal(id, name) {
     document.getElementById('deleteEmployeeName').textContent = name;
     const url = '/employees/' + id;
@@ -211,59 +217,9 @@ function openDeleteEmployeeModal(id, name) {
     openModal('deleteEmployeeModal');
 }
 
-@if($errors->any() && old('_modal'))
-document.addEventListener('DOMContentLoaded', function() {
-    @if(old('_modal') === 'editEmployeeModal')
-    openEditEmployeeModal({
-        id: '{{ old("_edit_id") }}',
-        code: '{{ old("code") }}',
-        name: '{{ old("name") }}',
-        position_id: '{{ old("position_id") }}',
-        email: '{{ old("email") }}',
-        phone: '{{ old("phone") }}',
-        branch_id: '{{ old("branch_id") }}',
-        team_id: '{{ old("team_id") }}',
-        joined_at: '{{ old("joined_at") }}',
-        is_active: {{ old('is_active') ? 'true' : 'false' }},
-        employment_type: '{{ old("employment_type", "full_time") }}',
-        is_office: {{ old('is_office') ? 'true' : 'false' }}
-    });
-    @else
-    openModal('{{ old("_modal") }}');
-    @endif
+document.addEventListener('DOMContentLoaded', function () {
+    const id = @json($errors->any() ? old('_modal') : (request('edit') ? 'profile-'.(int)request('edit') : null));
+    if (id && document.getElementById(id)) openModal(id);
 });
-@endif
-function toggleFilterDrawer(open) {
-    const drawer = document.getElementById('filterDrawer');
-    const overlay = document.getElementById('filterDrawerOverlay');
-    if (open) {
-        overlay.classList.remove('hidden');
-        overlay.offsetHeight; // trigger reflow
-        overlay.classList.add('opacity-100', 'pointer-events-auto');
-        drawer.classList.remove('translate-x-full');
-    } else {
-        overlay.classList.remove('opacity-100', 'pointer-events-auto');
-        drawer.classList.add('translate-x-full');
-        setTimeout(() => {
-            if (drawer.classList.contains('translate-x-full')) {
-                overlay.classList.add('hidden');
-            }
-        }, 300);
-    }
-}
-
-function resetFilters() {
-    const drawer = document.getElementById('filterDrawer');
-    const inputs = drawer.querySelectorAll('input, select');
-    inputs.forEach(input => {
-        if (input.type === 'text' || input.type === 'date' || input.type === 'hidden') {
-            input.value = '';
-        } else if (input.tagName === 'SELECT') {
-            input.selectedIndex = 0;
-        }
-    });
-    toggleFilterDrawer(false);
-    window.location.href = "{{ route('employees.index') }}";
-}
 </script>
 @endpush

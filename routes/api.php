@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AttendanceController as ApiAttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\FcmTokenController;
+use App\Http\Controllers\Api\Integrations\CustomerReviewIngestController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PenaltyController;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me/theme', [AuthController::class, 'updateTheme']);
@@ -77,3 +78,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/fcm-tokens', [FcmTokenController::class, 'store']);
     Route::delete('/fcm-tokens', [FcmTokenController::class, 'destroy']);
 });
+
+/*
+|--------------------------------------------------------------------------
+| API tích hợp máy-với-máy (n8n → P-CRM), v1.
+| KHÔNG dùng middleware `can:` (permission Spatie) ở nhóm này: caller là máy khách, không phải
+| User đăng nhập — quyền được kiểm bằng ability của IntegrationClient qua `integration.auth:<ability>`
+| (Bearer token + X-Integration-Key + HMAC chữ ký body + timestamp + IP allowlist). Hành động vẫn được
+| ghi activitylog với causer = tài khoản hệ thống tích hợp (xem CustomerReviewScoringService).
+|--------------------------------------------------------------------------
+*/
+Route::prefix('integrations/v1')
+    ->middleware(['throttle:integrations', 'integration.auth:reviews:write'])
+    ->group(function () {
+        Route::post('/customer-reviews', [CustomerReviewIngestController::class, 'store']);
+    });

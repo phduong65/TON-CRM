@@ -78,7 +78,7 @@
 
         @if ($notifications->isEmpty())
             <div class="px-6 py-16 text-center text-slate-400 dark:text-slate-500">
-                <i class="bi {{ $currentStatus === 'unread' ? 'bi-check2-all text-[#168A63]' : 'bi-bell-slash' }} mb-3 block text-4xl" aria-hidden="true"></i>
+                <x-mascot :pose="$currentStatus === 'unread' ? 'success' : 'search'" class="mb-3 h-24 w-24" />
                 <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
                     {{ $currentStatus === 'unread' ? 'Không còn thông báo chưa đọc' : ($isFiltered ? 'Không có thông báo nào khớp bộ lọc' : 'Bạn chưa có thông báo nào') }}
                 </p>
