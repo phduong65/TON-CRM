@@ -63,11 +63,13 @@
         ]);
     @endphp
 
-    <section class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Tổng quan yêu cầu">
+    @unless ($mobileUi)
+    <section class="mb-5 hidden gap-3 sm:grid sm:grid-cols-3" aria-label="Tổng quan yêu cầu">
         <div class="rounded-2xl bg-pcrm-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Tổng yêu cầu</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($statusCounts->sum()) }}</p><p class="mt-1 text-xs text-white/85">Tất cả trạng thái · theo bộ lọc khác</p></div>
         <div class="rounded-2xl bg-amber-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Chờ duyệt</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($statusCounts['pending'] ?? 0) }}</p><p class="mt-1 text-xs text-white/85">Yêu cầu đang chờ xử lý</p></div>
         <div class="rounded-2xl bg-emerald-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Đã duyệt</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($statusCounts['approved'] ?? 0) }}</p><p class="mt-1 text-xs text-white/85">Yêu cầu đã được duyệt</p></div>
     </section>
+    @endunless
     <div class="card {{ $mobileUi ? '!bg-transparent !border-0 !shadow-none !rounded-none' : '' }}">
         {{-- Mobile: header + tab trạng thái + bộ lọc (concept phương án 01) --}}
         @php

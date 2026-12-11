@@ -1,6 +1,7 @@
 {{-- Header chào dùng chung cho các trang mobile (Trang chủ, Lịch làm, Đơn từ, Thêm) — phương án 01. --}}
 @php
     $mgUser = auth()->user();
+    $mgUnreadCount = $unreadNotifCount ?? $unreadNotificationsCount ?? ($mgUser ? \App\Models\Notification::where('user_id', $mgUser->id)->whereNull('read_at')->count() : 0);
     $mgEmployee = $mgUser?->employee()->with(['team', 'branch'])->first();
     $mgNow = \Carbon\Carbon::now('Asia/Ho_Chi_Minh');
     $mgHour = $mgNow->hour;
@@ -14,30 +15,29 @@
     $mgRole = $mgUser?->getRoleNames()->first() ?? 'Nhân viên';
     $mgChip = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-medium bg-white/70 dark:bg-slate-800/70 border border-pcrm-100 dark:border-slate-700 text-pcrm-800 dark:text-pcrm-200';
 @endphp
-<header class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-pcrm-100/70 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.07)]">
-    <div class="flex items-start justify-between gap-3">
+<header class="mobile-greeting bg-white dark:bg-slate-900 rounded-2xl p-4 border border-pcrm-100/70 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.07)]">
+    <div class="mobile-greeting-top flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
-            <p class="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <i class="bi {{ $mgIcon }} text-pcrm-900 dark:text-pcrm-200"></i> {{ $mgGreeting }},
+            <p class="mobile-greeting-salutation text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <i class="bi {{ $mgIcon }} text-pcrm-900 dark:text-pcrm-200"></i> {{ $mgGreeting }}, <span class="mobile-greeting-inline-weather" aria-live="polite"><i id="weather-icon" class="bi bi-cloud-sun" aria-hidden="true"></i><span id="weather-temp">--°C</span><span id="weather-desc" class="hidden"></span></span>
             </p>
-            <h2 class="text-[22px] leading-snug font-extrabold tracking-tight text-pcrm-900 dark:text-white break-words">{{ $mgUser?->name }}</h2>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+            <h2 class="mobile-greeting-name text-[22px] leading-snug font-extrabold tracking-tight text-pcrm-900 dark:text-white break-words">{{ $mgUser?->name }}</h2>
+            <p class="mobile-greeting-date mt-1 text-sm text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                 <i class="bi bi-calendar3"></i> {{ $mgDate }}
             </p>
         </div>
-        <div class="shrink-0 text-right" aria-live="polite">
-            <x-mascot pose="welcome" class="h-16 w-16" />
-            <div class="flex items-center justify-end gap-1.5">
-                <i id="weather-icon" class="bi bi-cloud-sun text-2xl text-sky-400"></i>
-                <span id="weather-temp" class="text-xl font-extrabold text-pcrm-900 dark:text-white">--°C</span>
-            </div>
-            <p id="weather-desc" class="hidden"></p>
+        <div class="mobile-greeting-actions">
+            <x-mascot pose="welcome" class="mobile-greeting-mascot h-16 w-16" />
+        <a href="{{ route('notifications.index') }}" class="mobile-greeting-notifications" aria-label="Thông báo{{ $mgUnreadCount ? ': ' . $mgUnreadCount . ' chưa đọc' : '' }}">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            @if ($mgUnreadCount > 0)<span class="mobile-greeting-notifications-count" aria-hidden="true">{{ $mgUnreadCount > 99 ? '99+' : $mgUnreadCount }}</span>@endif
+        </a>
         </div>
     </div>
     @php
         $mgBadge = 'inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded-full text-xs font-medium bg-pcrm-50 dark:bg-pcrm-900/40 border border-pcrm-100 dark:border-pcrm-900/50 text-pcrm-800 dark:text-pcrm-200';
     @endphp
-    <div class="mt-3 flex flex-wrap gap-1.5">
+    <div class="mobile-greeting-badges mt-3 flex flex-wrap gap-1.5">
         <span class="{{ $mgBadge }}"><i class="bi bi-person-fill text-pcrm-600"></i> {{ $mgRole }}</span>
         @if ($mgEmployee?->team)
             <span class="{{ $mgBadge }}"><i class="bi bi-building text-pcrm-600"></i> {{ $mgEmployee->team->name }}</span>

@@ -1,6 +1,6 @@
 <div id="quickAttendanceSuccessModal" data-attendance-rank="{{ $attendanceTree['rank_key'] ?? 'rookie' }}" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-emerald-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="quickAttendanceSuccessTitle" aria-describedby="quickAttendanceSuccessMessage">
     <div class="attendance-success-panel relative w-full max-w-sm overflow-hidden rounded-3xl border border-emerald-200 bg-amber-50 p-6 text-center shadow-2xl dark:border-emerald-800 dark:bg-emerald-950">
-        <p class="relative text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">Bạn đồng hành chấm công</p>
+        <p class="attendance-success-kicker relative text-xs font-bold text-emerald-700 dark:text-emerald-300">Một lời nhắn từ bạn đồng hành ✨</p>
         <h2 id="quickAttendanceSuccessTitle" class="relative mt-1 text-xl font-black text-emerald-950 dark:text-white">Chấm công thành công!</h2>
         <div class="attendance-success-rank relative mx-auto mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold">
             <img id="quickAttendanceSuccessRankImage" src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" class="h-8 w-8 object-contain" aria-hidden="true">
@@ -16,7 +16,7 @@
         <p id="quickAttendanceSuccessMessage" class="relative mt-2 text-sm leading-relaxed text-emerald-950/80 dark:text-emerald-100/80" aria-live="polite"></p>
         <p id="quickAttendanceSuccessCount" class="relative mt-2 text-base font-black text-emerald-800 dark:text-emerald-200"></p>
         <button type="button" id="quickAttendanceSuccessContinue" onclick="window.location.reload()" class="relative mt-5 w-full rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Tiếp tục</button>
-        <p class="relative mt-2 text-[11px] text-emerald-900/60 dark:text-emerald-100/60">Trang sẽ tự cập nhật sau khi nhân vật thay đổi</p>
+        <p class="attendance-success-hint relative mt-2 text-[11px] text-emerald-900/60 dark:text-emerald-100/60">Trang sẽ tự cập nhật sau khi nhân vật thay đổi</p>
     </div>
 </div>
 <style>

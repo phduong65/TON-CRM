@@ -330,7 +330,7 @@
                                 $isDone = $attLog?->check_in_at && $attLog?->check_out_at;
                             @endphp
                             <div>
-                                <div class="flex justify-center mb-2">
+                                <div class="mobile-attendance-status flex justify-center mb-2">
                                     @if ($isMissed)
                                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400"><i class="bi bi-x-circle-fill"></i> Vắng mặt</span>
                                     @elseif ($isDone)
@@ -342,7 +342,7 @@
                                     @endif
                                 </div>
 
-                                <a href="{{ route('my-schedule.index') }}" class="flex items-center gap-2.5 min-h-[48px] py-2 border-t border-slate-100 dark:border-slate-800">
+                                <a href="{{ route('my-schedule.index') }}" class="mobile-attendance-shift flex items-center gap-2.5 min-h-[48px] py-2 border-t border-slate-100 dark:border-slate-800">
                                     <i class="bi bi-briefcase-fill text-xl text-blue-600 w-8 text-center shrink-0"></i>
                                     <span class="min-w-0 flex-1">
                                         <span class="block text-sm font-semibold text-[#0B1F5C] dark:text-white truncate">{{ $effShift->name ?? ($sched->isFlexible() ? 'Ca linh hoạt' : 'Ca làm việc') }}</span>
@@ -370,11 +370,11 @@
                                     </a>
                                 @endforeach
 
-                                <div class="grid grid-cols-2 py-2 border-t border-slate-100 dark:border-slate-800">
+                                <div class="mobile-attendance-times grid grid-cols-2 py-2 border-t border-slate-100 dark:border-slate-800">
                                     <div class="flex items-center justify-center gap-2 border-r border-slate-100 dark:border-slate-800">
                                         <i class="bi bi-box-arrow-in-right text-xl text-blue-500"></i>
                                         <div>
-                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Vào ca:</p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ $attLog?->check_in_at ? 'Đã vào' : 'Dự kiến vào' }}</p>
                                             <p class="text-base font-semibold text-[#0B1F5C] dark:text-white tabular-nums leading-tight">{{ $attLog?->check_in_at ? $attLog->check_in_at->format('H:i') : substr($effShift->start_time ?? '00:00', 0, 5) }}</p>
                                             @if(($attLog->late_minutes ?? 0) > 0)<p class="text-xs font-bold text-rose-600">Trễ {{ $attLog->late_minutes }} phút</p>@endif
                                         </div>
@@ -382,7 +382,7 @@
                                     <div class="flex items-center justify-center gap-2.5">
                                         <i class="bi bi-box-arrow-right text-xl text-blue-500"></i>
                                         <div>
-                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Ra ca:</p>
+                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ $attLog?->check_out_at ? 'Đã ra' : 'Dự kiến ra' }}</p>
                                             <p class="text-base font-semibold text-[#0B1F5C] dark:text-white tabular-nums leading-tight">{{ $attLog?->check_out_at ? $attLog->check_out_at->format('H:i') : substr($effShift->end_time ?? '00:00', 0, 5) }}</p>
                                             @if(($attLog->early_minutes ?? 0) > 0)<p class="text-xs font-bold text-amber-600">Sớm {{ $attLog->early_minutes }} phút</p>@endif
                                         </div>
@@ -392,7 +392,7 @@
                                 <div id="attendanceMessage-{{ $sid }}" role="alert" class="hidden p-2.5 rounded-lg text-xs font-semibold mt-3"></div>
 
                                 @if ($canCheckinAttendance && !$isMissed && !$isDone)
-                                    <div class="mt-2 grid grid-cols-2 gap-2">
+                                    <div class="mobile-attendance-buttons mt-2 grid grid-cols-2 gap-2">
                                         @if ($attLog?->check_in_at)
                                             <button type="button" disabled class="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 text-slate-400 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"><i class="bi bi-check-circle-fill"></i> Đã vào ca</button>
                                         @else
@@ -461,10 +461,6 @@
                     </div>
                 </section>
 
-                @if ($employee)
-                    @include('dashboard.partials.attendance-tree')
-                @endif
-
                 <!-- Monthly Attendance Tracker -->
                 @php
                     $monthSchedules = $myMonthlySchedules ?? collect();
@@ -511,7 +507,7 @@
                         @foreach ($trackerCells as $d => [$cls, $tip])
                             <button type="button" title="Ngày {{ $d }}: {{ $tip }}" aria-label="Ngày {{ $d }}: {{ $tip }}"
                                     onclick="pcrmAlert('info', 'Chi tiết ngày {{ $d }}/{{ $now->month }}', '{{ $tip }}')"
-                                    class="aspect-square rounded-md text-[11px] font-semibold tabular-nums transition active:scale-95 {{ $cls }} {{ $d === $now->day ? 'ring-2' : '' }}" @if($d === $now->day) style="--tw-ring-color: var(--theme-accent-secondary, var(--noel-green, #166534));" aria-current="date" @endif>{{ $d }}</button>
+                                    class="aspect-square rounded-full text-[11px] font-semibold tabular-nums transition active:scale-95 {{ $cls }} {{ $d === $now->day ? 'ring-2' : '' }}" @if($d === $now->day) style="--tw-ring-color: var(--theme-accent-secondary, var(--noel-green, #166534));" aria-current="date" @endif>{{ $d }}</button>
                         @endforeach
                     </div>
 

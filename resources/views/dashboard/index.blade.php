@@ -1835,9 +1835,6 @@
         @endif
         </div>{{-- dashboard-personal-main --}}
         <div class="dashboard-personal-aside">
-            @if ($employee)
-                @include('dashboard.partials.attendance-tree')
-            @endif
             @include('dashboard.partials.personal-tasks')
         </div>
         </div>{{-- dashboard-personal-top-grid --}}

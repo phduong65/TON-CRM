@@ -13,8 +13,8 @@
     $rankImageVersion = is_file($rankImagePath) ? filemtime($rankImagePath) : 1;
 @endphp
 @if ($tree)
-    <section class="attendance-tree-card relative overflow-hidden rounded-2xl border border-emerald-300/80 bg-emerald-50 p-4 shadow-md ring-1 ring-emerald-900/5 dark:border-emerald-800/70 dark:bg-emerald-950 dark:ring-white/5" data-attendance-stage="{{ $treeStage }}" data-attendance-rank="{{ $tree['rank_key'] ?? 'rookie' }}" data-attendance-character="{{ $tree['character_name'] ?? 'Cây xanh' }}" aria-labelledby="attendanceTreeTitle">
-        <div class="relative flex items-start justify-between gap-2">
+    <section class="attendance-tree-card relative overflow-hidden rounded-2xl border border-emerald-300/80 bg-emerald-50 p-4 shadow-md ring-1 ring-emerald-900/5 dark:border-emerald-800/70 dark:bg-emerald-950 dark:ring-white/5" data-attendance-stage="{{ $treeStage }}" data-attendance-rank="{{ $tree['rank_key'] ?? 'rookie' }}" data-attendance-character="{{ $tree['character_name'] ?? 'Cây xanh' }}" data-attendance-character-key="{{ $tree['character'] ?? 'penguin' }}" aria-labelledby="attendanceTreeTitle">
+        <div class="streak-card-header relative flex items-start justify-between gap-2">
             <h2 id="attendanceTreeTitle" class="flex items-center gap-2 text-sm font-bold text-emerald-950 dark:text-emerald-100">
                 <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200"><i class="bi bi-droplet-fill" aria-hidden="true"></i></span>
                 Bạn đồng hành chấm công
@@ -26,7 +26,7 @@
                 @endcan
             </div>
         </div>
-        <div class="relative mt-2 flex items-center gap-3">
+        <div class="streak-card-hero relative mt-2 flex items-center gap-3">
             <button type="button" data-attendance-showcase-open="streak" class="attendance-showcase-trigger flex h-32 w-28 shrink-0 items-end justify-center sm:h-36 sm:w-32" aria-label="Xem lớn linh vật streak {{ $tree['character_name'] ?? 'Cây xanh' }}">
                 <img data-attendance-tree-image src="{{ asset($tree['image']) }}?v={{ $treeImageVersion }}" alt="{{ ($tree['character_name'] ?? 'Cây xanh') . ': ' . $stageLabel }}" width="144" height="144" loading="lazy" decoding="async" class="h-full w-full object-contain object-bottom">
             </button>
@@ -36,7 +36,7 @@
                 <p data-attendance-tree-quote class="mt-2 text-xs font-medium leading-snug {{ $treeWilted ? 'text-red-800 dark:text-red-200' : 'text-emerald-950/80 dark:text-emerald-100/80' }}">{{ $tree['quote'] ?? '' }}</p>
             </div>
         </div>
-        <div class="relative mt-3 rounded-xl bg-white/65 px-3 py-2.5 dark:bg-emerald-950/35">
+        <div class="streak-card-progress relative mt-3 rounded-xl bg-white/65 px-3 py-2.5 dark:bg-emerald-950/35">
             <div class="mb-2 flex items-end justify-between gap-3">
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-wide text-emerald-800/75 dark:text-emerald-200/75">{{ $treeWilted ? 'Chuỗi đã ngắt' : ($nextMilestone ? 'Đến trạng thái tiếp theo' : 'Đã đạt mốc cao nhất') }}</p>
@@ -48,7 +48,7 @@
                 <div data-attendance-tree-progress-fill class="h-full rounded-full {{ $treeWilted ? 'bg-red-700 dark:bg-red-400' : 'bg-emerald-700 dark:bg-emerald-400' }} transition-[width] duration-500" style="width: {{ $progressPercent }}%"></div>
             </div>
         </div>
-        <div class="relative mt-3 rounded-xl border border-white/70 bg-white/70 px-3 py-2.5 dark:border-emerald-800 dark:bg-emerald-950/35" aria-label="Rank chấm công tích luỹ">
+        <div class="streak-card-rank relative mt-3 rounded-xl border border-white/70 bg-white/70 px-3 py-2.5 dark:border-emerald-800 dark:bg-emerald-950/35" aria-label="Rank chấm công tích luỹ">
             <div class="flex items-center gap-3">
                 <button type="button" data-attendance-showcase-open="rank" class="attendance-showcase-trigger attendance-showcase-trigger--rank h-14 w-14 shrink-0" aria-label="Xem lớn huy hiệu {{ $tree['rank_name'] }}">
                     <img data-attendance-rank-image src="{{ asset($rankImage) }}?v={{ $rankImageVersion }}" alt="" width="60" height="60" loading="lazy" decoding="async" class="{{ empty($tree['rank_image']) ? 'hidden' : '' }} h-full w-full object-contain">
@@ -110,6 +110,7 @@
                         const currentProgress = card.querySelector(isRank ? '[data-attendance-rank-progress]' : '[data-attendance-tree-progress]');
                         const percent = Math.max(0, Math.min(100, Number(currentProgress?.getAttribute('aria-valuenow')) || 0));
                         dialog.dataset.showcaseKind = kind;
+                        dialog.dataset.showcaseCharacter = card.dataset.attendanceCharacterKey || 'penguin';
                         dialog.dataset.showcaseRank = card.dataset.attendanceRank || 'rookie';
                         dialog.dataset.showcaseStage = card.dataset.attendanceStage || 'seed';
                         eyebrow.textContent = isRank ? 'HUY HIỆU CHẤM CÔNG' : 'BẠN ĐỒNG HÀNH STREAK';

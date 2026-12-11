@@ -46,10 +46,32 @@
         ])->values();
     @endphp
 
-    <div class="max-w-4xl mx-auto space-y-6">
+    <div class="mobile-streak-journey">
+        <div class="journey-hero" style="--journey-background: url('{{ asset('assets/images/streak-backgrounds/' . ($attendanceTree['character'] ?? 'tree') . '.png') }}')">
+            <div class="journey-brand"><span><img src="{{ asset('assets/images/logos/tonhrm-mark-256.png') }}" alt=""> TonHRM</span><a href="{{ route('notifications.index') }}" aria-label="Thông báo"><i class="bi bi-bell"></i></a></div>
+            <div class="journey-profile"><span><i class="bi bi-person-circle"></i> Xin chào, {{ auth()->user()->name }}</span><a href="{{ route('profile.settings') }}" aria-label="Đổi linh vật"><i class="bi bi-gear"></i></a></div>
+            <div class="journey-art"><div class="journey-bubble">{{ $attendanceTree['quote'] }}</div><img src="{{ asset($attendanceTree['image']) }}" alt="{{ $attendanceTree['character_name'] }}: {{ $attendanceTree['stage_label'] }}"></div>
+            <div class="journey-hero-copy"><h2>Hành trình của tôi</h2><p>Duy trì đi làm đúng giờ mỗi ngày ✨</p></div>
+            <div class="journey-summary"><div><span><i class="bi bi-clock"></i> Giờ hiện tại</span><strong id="journeyClock">{{ now()->format('H:i:s') }}</strong></div><div><span><i class="bi bi-calendar3"></i> Ca làm hôm nay</span><strong class="journey-shift">@if($allShifts->isNotEmpty()) {{ substr($allShifts->first()->effectiveShift()?->start_time ?? '',0,5) }} – {{ substr($allShifts->first()->effectiveShift()?->end_time ?? '',0,5) }} @else Ca ngoài lịch @endif</strong></div></div>
+        </div>
+        <div class="journey-week"><div class="journey-week-title"><span><img class="journey-streak-icon journey-flame-image" src="{{ asset('assets/images/streak-icons/flame.png') }}" alt=""> Chuỗi đúng giờ</span><strong>{{ $attendanceTree['count'] }} ngày trong tháng</strong></div><div class="journey-days">
+            @foreach (range(0, 6) as $dayOffset)
+                @php
+                    $day = now()->startOfWeek()->addDays($dayOffset);
+                    $daySchedules = $streakWeek->get($day->toDateString(), collect());
+                    $checked = $daySchedules->contains(fn ($schedule) => $schedule->attendanceLog?->check_in_at && ($schedule->attendanceLog->late_minutes ?? 0) <= 0);
+                    $late = $daySchedules->contains(fn ($schedule) => $schedule->attendanceLog?->check_in_at && ($schedule->attendanceLog->late_minutes ?? 0) > 0);
+                    $dayLabel = ['T2','T3','T4','T5','T6','T7','CN'][$dayOffset];
+                @endphp
+                <div class="journey-day {{ $late ? 'is-late' : ($checked ? 'is-done' : '') }} {{ $day->isToday() ? 'is-today' : '' }}" aria-label="{{ $dayLabel }} {{ $day->format('d/m') }}: {{ $late ? 'Đi trễ' : ($checked ? 'Đúng giờ' : 'Chưa ghi nhận đúng giờ') }}"><span class="journey-day-icon">@if($late)<i class="bi bi-exclamation"></i>@elseif($checked)<i class="bi bi-check-lg"></i>@else<span>·</span>@endif</span><b>{{ $dayLabel }}</b><small>{{ $day->format('d/m') }}</small></div>
+            @endforeach
+        </div><div class="journey-milestone"><img class="journey-streak-icon journey-crown-image" src="{{ asset('assets/images/streak-icons/crown.png') }}" alt=""> @if($attendanceTree['next_milestone']) Mốc tiếp theo: {{ $attendanceTree['next_milestone'] }} ngày @else Đã đạt mốc cao nhất @endif</div></div>
+    </div>
+
+    <div class="max-w-4xl mx-auto space-y-6 attendance-page-content">
 
         {{-- ── Hero: đồng hồ ────────────────────────────────────────────────── --}}
-        <div class="rounded-2xl overflow-hidden shadow-lg relative"
+        <div class="attendance-desktop-clock rounded-2xl overflow-hidden shadow-lg relative"
              style="background: linear-gradient(135deg, var(--hx-12296A, #12296A) 0%, var(--hx-0E2158, #0E2158) 50%, var(--hx-1E3A8A, #1e3a8a) 100%);">
 
             {{-- Decorative blobs --}}
@@ -86,12 +108,12 @@
             </div>
         </div>
 
-        @include('dashboard.partials.attendance-tree')
+
 
         {{-- ── 1 card / ca — chấm công riêng biệt theo từng ca (ca đang diễn ra) ───── --}}
         @foreach($activeShifts as $sched)
             @php $sid = $sched->id; @endphp
-            <div class="card p-5 sm:p-6">
+            <div class="card p-5 sm:p-6 journey-shift-card">
                 <div class="flex items-center justify-between gap-2 mb-4">
                     <div class="min-w-0">
                         <p class="font-semibold text-slate-900 dark:text-white truncate">{{ $sched->shift?->name ?? 'Ca linh hoạt' }}</p>
@@ -174,19 +196,20 @@
                         ];
                     }
                 @endphp
-                <div class="grid grid-cols-2 gap-2 sm:gap-3 mt-4">
+                <div class="grid grid-cols-2 gap-2 sm:gap-3 mt-4 journey-shift-actions">
                     <button id="btnCheckIn-{{ $sid }}" onclick="doAttendance('check-in', {{ $sid }}, {{ Illuminate\Support\Js::from($checkBoundaries) }})"
                             class="btn-primary justify-center py-3 text-sm sm:text-base {{ $btnDisabledClasses }}"
                             {{ $sched->attendanceLog?->check_in_at ? 'disabled' : '' }}>
                         <i class="bi {{ $sched->attendanceLog?->check_in_at ? 'bi-check-circle-fill' : 'bi-box-arrow-in-right' }}"></i>
-                        {{ $sched->attendanceLog?->check_in_at ? 'Đã check-in' : 'Check-in' }}
+                        {{ $sched->attendanceLog?->check_in_at ? 'Đã vào ca' : 'Vào ca' }}
                     </button>
                     <button id="btnCheckOut-{{ $sid }}" onclick="doAttendance('check-out', {{ $sid }}, {{ Illuminate\Support\Js::from($checkBoundaries) }})"
                             class="btn-danger justify-center py-3 text-sm sm:text-base {{ $btnDisabledClasses }}"
                             {{ (!$sched->attendanceLog?->check_in_at || $sched->attendanceLog?->check_out_at) ? 'disabled' : '' }}>
                         <i class="bi {{ $sched->attendanceLog?->check_out_at ? 'bi-check-circle-fill' : 'bi-box-arrow-right' }}"></i>
-                        {{ $sched->attendanceLog?->check_out_at ? 'Đã check-out' : 'Check-out' }}
+                        {{ $sched->attendanceLog?->check_out_at ? 'Đã ra ca' : 'Ra ca' }}
                     </button>
+
                 </div>
             </div>
         @endforeach
@@ -225,7 +248,7 @@
 
         @if($activeShifts->isEmpty() && $missedShifts->isEmpty())
             {{-- Chưa được xếp ca — vẫn cho phép chấm công (ca ngoài lịch) --}}
-            <div class="card p-5 sm:p-6">
+            <div class="card p-5 sm:p-6 journey-shift-card">
                 <p class="font-semibold text-slate-900 dark:text-white mb-4">Ca ngoài lịch</p>
 
                 <div class="grid grid-cols-2 gap-2 sm:gap-3">
@@ -269,22 +292,26 @@
 
                 <div id="attendanceMessage-0" class="hidden mt-4 text-sm rounded-lg px-3 py-2 text-center"></div>
 
-                <div class="grid grid-cols-2 gap-2 sm:gap-3 mt-4">
+                <div class="grid grid-cols-2 gap-2 sm:gap-3 mt-4 journey-shift-actions">
                     <button id="btnCheckIn-0" onclick="doAttendance('check-in', null, {})"
                             class="btn-primary justify-center py-3 text-sm sm:text-base {{ $btnDisabledClasses }}"
                             {{ $unscheduledLog?->check_in_at ? 'disabled' : '' }}>
                         <i class="bi {{ $unscheduledLog?->check_in_at ? 'bi-check-circle-fill' : 'bi-box-arrow-in-right' }}"></i>
-                        {{ $unscheduledLog?->check_in_at ? 'Đã check-in' : 'Check-in' }}
+                        {{ $unscheduledLog?->check_in_at ? 'Đã vào ca' : 'Vào ca' }}
                     </button>
                     <button id="btnCheckOut-0" onclick="doAttendance('check-out', null, {})"
                             class="btn-danger justify-center py-3 text-sm sm:text-base {{ $btnDisabledClasses }}"
                             {{ (!$unscheduledLog?->check_in_at || $unscheduledLog?->check_out_at) ? 'disabled' : '' }}>
                         <i class="bi {{ $unscheduledLog?->check_out_at ? 'bi-check-circle-fill' : 'bi-box-arrow-right' }}"></i>
-                        {{ $unscheduledLog?->check_out_at ? 'Đã check-out' : 'Check-out' }}
+                        {{ $unscheduledLog?->check_out_at ? 'Đã ra ca' : 'Ra ca' }}
                     </button>
+
                 </div>
             </div>
         @endif
+        <div class="attendance-desktop-streak">
+            @include('dashboard.partials.attendance-tree')
+        </div>
     </div>
 @endsection
 
@@ -317,6 +344,8 @@ window.SCHED_PERMS = { canEdit: false, canDelete: false, canCreate: false, canSw
 
 setInterval(function () {
     document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('vi-VN');
+    const journeyClock = document.getElementById('journeyClock');
+    if (journeyClock) journeyClock.textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }, 1000);
 
 function showAttendanceMessage(shiftScheduleId, message, isError) {

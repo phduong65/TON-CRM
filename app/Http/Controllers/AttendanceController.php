@@ -62,7 +62,12 @@ class AttendanceController extends Controller
 
         $attendanceTree = app(AttendanceStreakTreeService::class)->forEmployee($employee->id, character: auth()->user()->streak_character ?? 'penguin');
 
-        return view('attendance.index', compact('employee', 'activeShifts', 'missedShifts', 'unscheduledLog', 'attendanceTree'));
+        $streakWeek = ShiftSchedule::query()
+            ->where('employee_id', $employee->id)->where('status', 'scheduled')
+            ->whereBetween('work_date', [now()->startOfWeek()->toDateString(), now()->endOfWeek()->toDateString()])
+            ->with('attendanceLog')->get()->groupBy(fn ($schedule) => $schedule->work_date->toDateString());
+
+        return view('attendance.index', compact('employee', 'activeShifts', 'missedShifts', 'unscheduledLog', 'attendanceTree', 'streakWeek'));
     }
 
     /**
