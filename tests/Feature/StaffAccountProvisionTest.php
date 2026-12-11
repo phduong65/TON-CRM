@@ -132,6 +132,7 @@ class StaffAccountProvisionTest extends StaffAccountTestCase
         $other = $this->outsider();
         $scoped = $this->userWithRole('manager');
         $scoped->givePermissionTo('provision-staff-accounts');
+        $this->grantHrAccess($scoped);
         $this->emp(['user_id' => $scoped->id]);
         $inside = $this->emp();
 

@@ -61,6 +61,7 @@ class AssetHandoverTest extends AssetTestCase
         $role->givePermissionTo(['view-assets', 'assign-assets', 'view-hr-team']);
         $user = User::factory()->create();
         $user->assignRole($role);
+        $this->grantHrAccess($user);
         $this->emp(['user_id' => $user->id]);
 
         return $user;

@@ -52,6 +52,7 @@ class ContractTemplateEditorTest extends TestCase
         $this->staff->assignRole('staff');
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
         $this->manager->givePermissionTo('manage-employee-contracts');
         $this->branch = Branch::create(['code' => 'ED-A', 'name' => 'Editor A', 'is_active' => true]);
         $this->other = Branch::create(['code' => 'ED-B', 'name' => 'Editor B', 'is_active' => true]);

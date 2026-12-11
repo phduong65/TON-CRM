@@ -128,7 +128,8 @@ class HrAnnouncementsController extends Controller
 
     public function show(Request $request, Announcement $announcement, HrAccess $access)
     {
-        $manager = $access->manages($request->user(), $announcement->branch_id, 'manage-announcements');
+        // Chế độ quản trị (danh sách người nhận) chỉ cho người vào được khu vực Nhân sự.
+        $manager = $request->user()->can('access-hr') && $access->manages($request->user(), $announcement->branch_id, 'manage-announcements');
         $recipient = $announcement->recipients()->where('employee_id', $request->user()->employee?->id ?? 0)->first();
         abort_unless($manager || ($announcement->status === 'sent' && $recipient), 403);
         if ($recipient && ! $recipient->opened_at && $announcement->status === 'sent') {
@@ -151,7 +152,7 @@ class HrAnnouncementsController extends Controller
 
     public function image(Request $request, Announcement $announcement, HrAccess $access)
     {
-        abort_unless($access->manages($request->user(), $announcement->branch_id, 'manage-announcements')
+        abort_unless(($request->user()->can('access-hr') && $access->manages($request->user(), $announcement->branch_id, 'manage-announcements'))
             || ($announcement->status === 'sent' && $announcement->recipients()->where('employee_id', $request->user()->employee?->id ?? 0)->exists()), 403);
         abort_unless($announcement->image_path && Storage::disk('local')->exists($announcement->image_path), 404);
 

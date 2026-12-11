@@ -44,6 +44,7 @@ class ChamCongSortTest extends TestCase
         ] as $name) {
             $this->user->givePermissionTo(Permission::firstOrCreate(['name' => $name]));
         }
+        $this->grantHrAccess($this->user);
 
         Setting::setValue('timesheet_confirmation_enabled', '1');
 

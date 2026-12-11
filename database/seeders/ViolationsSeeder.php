@@ -8,13 +8,13 @@ use Illuminate\Database\Seeder;
 
 class ViolationsSeeder extends Seeder
 {
-    // Ánh xạ mức độ → điểm trừ (cố định, không nhập tay)
+    // Điểm trừ mặc định theo mức độ cho dữ liệu mẫu
     private const POINTS_MAP = [
         'low'      => 1,   // Nhẹ
-        'medium'   => 3,   // Trung bình
-        'high'     => 5,   // Nặng
-        'critical' => 10,  // Nghiêm trọng
-        'extreme'  => 20,  // Đặc biệt nghiêm trọng
+        'medium'   => 2,   // Trung bình
+        'high'     => 3,   // Nặng
+        'critical' => 5,  // Nghiêm trọng
+        'extreme'  => 10,  // Đặc biệt nghiêm trọng
     ];
 
     public function run(): void

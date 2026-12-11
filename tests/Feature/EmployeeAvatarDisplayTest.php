@@ -36,6 +36,7 @@ class EmployeeAvatarDisplayTest extends TestCase
         foreach (['manage-hr-all-branches', 'view-employees', 'view-attendance', 'view-redzone', 'view-penalties'] as $perm) {
             $this->viewer->givePermissionTo(Permission::firstOrCreate(['name' => $perm]));
         }
+        $this->grantHrAccess($this->viewer);
 
         $branch = Branch::create(['code' => 'BR-1', 'name' => 'Chi nhánh 1', 'is_active' => true]);
         $team = Team::create(['code' => 'T-1', 'name' => 'Đội 1', 'branch_id' => $branch->id, 'is_active' => true]);

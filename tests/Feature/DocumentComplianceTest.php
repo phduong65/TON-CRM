@@ -53,6 +53,7 @@ class DocumentComplianceTest extends TestCase
         $this->hr->assignRole('hr');
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
         Employee::create(['user_id' => $this->manager->id, 'branch_id' => $this->branchA->id, 'code' => 'DM-M', 'name' => 'Manager A', 'is_active' => true]);
         $this->staff = User::factory()->create();
         $this->staff->assignRole('staff');

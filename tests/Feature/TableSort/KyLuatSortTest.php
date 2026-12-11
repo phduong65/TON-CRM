@@ -106,6 +106,29 @@ class KyLuatSortTest extends TestCase
         $this->assertSame(['V1', 'V2'], $names('?sort=severity&dir=desc'));
     }
 
+    public function test_violations_page_renders_with_empty_and_active_filters(): void
+    {
+        $user = $this->user(['view-violations']);
+
+        $this->actingAs($user)->get(route('violations.index', [
+            'search' => '', 'regulation_id' => '', 'penalty_type' => '', 'severity' => '', 'status' => '',
+        ]))->assertOk()->assertSee('Vi phạm trong danh mục');
+
+        $this->actingAs($user)->get(route('violations.index', ['status' => '0']))
+            ->assertOk()->assertSee('Đang áp dụng')->assertSee('Xóa bộ lọc');
+    }
+
+    public function test_violations_can_be_filtered_by_severity(): void
+    {
+        Violation::create(['name' => 'Ca sáng A', 'severity' => 'low', 'is_active' => true]);
+        Violation::create(['name' => 'Ca sáng B', 'severity' => 'high', 'is_active' => true]);
+        $user = $this->user(['view-violations']);
+
+        $response = $this->actingAs($user)->get(route('violations.index', ['severity' => 'low']));
+        $response->assertOk()->assertSee('Mức độ vi phạm');
+        $this->assertSame(['Ca sáng A'], $response->viewData('violations')->pluck('name')->all());
+    }
+
     public function test_reports_sort(): void
     {
         $a = Employee::create(['code' => 'E1', 'name' => 'Amy', 'is_active' => true]);

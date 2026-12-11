@@ -7,7 +7,7 @@ use App\Http\Controllers\InsuranceSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Module Lương — M7: Bảo hiểm xã hội (route tĩnh trước route có tham số)
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'can:access-hr'])->group(function () {
     Route::get('/insurance', [InsuranceController::class, 'index'])->name('insurance.index')->middleware('can:view-insurance');
     Route::get('/insurance/export', [InsuranceController::class, 'export'])->name('insurance.export')->middleware('can:export-insurance');
 

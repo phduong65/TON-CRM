@@ -2,63 +2,82 @@
      render bởi components/sidebar-menu.blade.php (dùng chung desktop + panel mobile + menu mobile + tìm kiếm topbar). --}}
 
 <!-- Left sidebar (desktop) -->
-<aside id="left-panel"
-    class="hidden lg:flex relative w-[260px] shrink-0 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex-col overflow-visible">
+@php
+    // Desktop: thanh rail (module) + panel mục con của module đang chọn. Server render: chỉ panel của module hiện tại.
+    $railModules = \App\Support\Navigation\SidebarMenu::modules(\App\Support\Navigation\SidebarMenu::forUser(auth()->user()));
+    $railCurrent = \App\Support\Navigation\SidebarMenu::currentModule($railModules);
+    $railModule = collect($railModules)->firstWhere('key', $railCurrent) ?? ($railModules[0] ?? null);
+@endphp
+<aside id="left-panel" data-current-module="{{ $railCurrent }}"
+    class="hidden lg:flex relative shrink-0 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex-row overflow-visible">
 
-    <!-- Thu nhỏ / mở rộng sidebar (chỉ desktop) -->
-    <button type="button" onclick="toggleSidebar()" title="Thu nhỏ/mở rộng menu"
+    <!-- Thu nhỏ / mở rộng sidebar (chỉ desktop): thu nhỏ = chỉ còn thanh rail -->
+    <button type="button" onclick="toggleSidebar()" title="Thu nhỏ/mở rộng menu" aria-label="Thu nhỏ/mở rộng menu"
         class="sidebar-toggle-btn hidden lg:flex absolute -right-3 top-6 z-10 w-6 h-6 items-center justify-center rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-600">
         <i class="bi bi-chevron-left text-xs"></i>
     </button>
 
-    <a href="{{ route('dashboard') }}" aria-label="TonHRM — Trang chủ" class="sidebar-brand flex h-[70px] shrink-0 items-center border-b border-slate-100 px-4 dark:border-slate-700">
-        <span class="sidebar-brand-full"><x-tonhrm-logo type="primary" class="h-8 w-auto" /></span>
-        <span class="sidebar-brand-mark hidden"><x-tonhrm-logo type="submark" class="h-8 w-8" /></span>
-    </a>
-
-    <!-- User Profile -->
-    {{-- <div class="px-4 pt-5 pb-4 border-b border-slate-100 dark:border-slate-700 shrink-0">
-        <div class="flex flex-col items-center text-center gap-1.5">
-            <div
-                class="w-14 h-14 rounded-xl bg-pcrm-100 dark:bg-pcrm-900/50 flex items-center justify-center text-pcrm-700 dark:text-pcrm-400 font-bold text-xl">
-                {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-            </div>
-            <p class="font-semibold text-slate-900 dark:text-white text-sm leading-snug">{{ auth()->user()->name }}</p>
-            <p class="text-xs text-slate-400 dark:text-slate-500">
-                @if (auth()->user()->hasRole('admin'))
-                    Quản trị viên
-                @elseif(auth()->user()->hasRole('director'))
-                    Giám đốc
-                @elseif(auth()->user()->hasRole('manager'))
-                    Quản lý
-                @elseif(auth()->user()->hasRole('team-leader'))
-                    Trưởng nhóm
+    <!-- Rail: logo, module, tài khoản -->
+    <div class="sidebar-rail flex w-[76px] shrink-0 flex-col">
+        <a href="{{ route('dashboard') }}" aria-label="TonHRM — Trang chủ" class="sidebar-brand flex h-[70px] shrink-0 items-center justify-center border-b border-slate-100 dark:border-slate-700">
+            <span class="sidebar-brand-full"><x-tonhrm-logo type="primary" class="h-10 w-auto" /></span><span class="sidebar-brand-mark"><x-tonhrm-logo type="submark" class="h-9 w-9" /></span>
+        </a>
+        <nav class="sidebar-rail-nav flex-1 min-h-0 space-y-1 overflow-y-auto px-2 py-3" aria-label="Khu vực chức năng">
+            @foreach ($railModules as $module)
+                @if ($module['key'] === 'hr')
+                    <a href="{{ $module['url'] }}" title="{{ $module['label'] }}" data-module="{{ $module['key'] }}"
+                       @if ($module['key'] === $railCurrent) aria-current="page" data-active="true" @endif
+                       class="sidebar-rail-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+                        <i class="bi {{ $module['icon'] }} sidebar-rail-icon" aria-hidden="true"></i>
+                        <span class="sidebar-rail-label">{{ $module['label'] }}</span>
+                        @if ($module['badge'] > 0)<span class="sidebar-rail-badge" aria-label="{{ $module['badge'] }} mục cần chú ý">{{ $module['badge'] > 99 ? '99+' : $module['badge'] }}</span>@endif
+                    </a>
                 @else
-                    Nhân viên
+                    <details class="sidebar-module" data-module-key="{{ $module['key'] }}" open>
+                        <summary class="sidebar-rail-btn sidebar-module-summary" @if ($module['key'] === $railCurrent) data-active="true" @endif title="{{ $module['label'] }}">
+                            <i class="bi {{ $module['icon'] }} sidebar-rail-icon" aria-hidden="true"></i>
+                            <span class="sidebar-rail-label">{{ $module['label'] }}</span>
+                            @if ($module['badge'] > 0)<span class="sidebar-rail-badge" aria-label="{{ $module['badge'] }} mục cần chú ý">{{ $module['badge'] > 99 ? '99+' : $module['badge'] }}</span>@endif
+                            <i class="bi bi-chevron-down sidebar-module-chevron" aria-hidden="true"></i>
+                        </summary>
+                        <div class="sidebar-inline-items" aria-label="{{ $module['label'] }}">
+                            @foreach ($module['groups'] as $group)
+                                @include('components.sidebar-links', ['items' => $group['items']])
+                            @endforeach
+                        </div>
+                    </details>
                 @endif
-            </p>
-        </div>
-    </div> --}}
+            @endforeach
+            @if(session('impersonator_id'))
+                <form action="{{ route('impersonate.leave') }}" method="POST">
+                    @csrf @method('DELETE')
+                    <button type="submit" title="Thoát đăng nhập hộ" class="sidebar-rail-btn w-full text-amber-300">
+                        <i class="bi bi-box-arrow-left sidebar-rail-icon" aria-hidden="true"></i>
+                        <span class="sidebar-rail-label">Thoát hộ</span>
+                    </button>
+                </form>
+            @endif
+        </nav>
+        @include('components.sidebar-account', ['accountVariant' => 'desktop'])
+    </div>
 
-    <!-- Full navigation: nhóm cha thu gọn/mở, có mục con -->
-    <nav class="flex-1 min-h-0 px-2 py-2 space-y-0.5 overflow-y-auto" aria-label="Menu chính" data-sidebar-menu="desktop">
-        @include('components.sidebar-menu', ['variant' => 'desktop'])
-
-        @if(session('impersonator_id'))
-            <form action="{{ route('impersonate.leave') }}" method="POST" class="mt-2">
-                @csrf @method('DELETE')
-                <button type="submit"
-                    class="sidebar-link sidebar-link-inactive w-full text-amber-600 dark:text-amber-400">
-                    <i class="bi bi-box-arrow-left text-base"></i>
-                    <span>Thoát đăng nhập hộ</span>
-                </button>
-            </form>
-        @endif
-
-    </nav>
-    @include('components.sidebar-account', ['accountVariant' => 'desktop'])
 </aside>
 
+<script>
+    (function () {
+        var prefix = 'tonhrm.sidebar.module.{{ auth()->id() }}.';
+        document.querySelectorAll('#left-panel details.sidebar-module[data-module-key]').forEach(function (group) {
+            var key = prefix + group.dataset.moduleKey;
+            try {
+                var saved = localStorage.getItem(key);
+                if (saved !== null) group.open = saved === '1';
+            } catch (e) {}
+            group.addEventListener('toggle', function () {
+                try { localStorage.setItem(key, group.open ? '1' : '0'); } catch (e) {}
+            });
+        });
+    })();
+</script>
 <!-- Mobile overlay -->
 <div id="mobile-panel-overlay" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden" onclick="closeMobilePanel()">
 </div>

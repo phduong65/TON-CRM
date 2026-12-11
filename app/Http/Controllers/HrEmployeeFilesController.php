@@ -34,7 +34,7 @@ class HrEmployeeFilesController extends Controller
 
     public function download(Request $request, EmployeeFile $file, HrAccess $access)
     {
-        $access->employee($request->user(), $file->employee);
+        $access->selfOrHr($request->user(), $file->employee);
         abort_unless($access->sensitive($request->user(), $file->employee), 403);
         abort_unless(Storage::disk('local')->exists($file->file_path), 404);
         activity()->performedOn($file)->causedBy($request->user())->log('downloaded_employee_file');

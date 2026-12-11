@@ -36,6 +36,7 @@ class HrInboxTest extends InboxTestCase
         $otherTeam = Team::create(['branch_id' => $this->other->id, 'name' => 'Team B', 'code' => 'TB', 'is_active' => true, 'is_office' => true]);
         $this->otherManager = User::factory()->create();
         $this->otherManager->assignRole('manager');
+        $this->grantHrAccess($this->otherManager);
         $this->emp(['user_id' => $this->otherManager->id, 'branch_id' => $this->other->id, 'team_id' => $otherTeam->id]);
     }
 
@@ -87,6 +88,7 @@ class HrInboxTest extends InboxTestCase
     {
         $manager = User::factory()->create();
         $manager->assignRole('manager');
+        $this->grantHrAccess($manager);
         $this->actingAs($manager)->get(route('hr-inbox.export'))->assertForbidden();
         $this->actingAs($manager)->put(route('hr-inbox.alert-rules'))->assertForbidden();
         $this->actingAs($manager)->post(route('hr-recurring-tasks.store'))->assertForbidden();
@@ -203,6 +205,11 @@ class HrInboxTest extends InboxTestCase
         $this->seed(\Database\Seeders\LeaveSwapPermissionsSeeder::class);
         $e = $this->emp();
         LeaveRequest::create(['code' => 'LVP', 'employee_id' => $e->id, 'date_from' => '2026-11-10', 'date_to' => '2026-11-10', 'type' => 'annual', 'reason' => 'x', 'status' => 'pending']);
+
+        // Role hr nay được HrRoleOperationalPermissionsSeeder cấp quyền duyệt đơn nghỉ; thu hồi để kiểm tra đúng ca "thiếu quyền hành động".
+        \Spatie\Permission\Models\Role::findByName('hr')->revokePermissionTo(['view-leave-requests', 'approve-leave-requests']);
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->hr->unsetRelation('roles')->unsetRelation('permissions');
 
         $hrTask = (new HrInboxService)->allTasks($this->hr)->firstWhere('type', 'leave_pending_overdue');
         $adminTask = (new HrInboxService)->allTasks($this->admin)->firstWhere('type', 'leave_pending_overdue');

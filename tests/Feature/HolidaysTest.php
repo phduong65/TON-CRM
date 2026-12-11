@@ -37,6 +37,17 @@ class HolidaysTest extends TestCase
 
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
+    }
+
+    /** Đổi nghiệp vụ (đã duyệt): manager KHÔNG còn vào trang quản trị Nhân sự khi thiếu access-hr, dù có đủ quyền chi tiết. */
+    public function test_manager_without_access_hr_is_forbidden_from_holiday_admin(): void
+    {
+        $manager = User::factory()->create();
+        $manager->assignRole('manager');
+
+        $this->assertFalse($manager->can('access-hr'));
+        $this->actingAs($manager)->get(route('holidays.index'))->assertForbidden();
     }
 
     public function test_manager_can_view_holiday_list(): void

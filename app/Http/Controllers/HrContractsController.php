@@ -157,7 +157,7 @@ class HrContractsController extends Controller
 
     public function download(Request $request, EmployeeContract $contract, HrAccess $access)
     {
-        $access->employee($request->user(), $contract->employee);
+        $access->selfOrHr($request->user(), $contract->employee);
         abort_unless($contract->file_path && Storage::disk('local')->exists($contract->file_path), 404);
         activity()->performedOn($contract)->causedBy($request->user())->log('downloaded_employee_contract');
 
@@ -167,7 +167,7 @@ class HrContractsController extends Controller
     public function downloadFile(Request $request, EmployeeContractFile $file, HrAccess $access)
     {
         abort_unless($file->contract, 404);
-        $access->employee($request->user(), $file->contract->employee);
+        $access->selfOrHr($request->user(), $file->contract->employee);
         abort_unless(Storage::disk('local')->exists($file->file_path), 404);
         activity()->performedOn($file->contract)->causedBy($request->user())->log('downloaded_employee_contract');
 
@@ -177,7 +177,7 @@ class HrContractsController extends Controller
     public function previewFile(Request $request, EmployeeContractFile $file, HrAccess $access)
     {
         abort_unless($file->contract, 404);
-        $access->employee($request->user(), $file->contract->employee);
+        $access->selfOrHr($request->user(), $file->contract->employee);
 
         return $this->previewSignedFile($file->file_path, $file->file_name, $file->contract, $request);
     }
@@ -185,14 +185,14 @@ class HrContractsController extends Controller
     public function thumbnailFile(Request $request, EmployeeContractFile $file, HrAccess $access)
     {
         abort_unless($file->contract, 404);
-        $access->employee($request->user(), $file->contract->employee);
+        $access->selfOrHr($request->user(), $file->contract->employee);
 
         return $this->thumbnailResponse($file->file_path);
     }
 
     public function thumbnail(Request $request, EmployeeContract $contract, HrAccess $access)
     {
-        $access->employee($request->user(), $contract->employee);
+        $access->selfOrHr($request->user(), $contract->employee);
         abort_unless($contract->file_path, 404);
 
         return $this->thumbnailResponse($contract->file_path);
@@ -228,7 +228,7 @@ class HrContractsController extends Controller
 
     public function preview(Request $request, EmployeeContract $contract, HrAccess $access)
     {
-        $access->employee($request->user(), $contract->employee);
+        $access->selfOrHr($request->user(), $contract->employee);
         abort_unless($contract->file_path, 404);
 
         return $this->previewSignedFile($contract->file_path, $contract->file_name, $contract, $request);
@@ -271,7 +271,7 @@ class HrContractsController extends Controller
 
     public function document(Request $request, EmployeeContract $contract, HrAccess $access, ContractDocumentService $documents)
     {
-        $access->employee($request->user(), $contract->employee);
+        $access->selfOrHr($request->user(), $contract->employee);
         activity()->performedOn($contract)->causedBy($request->user())->log('downloaded_contract_document');
 
         return $documents->wordFromHtml($documents->documentView($contract, $request->user())['html'], $contract->number);
@@ -280,7 +280,7 @@ class HrContractsController extends Controller
     /** Nạp văn bản hợp đồng (HTML đúng thể thức) cho modal "Văn bản" — tải khi mở để trang danh sách không phải dựng 20+ văn bản. */
     public function documentHtml(Request $request, EmployeeContract $contract, HrAccess $access, ContractDocumentService $documents)
     {
-        $access->employee($request->user(), $contract->employee);
+        $access->selfOrHr($request->user(), $contract->employee);
 
         return $this->documentJson($request, $contract, $documents);
     }

@@ -45,6 +45,8 @@ class AttendanceIpMismatchAlertTest extends TestCase
 
         $adminRole = Role::firstOrCreate(['name' => 'admin-locations']);
         $adminRole->givePermissionTo(Permission::firstOrCreate(['name' => 'edit-attendance-locations']));
+        // Người nhận cảnh báo phải vào được khu vực Nhân sự: cấp access-hr tường minh cho vai trò thử.
+        $adminRole->givePermissionTo(Permission::firstOrCreate(['name' => 'access-hr']));
 
         $this->admin = User::factory()->create();
         $this->admin->assignRole('admin-locations');

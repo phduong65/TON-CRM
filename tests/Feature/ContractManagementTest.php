@@ -53,6 +53,7 @@ class ContractManagementTest extends TestCase
         $this->staff->assignRole('staff');
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
         $this->manager->givePermissionTo('manage-employee-contracts');
         $this->branch = Branch::create(['code' => 'CON-A', 'name' => 'Contract A', 'is_active' => true]);
         $other = Branch::create(['code' => 'CON-B', 'name' => 'Contract B', 'is_active' => true]);
@@ -299,7 +300,9 @@ class ContractManagementTest extends TestCase
         $this->createContract();
         $this->createContract(['employee_id' => $this->outsider->id, 'number' => 'PRIVATE-CONTRACT']);
         Excel::fake();
-        $this->actingAs($this->staff)->get(route('hr-contracts.export'))->assertOk();
+        // Đổi nghiệp vụ (đã duyệt): xuất sổ hợp đồng là trang quản trị Nhân sự — nhân viên thường không còn vào được (không access-hr).
+        $this->actingAs($this->staff)->get(route('hr-contracts.export'))->assertForbidden();
+        $this->actingAs($this->manager)->get(route('hr-contracts.export'))->assertOk();
         Excel::assertDownloaded('so-hop-dong.xlsx', function ($export) {
             return $export->collection()->count() === 1 && $export->collection()->first()[0] === 'CON-01';
         });

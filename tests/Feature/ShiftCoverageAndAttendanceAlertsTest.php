@@ -464,6 +464,7 @@ class ShiftCoverageAndAttendanceAlertsTest extends TestCase
 
         $manager = User::factory()->create(['status' => 'active']);
         $manager->assignRole($managerRole);
+        $this->grantHrAccess($manager);
         Employee::create([
             'code' => 'MGR_ALERT_SCOPE', 'name' => 'Quản lý chi nhánh',
             'user_id' => $manager->id, 'branch_id' => $this->branch->id,

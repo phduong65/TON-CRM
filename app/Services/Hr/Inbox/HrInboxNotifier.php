@@ -26,6 +26,11 @@ class HrInboxNotifier
         $gate = new HrInboxService;
 
         foreach (User::permission('view-hr-inbox')->with('employee')->get() as $user) {
+            // Chỉ người vào được khu vực Nhân sự (access-hr) mới nhận thông báo việc gấp của HR.
+            if (! $user->can('access-hr')) {
+                continue;
+            }
+
             $scope = $user->can('manage-hr-all-branches') ? 'all'
                 : ($user->can('view-hr-team') && $user->employee?->branch_id ? 'branch:'.$user->employee->branch_id : 'user:'.$user->id);
 

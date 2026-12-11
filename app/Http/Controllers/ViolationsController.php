@@ -32,12 +32,12 @@ class ViolationsController extends Controller
             $query->where('penalty_type', $request->penalty_type);
         }
 
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-
         if ($request->filled('status')) {
             $query->where('is_active', $request->status === '1');
+        }
+
+        if ($request->filled('severity')) {
+            $query->where('severity', $request->severity);
         }
 
         TableSort::apply($query, $request, [
@@ -53,7 +53,9 @@ class ViolationsController extends Controller
         $violations  = $query->paginate(15)->withQueryString();
         $regulations = Regulation::where('is_active', true)->orderBy('name')->get();
 
-        return view('violations.index', compact('violations', 'regulations'));
+        $vFilterActive = $request->anyFilled(['search', 'regulation_id', 'penalty_type', 'severity', 'status']);
+
+        return view('violations.index', compact('violations', 'regulations', 'vFilterActive'));
     }
 
     public function store(Request $request)

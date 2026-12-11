@@ -51,6 +51,7 @@ class OrgChartTest extends TestCase
         $this->hr->assignRole('hr');
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
         Employee::create(['user_id' => $this->manager->id, 'branch_id' => $this->branchA->id, 'team_id' => $this->root->id, 'code' => 'OC-M', 'name' => 'Manager A', 'is_active' => true]);
         $this->staff = User::factory()->create();
         $this->staff->assignRole('staff');
@@ -180,6 +181,7 @@ class OrgChartTest extends TestCase
     {
         $editor = User::factory()->create();
         $editor->givePermissionTo(Permission::firstOrCreate(['name' => 'create-teams', 'guard_name' => 'web']));
+        $this->grantHrAccess($editor);
         $this->actingAs($editor)->post(route('teams.store'), [
             'code' => 'OC-N', 'name' => 'New', 'branch_id' => $this->branchA->id, 'parent_id' => $this->root->id,
         ])->assertSessionDoesntHaveErrors();
@@ -207,6 +209,6 @@ class OrgChartTest extends TestCase
         $editor = User::factory()->create();
         $editor->givePermissionTo(Permission::firstOrCreate(['name' => 'edit-teams', 'guard_name' => 'web']));
 
-        return $editor;
+        return $this->grantHrAccess($editor);
     }
 }

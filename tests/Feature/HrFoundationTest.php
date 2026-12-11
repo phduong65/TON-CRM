@@ -59,6 +59,7 @@ class HrFoundationTest extends TestCase
         $this->hr->assignRole('hr');
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
         Employee::create(['user_id' => $this->manager->id, 'branch_id' => $this->branch->id, 'team_id' => $this->team->id, 'code' => 'HR-M', 'name' => 'Manager A', 'is_active' => true]);
         $this->staff = User::factory()->create();
         $this->staff->assignRole('staff');
@@ -353,14 +354,15 @@ class HrFoundationTest extends TestCase
         $this->actingAs($this->hr)->post(route('hr-announcements.store'), $this->announcementData())->assertRedirect();
         $announcement = Announcement::firstOrFail();
         $this->post(route('hr-announcements.send', $announcement))->assertRedirect();
-        $this->actingAs($this->staff)->get(route('employees.index'))->assertSee('hr-required-notice', false);
+        // employees.index nay thuộc khu vực Nhân sự (cần access-hr): nhân viên thấy popup trên trang tự phục vụ profile.show.
+        $this->actingAs($this->staff)->get(route('profile.show'))->assertSee('hr-required-notice', false);
         $row = $announcement->recipients()->where('employee_id', $this->employee->id)->firstOrFail();
         $this->assertNull($row->opened_at);
         $this->assertNull($row->acknowledged_at);
         $this->post(route('hr-announcements.snooze', $announcement))->assertRedirect();
-        $this->get(route('employees.index'))->assertDontSee('id="hr-required-notice"', false);
+        $this->get(route('profile.show'))->assertDontSee('id="hr-required-notice"', false);
         $this->travel(25)->hours();
-        $this->get(route('employees.index'))->assertSee('id="hr-required-notice"', false);
+        $this->get(route('profile.show'))->assertSee('id="hr-required-notice"', false);
     }
 
     public function test_linked_document_must_be_assigned_to_all_announcement_recipients(): void
@@ -376,6 +378,7 @@ class HrFoundationTest extends TestCase
     {
         $user = User::factory()->create();
         $user->assignRole('manager');
+        $this->grantHrAccess($user);
         $this->actingAs($user)->get(route('employees.index'))->assertOk()->assertDontSee('Employee A');
         $this->get(route('employees.show', $this->employee))->assertForbidden();
         $this->post(route('hr-documents.store'), $this->documentData())->assertSessionHasErrors('target_ids');

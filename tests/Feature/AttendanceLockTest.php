@@ -137,7 +137,7 @@ class AttendanceLockTest extends TestCase
     {
         $this->forgottenCheckoutYesterday();
         Permission::firstOrCreate(['name' => 'manage-attendance-alerts']);
-        $admin = User::factory()->create();
+        $admin = $this->grantHrAccess(User::factory()->create());
 
         $this->actingAs($admin)->post(route('attendance-alerts.excuse-all'), ['resolution_note' => 'x'])->assertStatus(403);
 

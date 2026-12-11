@@ -15,7 +15,7 @@ use App\Http\Controllers\PayrollStaffingLinesController;
 use Illuminate\Support\Facades\Route;
 
 // Module Lương — M6a: Thiết lập tính lương
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'can:access-hr'])->group(function () {
     Route::get('/payroll-settings', [PayrollSettingsController::class, 'index'])->name('payroll-settings.index')->middleware('can:view-payroll-settings');
 
     Route::post('/payroll-components', [PayrollComponentsController::class, 'store'])->name('payroll-components.store')->middleware('can:edit-payroll-settings');
@@ -47,7 +47,7 @@ Route::middleware('auth')->group(function () {
 });
 
 // Module Lương — M6c: Bảng lương và Phiếu lương
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'can:access-hr'])->group(function () {
     Route::get('/payroll', [PayrollPeriodsController::class, 'index'])->name('payroll.index')->middleware('can:view-payroll');
     Route::post('/payroll', [PayrollPeriodsController::class, 'store'])->name('payroll.store')->middleware('can:calculate-payroll');
     Route::get('/payroll/{period}', [PayrollPeriodsController::class, 'show'])->name('payroll.show')->middleware('can:view-payroll');
@@ -74,14 +74,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/payslips/{payslip}', [PayslipsController::class, 'show'])->name('payslips.show')->middleware('can:view-payroll');
     Route::post('/payslip-questions/{question}/answer', [PayslipsController::class, 'answer'])->name('payslip-questions.answer')->middleware('can:send-payslips');
 
-    Route::get('/my-payslips', [MyPayslipsController::class, 'index'])->name('my-payslips.index')->middleware('can:view-own-payslip');
-    Route::get('/my-payslips/{payslip}', [MyPayslipsController::class, 'show'])->name('my-payslips.show')->middleware('can:view-own-payslip');
-    Route::get('/my-payslips/{payslip}/print', [MyPayslipsController::class, 'print'])->name('my-payslips.print')->middleware('can:view-own-payslip');
-    Route::post('/my-payslips/{payslip}/questions', [MyPayslipsController::class, 'ask'])->name('my-payslips.ask')->middleware('can:view-own-payslip');
 });
 
 // Module Lương — M6d: Bảng chi lương (route tĩnh trước route có tham số)
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'can:access-hr'])->group(function () {
     Route::get('/payouts', [PayoutsController::class, 'index'])->name('payouts.index')->middleware('can:view-payouts');
     Route::post('/payouts', [PayoutsController::class, 'store'])->name('payouts.store')->middleware('can:create-payouts');
     Route::get('/payouts/{batch}', [PayoutsController::class, 'show'])->name('payouts.show')->middleware('can:view-payouts');
@@ -93,4 +89,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/payouts/{batch}/mark-paid', [PayoutsController::class, 'markPaid'])->name('payouts.mark-paid')->middleware('can:create-payouts');
     Route::post('/payouts/{batch}/void', [PayoutsController::class, 'void'])->name('payouts.void')->middleware('can:create-payouts');
     Route::put('/payout-lines/{line}/received', [PayoutLinesController::class, 'received'])->name('payout-lines.received')->middleware('can:create-payouts');
+});
+
+// Phiếu lương cá nhân: mở cho mọi nhân viên (chỉ cần view-own-payslip), KHÔNG gắn access-hr.
+Route::middleware('auth')->group(function () {
+    Route::get('/my-payslips', [MyPayslipsController::class, 'index'])->name('my-payslips.index')->middleware('can:view-own-payslip');
+    Route::get('/my-payslips/{payslip}', [MyPayslipsController::class, 'show'])->name('my-payslips.show')->middleware('can:view-own-payslip');
+    Route::get('/my-payslips/{payslip}/print', [MyPayslipsController::class, 'print'])->name('my-payslips.print')->middleware('can:view-own-payslip');
+    Route::post('/my-payslips/{payslip}/questions', [MyPayslipsController::class, 'ask'])->name('my-payslips.ask')->middleware('can:view-own-payslip');
 });

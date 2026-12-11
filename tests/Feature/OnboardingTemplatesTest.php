@@ -133,6 +133,7 @@ class OnboardingTemplatesTest extends OnboardingTestCase
         $scoped = $this->userWithRole('manager');
         $this->emp(['user_id' => $scoped->id]);
         $scoped->givePermissionTo('manage-onboarding-templates');
+        $this->grantHrAccess($scoped);
         $b = $this->template(['branch_id' => $this->branchB->id]);
 
         $this->actingAs($scoped)->put(route('onboarding-templates.update', $b), $this->formData(['code' => $b->code, 'branch_id' => $this->branchB->id]))->assertForbidden();

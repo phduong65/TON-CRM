@@ -102,7 +102,7 @@
     @php
         $bottomUser = auth()->user();
         $canCheckin = $bottomUser && $bottomUser->can('checkin-attendance') && $bottomUser->canSeeSelfAttendance();
-        $canViewAttendance = $bottomUser && $bottomUser->can('view-attendance');
+        $canViewAttendance = $bottomUser && $bottomUser->can('view-attendance') && $bottomUser->can('access-hr');
         $attendanceRoute = $canCheckin ? route('attendance.index') : ($canViewAttendance ? route('attendance-logs.index') : null);
         $attendanceActive = request()->routeIs('attendance.*') || request()->routeIs('attendance-logs.*');
         
@@ -120,7 +120,7 @@
                 $slot2Label = 'Xếp ca';
                 $slot2Icon = 'bi-calendar-week';
                 $slot2Active = request()->routeIs('shift-schedules.*');
-            } elseif ($bottomUser->can('view-employees')) {
+            } elseif ($bottomUser->can('view-employees') && $bottomUser->can('access-hr')) {
                 $slot2Link = route('employees.index');
                 $slot2Label = 'Nhân viên';
                 $slot2Icon = 'bi-people';

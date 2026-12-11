@@ -75,6 +75,18 @@
                     <i class="bi bi-box-arrow-up-right text-xs text-slate-400 dark:text-slate-550"></i>
                 </a>
 
+                @if (\App\Support\Navigation\SidebarMenu::firstHrUrl($menuUser) !== null)
+                    <a href="{{ route('hr.home') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i class="bi bi-people text-[24px]"></i>
+                            </div>
+                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Nhân sự &amp; Lương</span>
+                        </div>
+                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
+                    </a>
+                @endif
+
                 @can('checkin-attendance')
                     <a href="{{ route('profile.settings') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-emerald-100 dark:border-slate-800 shadow-sm active:scale-[0.98] transition">
                         <div class="flex items-center gap-2 min-w-0">
@@ -107,6 +119,7 @@
                 @endcan
 
                 @can('view-shifts')
+                    @can('access-hr')
                     <a href="{{ route('shifts.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                         <div class="flex items-center gap-2 min-w-0">
                             <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -116,6 +129,7 @@
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                     </a>
+                    @endcan
                 @endcan
 
                 @can('view-shift-schedules')
@@ -131,6 +145,7 @@
                 @endcan
 
                 @can('view-holidays')
+                    @can('access-hr')
                     <a href="{{ route('holidays.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                         <div class="flex items-center gap-2 min-w-0">
                             <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -140,6 +155,7 @@
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                     </a>
+                    @endcan
                 @endcan
             </div>
         </div>
@@ -179,6 +195,7 @@
                 @endcan
 
                 @can('view-attendance-locations')
+                    @can('access-hr')
                     <a href="{{ route('attendance-locations.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                         <div class="flex items-center gap-2 min-w-0">
                             <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -188,9 +205,11 @@
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                     </a>
+                    @endcan
                 @endcan
 
                 @can('view-attendance')
+                    @can('access-hr')
                     <a href="{{ route('attendance-logs.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                         <div class="flex items-center gap-2 min-w-0">
                             <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -200,6 +219,7 @@
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                     </a>
+                    @endcan
                 @endcan
 
                 @can('import-attendance')
@@ -230,6 +250,7 @@
                     @endcan
 
                     @can('view-timesheet-confirmations')
+                        @can('access-hr')
                         <a href="{{ route('timesheet-confirmations.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                             <div class="flex items-center gap-2 min-w-0">
                                 <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -239,6 +260,7 @@
                             </div>
                             <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                         </a>
+                        @endcan
                     @endcan
                 @endif
 

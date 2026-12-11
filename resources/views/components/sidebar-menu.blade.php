@@ -10,6 +10,17 @@
 @php
     $variant = $variant ?? 'desktop';
     $menuGroups = \App\Support\Navigation\SidebarMenu::forUser(auth()->user());
+    // Khu vực (main | hr): desktop + panel chỉ hiện nhóm của khu vực hiện tại; 'directory' (menu mobile) hiện đủ.
+    $navArea = null;
+    $navAreas = [];
+    if ($variant !== 'directory') {
+        $navAreas = \App\Support\Navigation\SidebarMenu::areasOf($menuGroups);
+        $navArea = \App\Support\Navigation\SidebarMenu::currentArea();
+        if (! in_array($navArea, $navAreas, true) && $navAreas !== []) {
+            $navArea = $navAreas[0];
+        }
+        $menuGroups = \App\Support\Navigation\SidebarMenu::filterByArea($menuGroups, $navArea);
+    }
     if ($variant === 'directory') {
         $directorySections = $sections ?? ['hr'];
         $skipGroups = $excludeGroups ?? [];
@@ -28,6 +39,22 @@
     $anyGroupActive = collect($menuGroups)->contains('active', true);
     $previousSection = null;
 @endphp
+
+@if ($navArea !== null && count($navAreas) > 1)
+    <div class="sidebar-area-switch mb-2 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900/60" role="group" aria-label="Chuyển khu vực">
+        @foreach ([
+            'main' => ['label' => 'Thưởng phạt', 'title' => 'Thưởng phạt & Hệ thống', 'icon' => 'bi-trophy', 'url' => route('dashboard')],
+            'hr' => ['label' => 'Nhân sự', 'title' => 'Nhân sự & Lương', 'icon' => 'bi-people', 'url' => route('hr.home')],
+        ] as $areaKey => $areaTab)
+            <a href="{{ $areaTab['url'] }}" title="{{ $areaTab['title'] }}" aria-label="{{ $areaTab['title'] }}" data-area="{{ $areaKey }}"
+                @if ($navArea === $areaKey) aria-current="true" @endif
+                class="flex flex-1 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-semibold leading-tight transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 {{ $navArea === $areaKey ? 'bg-white text-pcrm-700 shadow-sm dark:bg-slate-700 dark:text-pcrm-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">
+                <i class="bi {{ $areaTab['icon'] }} shrink-0" aria-hidden="true"></i>
+                <span class="sidebar-area-label truncate">{{ $areaTab['label'] }}</span>
+            </a>
+        @endforeach
+    </div>
+@endif
 
 @foreach ($menuGroups as $group)
     @php $panelId = 'sbg-'.$variant.'-'.$group['key']; @endphp
@@ -55,14 +82,14 @@
             </div>
         </div>
     @else
-        @if ($group['section'] === 'hr' && $previousSection !== 'hr')
+        @if ($navArea === null && $group['section'] === 'hr' && $previousSection !== 'hr')
             <p class="sidebar-section-label px-3 pb-1 pt-4 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Nhân sự (HR)</p>
-        @elseif ($group['section'] !== 'hr' && $previousSection === 'hr')
+        @elseif ($navArea === null && $group['section'] !== 'hr' && $previousSection === 'hr')
             <p class="sidebar-section-label px-3 pb-1 pt-4 text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Vận hành &amp; hệ thống</p>
         @endif
         @php
             $previousSection = $group['section'];
-            $groupOpen = $group['active'] || (! $anyGroupActive && $group['key'] === 'overview');
+            $groupOpen = $group['active'] || (! $anyGroupActive && $loop->first);
         @endphp
         <div class="sidebar-group {{ $group['active'] ? 'sidebar-group-active' : '' }}" data-group="{{ $group['key'] }}" data-section="{{ $group['section'] }}" @if($group['active']) data-has-active="1" @endif>
             <button type="button" data-sidebar-group-toggle aria-expanded="{{ $groupOpen ? 'true' : 'false' }}" aria-controls="{{ $panelId }}" title="{{ $group['label'] }}"
@@ -72,20 +99,7 @@
                 <i class="bi bi-chevron-down sidebar-group-chevron text-[11px] shrink-0 transition-transform" aria-hidden="true"></i>
             </button>
             <div id="{{ $panelId }}" role="group" aria-label="{{ $group['label'] }}" class="sidebar-group-items ml-4 mt-0.5 space-y-0.5 border-l border-slate-200 pl-2 dark:border-slate-700 {{ $groupOpen ? '' : 'hidden' }}">
-                @foreach ($group['items'] as $item)
-                    <a href="{{ $item['url'] }}" @if($item['newtab']) target="_blank" rel="noopener" @endif @if($item['active']) aria-current="page" @endif
-                        class="sidebar-link {{ $item['active'] ? 'sidebar-link-active' : 'sidebar-link-inactive' }}">
-                        <i class="bi {{ $item['icon'] }} text-base" aria-hidden="true"></i>
-                        <span @class(['flex-1' => $item['badge_type']])>{{ $item['label'] }}</span>
-                        @if ($item['badge_type'] === 'notifications' && $item['badge'] > 0)
-                            <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-red-500 text-white leading-none">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
-                        @elseif ($item['badge_type'] === 'alerts' && $item['badge'] > 0)
-                            <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-amber-500 text-white leading-none" aria-label="{{ $item['badge'] }} cảnh báo ca cần xử lý">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
-                        @elseif ($item['badge_type'] === 'redzone' && $item['badge'] > 0)
-                            <span class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-500 text-white">{{ $item['badge'] }}</span>
-                        @endif
-                    </a>
-                @endforeach
+                @include('components.sidebar-links', ['items' => $group['items']])
             </div>
         </div>
     @endif

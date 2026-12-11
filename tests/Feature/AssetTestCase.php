@@ -55,7 +55,7 @@ abstract class AssetTestCase extends TestCase
         $this->admin = $this->userWithRole('admin');
         $this->hr = $this->userWithRole('hr');
         $this->staff = $this->userWithRole('staff');
-        $this->manager = $this->userWithRole('manager');
+        $this->manager = $this->grantHrAccess($this->userWithRole('manager'));
         $this->managerEmployee = $this->emp(['user_id' => $this->manager->id]);
         $this->laptops = AssetCategory::create(['name' => 'Máy tính', 'type' => 'physical', 'default_useful_life_months' => 36, 'is_active' => true]);
         $this->software = AssetCategory::create(['name' => 'Phần mềm', 'type' => 'digital', 'is_active' => true]);

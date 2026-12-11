@@ -105,7 +105,9 @@
         <!-- Main content scroll area -->
         <div id="host-scroll" class="relative flex-1 min-h-0 min-w-0 overflow-y-auto flex flex-col">
             <main id="main-content" tabindex="-1" class="flex-1 px-4 py-5 md:px-6 2xl:px-8 lg:py-6 2xl:py-7 pcrm-animate-in">
-                <div class="mx-auto w-full">
+                <div class="hr-page-layout">
+                @include('components.hr-page-sidebar')
+                <div class="hr-page-content mx-auto w-full">
                 @hasSection('page-title')
                 <div class="pcrm-page-head card mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 px-5 py-4 sm:px-6 sm:py-5">
                     <div class="flex items-center gap-3 min-w-0">
@@ -133,6 +135,7 @@
                 <div class="pcrm-page-content" data-page="{{ str_replace('.', '-', request()->route()?->getName() ?? 'page') }}">
                     <x-attendance-alert-banner />
                     @yield('content')
+                </div>
                 </div>
                 </div>
             </main>

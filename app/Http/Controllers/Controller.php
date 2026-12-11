@@ -13,6 +13,9 @@ abstract class Controller extends BaseController
     protected function permissionGroups(): array
     {
         return [
+            'Khu vực Nhân sự' => [
+                'access-hr' => 'Vào khu vực Nhân sự (menu và URL quản trị Nhân sự, Lương, Bảo hiểm, Chấm công, Ca làm việc...)',
+            ],
             'Hồ sơ Nhân Sự & phạm vi' => [
                 'view-hr-profiles' => 'Xem hồ sơ HR trong phạm vi',
                 'edit-hr-profiles' => 'Cập nhật hồ sơ HR',

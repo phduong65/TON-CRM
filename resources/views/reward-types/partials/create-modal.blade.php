@@ -15,7 +15,7 @@
 
             <div>
                 <label class="form-label">Danh mục thưởng</label>
-                <select name="reward_category_id" class="form-input">
+                <select data-reward-type-dropdown name="reward_category_id" class="form-input">
                     <option value="">— Không phân loại —</option>
                     @foreach($categories as $cat)
                         <option value="{{ $cat->id }}" {{ old('reward_category_id') == $cat->id ? 'selected' : '' }}>

@@ -194,6 +194,7 @@ class PayrollSettingsTest extends TestCase
     {
         $editor = User::factory()->create();
         $editor->givePermissionTo(['view-payroll-settings', 'edit-payroll-settings', 'view-hr-team']);
+        $this->grantHrAccess($editor);
         $this->inBranch($editor, $this->branchA);
         $systemWide = $this->param();
         $otherBranch = $this->param(['branch_id' => $this->branchB->id, 'effective_from' => '2026-02-01']);

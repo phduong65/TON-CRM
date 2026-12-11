@@ -29,8 +29,11 @@ class RegulationsController extends Controller
             'status' => 'regulations.is_active',
         ], 'name');
 
+        $activeCount = (clone $query)->reorder()->where('is_active', true)->count();
         $regulations = $query->paginate(15)->withQueryString();
-        return view('regulations.index', compact('regulations'));
+        $regFilterActive = $request->anyFilled(['search', 'status']);
+
+        return view('regulations.index', compact('regulations', 'activeCount', 'regFilterActive'));
     }
 
     public function store(Request $request)

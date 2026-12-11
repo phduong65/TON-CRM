@@ -127,21 +127,23 @@
 
                 {{-- Compact 2×2 KPI grid from the selected design --}}
                 <div class="theme-mobile-kpis grid grid-cols-2 gap-3 mx-1 font-sans">
-                    <a href="{{ route('employees.index') }}" class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
+                    @php $mEmpTag = auth()->user()->can('access-hr') ? 'a' : 'div'; @endphp
+                    <{{ $mEmpTag }} @if ($mEmpTag === 'a') href="{{ route('employees.index') }}" @endif class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
                         <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#12296A] dark:bg-blue-900/20 dark:text-blue-400" aria-hidden="true"><i class="bi bi-people text-lg"></i></span>
                         <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $totalEmployees ?? 0 }}</span>
                         <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Tổng nhân viên</span>
-                    </a>
+                    </{{ $mEmpTag }}>
                     <div class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] font-sans">
                         <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-[#168A63] dark:bg-emerald-900/20 dark:text-emerald-400" aria-hidden="true"><i class="bi bi-calendar-check text-lg"></i></span>
                         <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $onShiftTotalCount ?? 0 }}</span>
                         <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Đang làm việc</span>
                     </div>
-                    <a href="{{ route('attendance-logs.index') }}" class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
+                    @php $mLogTag = auth()->user()->can('access-hr') ? 'a' : 'div'; @endphp
+                    <{{ $mLogTag }} @if ($mLogTag === 'a') href="{{ route('attendance-logs.index') }}" @endif class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
                         <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-400" aria-hidden="true"><i class="bi bi-clock-history text-lg"></i></span>
                         <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $checkedInTodayCount ?? 0 }}</span>
                         <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Đi ca hôm nay</span>
-                    </a>
+                    </{{ $mLogTag }}>
                     <a href="{{ route('penalties.index', ['status' => 'pending']) }}" class="relative min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
                         <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-[#C94758] dark:bg-rose-900/20 dark:text-rose-400" aria-hidden="true"><i class="bi bi-hammer text-lg"></i></span>
                         @if($pendingPenaltyCount > 0)

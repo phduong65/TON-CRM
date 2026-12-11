@@ -128,13 +128,18 @@ class TeamApprovalFlowTest extends StaffAccountTestCase
         }
     }
 
-    public function test_hr_and_staff_without_global_permission_remain_forbidden(): void
+    /**
+     * Đổi kỳ vọng nghiệp vụ (đã duyệt): role hr nay được HrRoleOperationalPermissionsSeeder cấp approve-leave-requests
+     * (làm thay việc duyệt đơn của manager), nên không còn bị 403 khi duyệt; nhân viên thường vẫn bị chặn.
+     */
+    public function test_hr_can_approve_via_operational_permission_but_staff_remains_forbidden(): void
     {
         $leave = $this->leaveFor($this->member);
 
         $this->assertFalse($this->hr->can('approve-team-requests'));
-        $this->actingAs($this->hr)->post(route('leave-requests.approve', $leave))->assertForbidden();
+        $this->assertTrue($this->hr->can('approve-leave-requests'));
         $this->actingAs($this->memberUser)->post(route('leave-requests.approve', $leave))->assertForbidden();
+        $this->actingAs($this->hr)->post(route('leave-requests.approve', $leave))->assertRedirect();
     }
 
     public function test_guest_is_redirected_to_login(): void

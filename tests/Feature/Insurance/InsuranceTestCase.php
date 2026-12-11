@@ -64,6 +64,7 @@ abstract class InsuranceTestCase extends PayrollTestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo(array_merge($permissions, $allBranches ? ['manage-hr-all-branches'] : ['view-hr-team']));
+        $this->grantHrAccess($user);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $user;

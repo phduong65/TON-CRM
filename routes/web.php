@@ -125,33 +125,33 @@ Route::middleware('auth')->group(function () {
 
     // Employees — Full CRUD (create/edit via modal)
     Route::prefix('employees')->name('employees.')->group(function () {
-        Route::get('/', [EmployeesController::class, 'index'])->name('index')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles');
-        Route::post('/', [EmployeesController::class, 'store'])->name('store')->middleware('can:create-employees');
+        Route::get('/', [EmployeesController::class, 'index'])->name('index')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles')->middleware('can:access-hr');
+        Route::post('/', [EmployeesController::class, 'store'])->name('store')->middleware('can:create-employees')->middleware('can:access-hr');
         Route::get('/{employee}', [EmployeesController::class, 'show'])->name('show')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles');
-        Route::put('/{employee}', [EmployeesController::class, 'update'])->name('update')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':edit-employees|edit-hr-profiles');
-        Route::delete('/{employee}', [EmployeesController::class, 'destroy'])->name('destroy')->middleware('can:delete-employees');
+        Route::put('/{employee}', [EmployeesController::class, 'update'])->name('update')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':edit-employees|edit-hr-profiles')->middleware('can:access-hr');
+        Route::delete('/{employee}', [EmployeesController::class, 'destroy'])->name('destroy')->middleware('can:delete-employees')->middleware('can:access-hr');
         Route::get('/{employee}/penalties', [EmployeesController::class, 'penalties'])->name('penalties')->middleware(\Spatie\Permission\Middleware\PermissionMiddleware::class.':view-employees|view-hr-profiles');
     });
 
     // Teams — Full CRUD (create/edit via modal)
-    Route::middleware('can:view-teams')->group(function () {
+    Route::middleware(['can:access-hr', 'can:view-teams'])->group(function () {
         Route::get('/teams', [TeamsController::class, 'index'])->name('teams.index');
     });
-    Route::post('/teams', [TeamsController::class, 'store'])->name('teams.store')->middleware('can:create-teams');
-    Route::put('/teams/{team}', [TeamsController::class, 'update'])->name('teams.update')->middleware('can:edit-teams');
-    Route::delete('/teams/{team}', [TeamsController::class, 'destroy'])->name('teams.destroy')->middleware('can:delete-teams');
+    Route::post('/teams', [TeamsController::class, 'store'])->name('teams.store')->middleware('can:create-teams')->middleware('can:access-hr');
+    Route::put('/teams/{team}', [TeamsController::class, 'update'])->name('teams.update')->middleware('can:edit-teams')->middleware('can:access-hr');
+    Route::delete('/teams/{team}', [TeamsController::class, 'destroy'])->name('teams.destroy')->middleware('can:delete-teams')->middleware('can:access-hr');
 
     // Branches — Full CRUD (create/edit via modal)
-    Route::get('/branches', [BranchesController::class, 'index'])->name('branches.index')->middleware('can:view-branches');
-    Route::post('/branches', [BranchesController::class, 'store'])->name('branches.store')->middleware('can:create-branches');
-    Route::put('/branches/{branch}', [BranchesController::class, 'update'])->name('branches.update')->middleware('can:edit-branches');
-    Route::delete('/branches/{branch}', [BranchesController::class, 'destroy'])->name('branches.destroy')->middleware('can:delete-branches');
+    Route::get('/branches', [BranchesController::class, 'index'])->name('branches.index')->middleware('can:view-branches')->middleware('can:access-hr');
+    Route::post('/branches', [BranchesController::class, 'store'])->name('branches.store')->middleware('can:create-branches')->middleware('can:access-hr');
+    Route::put('/branches/{branch}', [BranchesController::class, 'update'])->name('branches.update')->middleware('can:edit-branches')->middleware('can:access-hr');
+    Route::delete('/branches/{branch}', [BranchesController::class, 'destroy'])->name('branches.destroy')->middleware('can:delete-branches')->middleware('can:access-hr');
 
     // Positions — Full CRUD (create/edit via modal)
-    Route::get('/positions', [PositionsController::class, 'index'])->name('positions.index')->middleware('can:view-positions');
-    Route::post('/positions', [PositionsController::class, 'store'])->name('positions.store')->middleware('can:create-positions');
-    Route::put('/positions/{position}', [PositionsController::class, 'update'])->name('positions.update')->middleware('can:edit-positions');
-    Route::delete('/positions/{position}', [PositionsController::class, 'destroy'])->name('positions.destroy')->middleware('can:delete-positions');
+    Route::get('/positions', [PositionsController::class, 'index'])->name('positions.index')->middleware('can:view-positions')->middleware('can:access-hr');
+    Route::post('/positions', [PositionsController::class, 'store'])->name('positions.store')->middleware('can:create-positions')->middleware('can:access-hr');
+    Route::put('/positions/{position}', [PositionsController::class, 'update'])->name('positions.update')->middleware('can:edit-positions')->middleware('can:access-hr');
+    Route::delete('/positions/{position}', [PositionsController::class, 'destroy'])->name('positions.destroy')->middleware('can:delete-positions')->middleware('can:access-hr');
 
     // Violations — Full CRUD (create/edit via modal)
     Route::get('/violations', [ViolationsController::class, 'index'])->name('violations.index')->middleware('can:view-violations');
@@ -199,7 +199,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Shifts — mẫu ca làm việc (create/edit via modal)
-    Route::prefix('shifts')->name('shifts.')->group(function () {
+    Route::prefix('shifts')->name('shifts.')->middleware('can:access-hr')->group(function () {
         Route::get('/', [ShiftsController::class, 'index'])->name('index')->middleware('can:view-shifts');
         Route::post('/', [ShiftsController::class, 'store'])->name('store')->middleware('can:create-shifts');
         Route::put('/{shift}', [ShiftsController::class, 'update'])->name('update')->middleware('can:edit-shifts');
@@ -207,7 +207,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Holidays — ngày nghỉ lễ có lương + thưởng (nếu có), dùng để tính công (create/edit via modal)
-    Route::prefix('holidays')->name('holidays.')->group(function () {
+    Route::prefix('holidays')->name('holidays.')->middleware('can:access-hr')->group(function () {
         Route::get('/', [HolidaysController::class, 'index'])->name('index')->middleware('can:view-holidays');
         Route::post('/', [HolidaysController::class, 'store'])->name('store')->middleware('can:create-holidays');
         Route::put('/{holiday}', [HolidaysController::class, 'update'])->name('update')->middleware('can:edit-holidays');
@@ -215,7 +215,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Attendance Locations — điểm chấm công GPS/IP theo chi nhánh (create/edit via modal)
-    Route::prefix('attendance-locations')->name('attendance-locations.')->group(function () {
+    Route::prefix('attendance-locations')->name('attendance-locations.')->middleware('can:access-hr')->group(function () {
         Route::get('/', [AttendanceLocationsController::class, 'index'])->name('index')->middleware('can:view-attendance-locations');
         Route::get('/detect-ip', [AttendanceLocationsController::class, 'detectIp'])->name('detect-ip')->middleware('can:view-attendance-locations');
         Route::post('/', [AttendanceLocationsController::class, 'store'])->name('store')->middleware('can:create-attendance-locations');
@@ -226,15 +226,15 @@ Route::middleware('auth')->group(function () {
     // Shift Schedules — xếp ca cố định & đa ca
     Route::prefix('shift-schedules')->name('shift-schedules.')->group(function () {
         Route::get('/', [ShiftSchedulesController::class, 'index'])->name('index')->middleware('can:view-shift-schedules');
-        Route::get('/export', [ShiftSchedulesController::class, 'export'])->name('export')->middleware('can:export-shift-schedules');
-        Route::get('/on-shift', [ShiftSchedulesController::class, 'onShiftJson'])->name('on-shift')->middleware('can:view-attendance');
-        Route::post('/', [ShiftSchedulesController::class, 'store'])->name('store')->middleware('can:create-shift-schedules');
-        Route::post('/bulk', [ShiftSchedulesController::class, 'bulkStore'])->name('bulk-store')->middleware('can:create-shift-schedules');
-        Route::put('/{shiftSchedule}', [ShiftSchedulesController::class, 'update'])->name('update')->middleware('can:edit-shift-schedules');
-        Route::delete('/bulk', [ShiftSchedulesController::class, 'destroyBulk'])->name('bulk-destroy')->middleware('can:delete-shift-schedules');
-        Route::delete('/destroy-all', [ShiftSchedulesController::class, 'destroyAll'])->name('destroy-all')->middleware('can:delete-shift-schedules');
-        Route::delete('/destroy-filtered', [ShiftSchedulesController::class, 'destroyFiltered'])->name('destroy-filtered')->middleware('can:delete-shift-schedules');
-        Route::delete('/{shiftSchedule}', [ShiftSchedulesController::class, 'destroy'])->name('destroy')->middleware('can:delete-shift-schedules');
+        Route::get('/export', [ShiftSchedulesController::class, 'export'])->name('export')->middleware('can:export-shift-schedules')->middleware('can:access-hr');
+        Route::get('/on-shift', [ShiftSchedulesController::class, 'onShiftJson'])->name('on-shift')->middleware('can:view-attendance')->middleware('can:access-hr');
+        Route::post('/', [ShiftSchedulesController::class, 'store'])->name('store')->middleware('can:create-shift-schedules')->middleware('can:access-hr');
+        Route::post('/bulk', [ShiftSchedulesController::class, 'bulkStore'])->name('bulk-store')->middleware('can:create-shift-schedules')->middleware('can:access-hr');
+        Route::put('/{shiftSchedule}', [ShiftSchedulesController::class, 'update'])->name('update')->middleware('can:edit-shift-schedules')->middleware('can:access-hr');
+        Route::delete('/bulk', [ShiftSchedulesController::class, 'destroyBulk'])->name('bulk-destroy')->middleware('can:delete-shift-schedules')->middleware('can:access-hr');
+        Route::delete('/destroy-all', [ShiftSchedulesController::class, 'destroyAll'])->name('destroy-all')->middleware('can:delete-shift-schedules')->middleware('can:access-hr');
+        Route::delete('/destroy-filtered', [ShiftSchedulesController::class, 'destroyFiltered'])->name('destroy-filtered')->middleware('can:delete-shift-schedules')->middleware('can:access-hr');
+        Route::delete('/{shiftSchedule}', [ShiftSchedulesController::class, 'destroy'])->name('destroy')->middleware('can:delete-shift-schedules')->middleware('can:access-hr');
     });
 
     // Lịch làm việc cá nhân — dạng lịch tháng (kiểu Google Calendar)
@@ -255,21 +255,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/my-attendance-logs', [MyAttendanceLogsController::class, 'index'])->name('my-attendance-logs.index')->middleware('can:view-own-attendance');
 
     // Attendance Logs — báo cáo chấm công cho HR/Manager
-    Route::get('/attendance-logs', [AttendanceLogsController::class, 'index'])->name('attendance-logs.index')->middleware('can:view-attendance');
-    Route::get('/attendance-logs/export', [AttendanceLogsController::class, 'export'])->name('attendance-logs.export')->middleware('can:export-attendance');
-    Route::get('/attendance-logs/export-timesheet', [AttendanceLogsController::class, 'exportTimesheet'])->name('attendance-logs.export-timesheet')->middleware('can:export-attendance');
-    Route::get('/attendance-logs/employee-shifts', [AttendanceLogsController::class, 'employeeShifts'])->name('attendance-logs.employee-shifts')->middleware('can:create-attendance-logs');
-    Route::post('/attendance-logs', [AttendanceLogsController::class, 'store'])->name('attendance-logs.store')->middleware('can:create-attendance-logs');
-    Route::put('/attendance-logs/{attendanceLog}', [AttendanceLogsController::class, 'update'])->name('attendance-logs.update')->middleware('can:edit-attendance-logs');
-    Route::delete('/attendance-logs/{attendanceLog}', [AttendanceLogsController::class, 'destroy'])->name('attendance-logs.destroy')->middleware('can:delete-attendance-logs');
+    Route::get('/attendance-logs', [AttendanceLogsController::class, 'index'])->name('attendance-logs.index')->middleware('can:view-attendance')->middleware('can:access-hr');
+    Route::get('/attendance-logs/export', [AttendanceLogsController::class, 'export'])->name('attendance-logs.export')->middleware('can:export-attendance')->middleware('can:access-hr');
+    Route::get('/attendance-logs/export-timesheet', [AttendanceLogsController::class, 'exportTimesheet'])->name('attendance-logs.export-timesheet')->middleware('can:export-attendance')->middleware('can:access-hr');
+    Route::get('/attendance-logs/employee-shifts', [AttendanceLogsController::class, 'employeeShifts'])->name('attendance-logs.employee-shifts')->middleware('can:create-attendance-logs')->middleware('can:access-hr');
+    Route::post('/attendance-logs', [AttendanceLogsController::class, 'store'])->name('attendance-logs.store')->middleware('can:create-attendance-logs')->middleware('can:access-hr');
+    Route::put('/attendance-logs/{attendanceLog}', [AttendanceLogsController::class, 'update'])->name('attendance-logs.update')->middleware('can:edit-attendance-logs')->middleware('can:access-hr');
+    Route::delete('/attendance-logs/{attendanceLog}', [AttendanceLogsController::class, 'destroy'])->name('attendance-logs.destroy')->middleware('can:delete-attendance-logs')->middleware('can:access-hr');
 
     // Operational Schedule — Lịch vận hành & định biên tuần theo chi nhánh / bộ phận
     Route::get('/operational-schedule', [OperationalScheduleController::class, 'index'])
         ->name('operational-schedule.index')
-        ->middleware('can:view-shift-coverage');
+        ->middleware(['can:access-hr', 'can:view-shift-coverage']);
 
     // Shift Coverage Requirements — Quy tắc định biên nhân sự theo khung giờ (Modal-First)
-    Route::prefix('shift-coverage-requirements')->name('shift-coverage-requirements.')->group(function () {
+    Route::prefix('shift-coverage-requirements')->name('shift-coverage-requirements.')->middleware('can:access-hr')->group(function () {
         Route::get('/', [ShiftCoverageRequirementsController::class, 'index'])->name('index')->middleware('can:view-shift-coverage');
         Route::post('/', [ShiftCoverageRequirementsController::class, 'store'])->name('store')->middleware('can:manage-shift-coverage');
         Route::put('/{shiftCoverageRequirement}', [ShiftCoverageRequirementsController::class, 'update'])->name('update')->middleware('can:manage-shift-coverage');
@@ -278,9 +278,9 @@ Route::middleware('auth')->group(function () {
 
     // Attendance Alerts — Cảnh báo thiếu check-in / check-out
     Route::prefix('attendance-alerts')->name('attendance-alerts.')->group(function () {
-        Route::get('/', [AttendanceAlertsController::class, 'index'])->name('index')->middleware('can:view-attendance-alerts');
-        Route::post('/excuse-all', [AttendanceAlertsController::class, 'excuseAll'])->name('excuse-all')->middleware('can:manage-attendance-alerts');
-        Route::post('/{attendanceAlert}/excuse', [AttendanceAlertsController::class, 'excuse'])->name('excuse')->middleware('can:manage-attendance-alerts');
+        Route::get('/', [AttendanceAlertsController::class, 'index'])->name('index')->middleware('can:view-attendance-alerts')->middleware('can:access-hr');
+        Route::post('/excuse-all', [AttendanceAlertsController::class, 'excuseAll'])->name('excuse-all')->middleware('can:manage-attendance-alerts')->middleware('can:access-hr');
+        Route::post('/{attendanceAlert}/excuse', [AttendanceAlertsController::class, 'excuse'])->name('excuse')->middleware('can:manage-attendance-alerts')->middleware('can:access-hr');
         Route::post('/{attendanceAlert}/dismiss', [AttendanceAlertsController::class, 'dismiss'])->name('dismiss');
         Route::post('/dismiss-all', [AttendanceAlertsController::class, 'dismissAll'])->name('dismiss-all');
         Route::get('/my-alerts', [AttendanceAlertsController::class, 'myAlerts'])->name('my-alerts');
@@ -294,7 +294,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Xác nhận công (HR/Admin) — xem trạng thái xác nhận của tất cả nhân viên + xác nhận hộ
-    Route::prefix('timesheet-confirmations')->name('timesheet-confirmations.')->group(function () {
+    Route::prefix('timesheet-confirmations')->name('timesheet-confirmations.')->middleware('can:access-hr')->group(function () {
         Route::get('/', [TimesheetConfirmationsController::class, 'index'])->name('index')->middleware('can:view-timesheet-confirmations');
         Route::get('/{employee}', [TimesheetConfirmationsController::class, 'show'])->name('show')->middleware('can:view-timesheet-confirmations');
         Route::post('/{employee}/confirm', [TimesheetConfirmationsController::class, 'confirm'])->name('confirm')->middleware('can:confirm-timesheet-on-behalf');

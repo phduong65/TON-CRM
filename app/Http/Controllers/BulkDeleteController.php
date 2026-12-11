@@ -59,6 +59,9 @@ class BulkDeleteController extends Controller
         'users'                => [User::class, UsersController::class, 'manage-users', 'người dùng', false],
     ];
 
+    /** Module nằm trong khu vực Nhân sự (cần access-hr, giống route destroy đơn lẻ) */
+    public const HR_AREA_MODULES = ['employees', 'teams', 'branches', 'positions', 'shifts', 'holidays', 'attendance-locations', 'attendance-logs'];
+
     /** destroy() của các module này luôn chỉ vô hiệu hoá (không xoá hẳn) */
     public const DEACTIVATE_ONLY = ['violations', 'regulations', 'holidays', 'attendance-locations'];
 
@@ -81,6 +84,11 @@ class BulkDeleteController extends Controller
 
         // Cùng permission với route destroy đơn lẻ của module
         Gate::authorize($permission);
+
+        // Các module thuộc khu vực Nhân sự: route destroy đơn lẻ đã chặn bằng access-hr, xoá hàng loạt phải chặn tương đương.
+        if (in_array($module, self::HR_AREA_MODULES, true)) {
+            abort_unless(auth()->user()?->can('access-hr'), 403);
+        }
 
         $validated = $request->validate([
             'ids'          => ['required', 'array', 'min:1', 'max:' . self::MAX_ITEMS],

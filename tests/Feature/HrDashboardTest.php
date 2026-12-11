@@ -38,6 +38,7 @@ class HrDashboardTest extends InboxTestCase
         $this->hr->assignRole('hr');
         $this->manager = User::factory()->create();
         $this->manager->assignRole('manager');
+        $this->grantHrAccess($this->manager);
         $this->emp(['user_id' => $this->manager->id, 'name' => 'Quản Lý Chi Nhánh A']);
         $this->staff = User::factory()->create();
         $this->staff->assignRole('staff');
@@ -64,7 +65,7 @@ class HrDashboardTest extends InboxTestCase
         foreach ([$this->admin, $this->hr] as $user) {
             $this->page([], $user)->assertOk()->assertSee('Bảng điều hành nhân sự')
                 ->assertSee('Lịch đi làm')->assertSee('Sự kiện cần chú ý')->assertSee('Việc cần xử lý gấp')
-                ->assertDontSee('id="hrd-panel-team"', false)->assertDontSee('Định biên');
+                ->assertDontSee('id="hrd-panel-team"', false)->assertDontSee('>Định biên<', false);
         }
     }
 
@@ -335,6 +336,7 @@ class HrDashboardTest extends InboxTestCase
         $this->page()->assertOk()->assertDontSee('id="hrd-reports"', false)->assertDontSee('Báo cáo chi tiết');
         $viewer = User::factory()->create();
         $viewer->givePermissionTo('view-hr-dashboard');
+        $this->grantHrAccess($viewer);
         $this->page([], $viewer)->assertOk()->assertDontSee('id="hrd-reports"', false)->assertDontSee('Quỹ lương');
     }
 

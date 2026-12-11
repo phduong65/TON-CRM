@@ -84,6 +84,7 @@ class PayoutTest extends PayrollTestCase
     {
         $u = User::factory()->create();
         $u->givePermissionTo($permissions);
+        $this->grantHrAccess($u);
         if ($branch) {
             $this->inBranch($u, $branch);
             $u->givePermissionTo('view-hr-team');
@@ -659,6 +660,7 @@ class PayoutTest extends PayrollTestCase
             'bank_name' => 'NH A', 'bank_account' => '123456', 'bank_account_holder' => 'CHU TK', 'bank_branch' => 'CN 1', 'salary_payment_method' => 'bank'];
 
         $this->manager->givePermissionTo('edit-hr-profiles');
+        $this->grantHrAccess($this->manager);
         $this->actingAs($this->manager)->put(route('employees.update', $employee), $payload)
             ->assertSessionHasErrors(['bank_account_holder', 'bank_branch', 'salary_payment_method']);
         $this->assertNull($employee->fresh()->hrProfile);

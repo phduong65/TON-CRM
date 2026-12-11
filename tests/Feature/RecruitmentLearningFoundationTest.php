@@ -154,6 +154,7 @@ class RecruitmentLearningFoundationTest extends TestCase
 
         $user = User::factory()->create();
         $user->givePermissionTo(Permission::firstOrCreate(['name' => 'view-recruitment', 'guard_name' => 'web']));
+        $this->grantHrAccess($user);
 
         $labels = $this->topbarLabels($user);
 

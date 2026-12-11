@@ -58,9 +58,9 @@ abstract class OnboardingTestCase extends TestCase
         $this->teamB = Team::create(['branch_id' => $this->branchB->id, 'name' => 'Team B', 'code' => 'TB', 'is_active' => true, 'is_office' => true]);
         $this->admin = $this->userWithRole('admin');
         $this->hr = $this->userWithRole('hr');
-        $this->manager = $this->userWithRole('manager');
+        $this->manager = $this->grantHrAccess($this->userWithRole('manager'));
         $this->emp(['user_id' => $this->manager->id]);
-        $this->managerB = $this->userWithRole('manager');
+        $this->managerB = $this->grantHrAccess($this->userWithRole('manager'));
         $this->emp(['user_id' => $this->managerB->id, 'branch_id' => $this->branchB->id, 'team_id' => $this->teamB->id]);
         $this->staff = $this->userWithRole('staff');
         $this->hire = $this->emp(['user_id' => $this->staff->id, 'joined_at' => '2026-11-20']);

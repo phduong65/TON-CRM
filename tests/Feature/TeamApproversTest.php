@@ -108,6 +108,7 @@ class TeamApproversTest extends StaffAccountTestCase
         $other = $outsider->team;
         $scoped = $this->userWithRole('manager');
         $scoped->givePermissionTo('manage-team-approvers');
+        $this->grantHrAccess($scoped);
         $this->emp(['user_id' => $scoped->id]);
         $a = $this->leader();
 

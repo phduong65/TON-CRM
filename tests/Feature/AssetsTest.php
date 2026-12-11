@@ -254,6 +254,7 @@ class AssetsTest extends AssetTestCase
         $limited->givePermissionTo(['create-assets', 'view-assets', 'view-hr-team']);
         $user = \App\Models\User::factory()->create();
         $user->assignRole($limited);
+        $this->grantHrAccess($user);
         $this->emp(['user_id' => $user->id]);
 
         $file = $this->csv([['IMP-20', 'Ngoài phạm vi', 'Máy tính', 'BRB', '', '0', '', '', '', '', '', '']]);

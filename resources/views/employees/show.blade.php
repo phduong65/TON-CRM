@@ -4,10 +4,12 @@
 @section('page-subtitle', $employee->code.' · '.($employee->branch?->name ?? '').' · '.($employee->is_active ? 'Đang làm việc' : 'Đã nghỉ việc'))
 @section('breadcrumb', 'Nhân sự / Hồ sơ Nhân Sự / Chi tiết')
 @section('page-actions')
+@can('access-hr')
 <a class="btn-secondary" href="{{ route('employees.index') }}">Danh sách hồ sơ</a>
 @canany(['edit-employees', 'edit-hr-profiles'])
 <a class="btn-primary" href="{{ route('employees.index', ['search' => $employee->code, 'edit' => $employee->id]) }}">Cập nhật hồ sơ</a>
 @endcanany
+@endcan
 @endsection
 @section('content')
 @include('employees.partials.new-account')
@@ -24,7 +26,7 @@
 @include('employees.partials.performance')
 @elseif($tab === 'contracts')
 <section class="card p-5">
-<div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-700"><div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-pcrm-50 text-pcrm-700 dark:bg-slate-700 dark:text-pcrm-200"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><div><h2 class="font-bold">Hợp đồng của {{ $employee->name }}</h2><p class="mt-1 text-xs text-slate-500">Theo dõi thời hạn và tình trạng hợp đồng.</p></div></div><a class="btn-secondary" href="{{ route('hr-contracts.index', ['employee_id' => $employee->id]) }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Mở Sổ hợp đồng</a></div>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-700"><div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-pcrm-50 text-pcrm-700 dark:bg-slate-700 dark:text-pcrm-200"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span><div><h2 class="font-bold">Hợp đồng của {{ $employee->name }}</h2><p class="mt-1 text-xs text-slate-500">Theo dõi thời hạn và tình trạng hợp đồng.</p></div></div>@can('access-hr')<a class="btn-secondary" href="{{ route('hr-contracts.index', ['employee_id' => $employee->id]) }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Mở Sổ hợp đồng</a>@endcan</div>
 <div class="space-y-3">
 @forelse($employee->contracts as $contract)
 <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">

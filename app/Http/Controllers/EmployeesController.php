@@ -153,6 +153,10 @@ class EmployeesController extends Controller
         $revealSensitive = $canSensitive && $request->boolean('reveal_sensitive');
         $tab = $request->query('tab', 'information');
         abort_unless(in_array($tab, ['information', 'contracts', 'files', 'attendance', 'performance'], true), 404);
+        // Người không vào được khu vực Nhân sự (access-hr) chỉ xem các tab nhạy cảm của CHÍNH MÌNH.
+        if (in_array($tab, ['contracts', 'files', 'attendance'], true)) {
+            abort_unless((int) $employee->user_id === (int) $user->id || $user->can('access-hr'), 403);
+        }
         if ($tab === 'contracts') {
             abort_unless($user->can('view-employee-contracts'), 403);
         }

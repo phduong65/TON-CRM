@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AttendanceIpMismatch;
 use App\Models\AttendanceLocation;
 use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceIpMismatchAlertService
@@ -57,13 +58,17 @@ class AttendanceIpMismatchAlertService
                 $ip
             );
 
-            app(NotificationService::class)->sendToUsersWithPermission(
-                'edit-attendance-locations',
-                'attendance_ip_mismatch',
-                'Có thể IP văn phòng đã đổi',
-                $body,
-                ['attendance_location_id' => $location->id]
-            );
+            // Chỉ người có quyền sửa điểm chấm công VÀ vào được khu vực Nhân sự (access-hr) mới nhận cảnh báo.
+            $notifications = app(NotificationService::class);
+            User::permission('edit-attendance-locations')->get()
+                ->filter(fn (User $user) => $user->can('access-hr'))
+                ->each(fn (User $user) => $notifications->sendToUser(
+                    $user->id,
+                    'attendance_ip_mismatch',
+                    'Có thể IP văn phòng đã đổi',
+                    $body,
+                    ['attendance_location_id' => $location->id]
+                ));
         });
     }
 

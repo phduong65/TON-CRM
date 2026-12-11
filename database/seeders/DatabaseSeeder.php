@@ -54,5 +54,8 @@ class DatabaseSeeder extends Seeder
         $this->call(OnboardingTemplateSeeder::class);
         $this->call(StaffAccountPermissionsSeeder::class);
         $this->call(EmployeeDocumentTypeSeeder::class);
+        // Phải chạy SAU mọi seeder cấp quyền ở trên (cần các permission đã tồn tại).
+        $this->call(AccessHrPermissionSeeder::class);
+        $this->call(HrRoleOperationalPermissionsSeeder::class);
     }
 }

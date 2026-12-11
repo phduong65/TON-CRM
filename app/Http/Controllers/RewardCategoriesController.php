@@ -29,9 +29,11 @@ class RewardCategoriesController extends Controller
             'status' => 'reward_categories.is_active',
         ], 'name');
 
+        $activeCount = (clone $query)->reorder()->where('is_active', true)->count();
         $categories = $query->paginate(15)->withQueryString();
+        $rcFilterActive = $request->anyFilled(['search', 'status']);
 
-        return view('reward-categories.index', compact('categories'));
+        return view('reward-categories.index', compact('categories', 'activeCount', 'rcFilterActive'));
     }
 
     public function store(StoreRewardCategoryRequest $request)
@@ -89,3 +91,4 @@ class RewardCategoriesController extends Controller
             ->with('success', 'Đã xóa danh mục thưởng!');
     }
 }
+

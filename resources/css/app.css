@@ -239,7 +239,7 @@
     }
 
     .sidebar-collapsed #left-panel {
-        width: 84px !important;
+        width: 76px !important;
     }
 
     .sidebar-collapsed #left-panel nav {
@@ -388,6 +388,15 @@
 
     .dark.sidebar-collapsed #left-panel .sidebar-section-label {
         background: var(--color-slate-700) !important;
+    }
+
+    /* Khối chuyển khu vực (Thưởng phạt & Hệ thống ⇄ Nhân sự & Lương): thu nhỏ thì chỉ còn icon, xếp dọc */
+    .sidebar-collapsed #left-panel .sidebar-area-switch {
+        flex-direction: column !important;
+    }
+
+    .sidebar-collapsed #left-panel .sidebar-area-label {
+        display: none !important;
     }
 
     .sidebar-toggle-btn {
@@ -2568,7 +2577,7 @@
 }
 
 #left-panel {
-    width: 16rem;
+    width: 18rem;
 }
 
 #left-panel, #mobile-panel {
@@ -7360,3 +7369,190 @@ th[data-sort-dir="desc"]::after { content: "\2193"; opacity: 1; }
 
 /* Thông báo nội bộ: cột soạn hẹp hơn trình soạn hợp đồng → thanh công cụ xuống dòng để thấy đủ nút. */
 .announcement-compose-editor .ce-toolbar { flex-wrap: wrap; overflow: visible; }
+
+/* Unified select dropdown: the native select still submits and validates. */
+.pcrm-select-wrapper { position: relative; display: block; width: 100%; min-width: 0; }
+.pcrm-select-native { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+.pcrm-select-trigger { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .75rem; text-align: left; cursor: pointer; }
+.pcrm-select-trigger:disabled { cursor: not-allowed; opacity: .55; }
+.pcrm-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcrm-select-menu { position: fixed; z-index: 9999; overflow-y: auto; padding: .375rem; border: 1px solid #cbd5e1; border-radius: .75rem; background: #fff; box-shadow: 0 12px 28px rgb(15 23 42 / .16); }
+.pcrm-select-menu[hidden] { display: none !important; }
+.pcrm-select-option { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; padding: .625rem .75rem; border: 0; border-radius: .5rem; background: transparent; color: #334155; text-align: left; font: inherit; font-size: 13px; cursor: pointer; }
+.pcrm-select-option:hover, .pcrm-select-option:focus-visible { background: #f1f5f9; outline: none; }
+.pcrm-select-option.is-selected { background: #eef2ff; color: #172e68; font-weight: 600; }
+.pcrm-select-option:disabled { opacity: .45; cursor: not-allowed; }
+.pcrm-select-empty { padding: .625rem .75rem; color: #64748b; font-size: 13px; }
+.dark .pcrm-select-menu { border-color: #475569; background: #1e293b; }
+.dark .pcrm-select-option { color: #e2e8f0; }
+.dark .pcrm-select-option:hover, .dark .pcrm-select-option:focus-visible, .dark .pcrm-select-option.is-selected { background: #334155; color: #fff; }
+
+
+/* ── Sidebar desktop: thanh rail (module) + panel mục con ─────────────────────────────── */
+#left-panel .sidebar-rail {
+    background: rgb(0 0 0 / 0.18);
+    border-right: 1px solid rgb(255 255 255 / 0.12);
+}
+#left-panel .sidebar-rail-btn {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 58px;
+    padding: 0.45rem 0.25rem;
+    border-radius: 0.75rem;
+    color: rgb(255 255 255 / 0.85);
+    font-family: var(--font-heading);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+#left-panel .sidebar-rail-btn:hover {
+    background: rgb(255 255 255 / 0.13);
+    color: #fff;
+}
+#left-panel .sidebar-rail-btn[data-active="true"] {
+    background: #fff;
+    color: color-mix(in srgb, var(--theme-accent, #12296A) 75%, #111);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+}
+#left-panel .sidebar-rail-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+#left-panel .sidebar-rail-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-align: center;
+    white-space: normal;
+    word-break: keep-all;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+#left-panel .sidebar-rail-badge {
+    position: absolute;
+    top: 3px;
+    right: 8px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: #ef4444;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+}
+/* Tài khoản ở chân rail: chỉ avatar (tên/email xem trong popover) */
+#left-panel .sidebar-rail .sidebar-account-label { display: none; }
+#left-panel .sidebar-rail .sidebar-account summary { justify-content: center; position: relative; }
+#left-panel .sidebar-rail .sidebar-account summary > .rounded-full:not(:first-child) { position: absolute; right: 0.25rem; top: 0.25rem; }
+#left-panel .sidebar-panel-head { border-color: rgb(255 255 255 / 0.18); }
+#left-panel .sidebar-panel-head h2 { color: #fff; }
+/* Thu nhỏ: chỉ còn rail */
+.sidebar-collapsed #left-panel .sidebar-panel { display: none !important; }
+.sidebar-collapsed #left-panel .sidebar-rail { border-right: 0; }
+
+/* Sidebar refresh — shared theme colours and existing navigation behaviour. */
+#left-panel { box-shadow: 8px 0 28px rgba(8, 20, 49, .12); }
+#left-panel .sidebar-rail { background: rgba(4, 14, 38, .24); border-right-color: rgba(255,255,255,.09); }
+#left-panel .sidebar-brand { border-color: rgba(255,255,255,.1) !important; }
+#left-panel .sidebar-rail-nav { padding-top: 16px; }
+#left-panel .sidebar-rail-btn { min-height: 61px; gap: 5px; border: 1px solid transparent; color: rgba(231,239,255,.78); transition: background-color .18s, color .18s, box-shadow .18s; }
+#left-panel .sidebar-rail-btn:hover { color: #fff; background: rgba(255,255,255,.1); }
+#left-panel .sidebar-rail-btn[data-active="true"] { background: #fff; color: #183569; border-color: rgba(255,255,255,.6); box-shadow: 0 5px 15px rgba(3,13,36,.22); }
+#left-panel .sidebar-rail-icon { font-size: 1.2rem; }
+#left-panel .sidebar-rail-label { font-size: 10px; line-height: 1.2; }
+#left-panel .sidebar-panel-head { height: 70px; padding-left: 20px; border-color: rgba(255,255,255,.1); }
+#left-panel .sidebar-panel-head h2 { font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+#left-panel .sidebar-panel > nav { padding: 16px 10px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+#left-panel .sidebar-link, #left-panel .sidebar-group-toggle { min-height: 40px; border-radius: 10px; transition: background-color .18s, color .18s, box-shadow .18s; }
+#left-panel .sidebar-link { gap: 11px; padding: 10px 12px; line-height: 1.3; }
+#left-panel .sidebar-link > i, #left-panel .sidebar-group-icon { font-size: 16px; opacity: .88; }
+html body #left-panel .sidebar-link-active { box-shadow: 0 5px 14px rgba(3, 13, 36, .16); }
+body #left-panel :is(.sidebar-link-inactive:hover, .sidebar-group-toggle:hover) { background: rgba(255,255,255,.11) !important; }
+#left-panel .sidebar-section-label { opacity: .7; letter-spacing: .09em; }
+#left-panel .sidebar-toggle-btn { border-color: #e1e8f3; color: #244573; box-shadow: 0 3px 10px rgba(8,20,49,.14); }
+#left-panel :is(.sidebar-rail-btn, .sidebar-link, .sidebar-group-toggle, .sidebar-toggle-btn):focus-visible { outline: 2px solid #dbeafe; outline-offset: 2px; }
+#left-panel .sidebar-rail-badge { border: 2px solid #14295a; height: 19px; min-width: 19px; line-height: 15px; }
+
+/* Keep module labels on one line within the navigation rail. */
+#left-panel .sidebar-rail-btn { padding-inline: 1px; }
+#left-panel .sidebar-rail-label { white-space: nowrap; font-size: 9px; letter-spacing: -.025em; }
+/* Wide module navigation: readable labels in the expanded sidebar. */
+@media (min-width: 1024px) {
+  html:not(.sidebar-collapsed) #left-panel { width: 392px; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail { width: 180px; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-brand { justify-content: flex-start; padding-left: 20px; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail-nav { padding: 16px 10px; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail-btn { min-height: 46px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; text-align: left; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail-icon { width: 20px; text-align: center; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail-label { flex: 1; overflow: visible; font-size: 13px; font-weight: 600; letter-spacing: 0; text-align: left; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail-badge { position: static; flex: none; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail .sidebar-account-label { display: block; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail .sidebar-account summary { justify-content: flex-start; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail .sidebar-account summary > .rounded-full:not(:first-child) { position: static; }
+}
+/* Show non-HR links inside the main sidebar; HR retains its second panel. */
+@media (min-width: 1024px) {
+  html:not(.sidebar-collapsed) #left-panel { width: 250px; }
+  html:not(.sidebar-collapsed) #left-panel[data-current-module="hr"] { width: 462px; }
+  html:not(.sidebar-collapsed) #left-panel .sidebar-rail { width: 250px; }
+  #left-panel .sidebar-inline-items { margin: 5px 0 10px 21px; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.18); }
+  #left-panel .sidebar-inline-items .sidebar-link { min-height: 38px; padding: 8px 10px; font-size: 12px; }
+  #left-panel .sidebar-inline-items .sidebar-link > i { font-size: 14px; }
+  .sidebar-collapsed #left-panel .sidebar-inline-items { display: none; }
+}
+/* HR sub-navigation lives inside the content area. */
+@media (min-width: 1024px) {
+  html:not(.sidebar-collapsed) #left-panel[data-current-module="hr"] { width: 250px; }
+  .hr-page-layout { display: flex; flex: 1; min-width: 0; align-items: stretch; }
+  .hr-page-layout > main { min-width: 0; flex: 1; }
+  .hr-page-sidebar { width: 230px; flex: 0 0 230px; min-width: 0; background: #fff; border-right: 1px solid #e4eaf3; }
+  .hr-page-sidebar .sidebar-panel-head { height: 70px; padding: 0 20px; border-color: #e7edf5; }
+  .hr-page-sidebar .sidebar-panel-head h2 { color: #182f54; font-weight: 700; }
+  .hr-page-sidebar nav { padding: 16px 10px; }
+  .hr-page-sidebar .sidebar-group-toggle, .hr-page-sidebar .sidebar-link { min-height: 42px; color: #435a78; border-radius: 9px; }
+  .hr-page-sidebar .sidebar-group-toggle:hover, .hr-page-sidebar .sidebar-link-inactive:hover { background: #eff4fb; color: #183d71; }
+  .hr-page-sidebar .sidebar-group-active > .sidebar-group-toggle { color: #183d71; }
+  .hr-page-sidebar .sidebar-group-items { border-color: #dfe7f1; }
+  .hr-page-sidebar .sidebar-link-active, .hr-page-sidebar .sidebar-link-active:hover { background: #173f78; color: #fff; }
+  .hr-page-sidebar .sidebar-link-active > i, .hr-page-sidebar .sidebar-link-active > span:not(.rounded-full) { color: #fff; }
+  .hr-page-sidebar :is(a, button):focus-visible { outline: 2px solid #497bbd; outline-offset: 2px; }
+}
+@media (max-width: 1023px) { .hr-page-sidebar { display: none; } }
+/* HR navigation is a card within the page, alongside the page content. */
+@media (min-width: 1024px) {
+  .hr-page-layout { align-items: flex-start; gap: 24px; }
+  .hr-page-content { flex: 1; min-width: 0; }
+  .hr-page-sidebar { border: 1px solid #e4eaf3; border-radius: 15px; overflow: hidden; box-shadow: 0 5px 20px rgba(20, 42, 75, .05); }
+}
+/* HR menu is flush with the page and extends with its content. */
+@media (min-width: 1024px) {
+  #main-content:has(.hr-page-sidebar) { padding: 0; }
+  .hr-page-layout:has(.hr-page-sidebar) { gap: 0; align-items: stretch; min-height: 100%; }
+  .hr-page-sidebar { border: 0; border-right: 1px solid #e4eaf3; border-radius: 0; box-shadow: none; overflow: visible; }
+  .hr-page-sidebar + .hr-page-content { padding: 24px; }
+}
+@media (min-width: 1536px) { .hr-page-sidebar + .hr-page-content { padding: 28px 32px; } }
+/* Main sidebar modules expand in place; HR remains a direct link. */
+#left-panel .sidebar-module-summary { cursor: pointer; list-style: none; }
+#left-panel .sidebar-module-summary::-webkit-details-marker { display: none; }
+#left-panel .sidebar-module-chevron { font-size: 11px; flex: none; transition: transform .18s; }
+#left-panel .sidebar-module:not([open]) .sidebar-module-chevron { transform: rotate(-90deg); }
+.sidebar-collapsed #left-panel .sidebar-module-chevron { display: none; }
+/* Full logo on expanded sidebar, compact mark when collapsed. */
+#left-panel .sidebar-brand-full { display: block; max-width: 190px; }
+#left-panel .sidebar-brand-full img { max-width: 100%; }
+#left-panel .sidebar-brand-mark { display: none; }
+.sidebar-collapsed #left-panel .sidebar-brand-full { display: none; }
+.sidebar-collapsed #left-panel .sidebar-brand-mark { display: block; }
+/* Keep the HR menu within the viewport and scroll its items independently. */
+@media (min-width: 1024px) {
+  .hr-page-sidebar { position: sticky; top: 0; align-self: flex-start; height: 100dvh; max-height: 100dvh; overflow: hidden; }
+  .hr-page-sidebar > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b8c8dd transparent; }
+}

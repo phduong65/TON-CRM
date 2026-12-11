@@ -127,7 +127,8 @@ class HrDocumentsController extends Controller
     public function show(Request $request, DocumentVersion $version, HrAccess $access)
     {
         $version->load('document');
-        $manager = $access->manages($request->user(), $version->document?->branch_id, 'manage-documents');
+        // Chế độ quản trị (danh sách người nhận) chỉ cho người vào được khu vực Nhân sự.
+        $manager = $request->user()->can('access-hr') && $access->manages($request->user(), $version->document?->branch_id, 'manage-documents');
         $recipient = $version->recipients()->where('employee_id', $request->user()->employee?->id ?? 0)->first();
         abort_unless($version->document && ($manager || ($recipient && $version->isEffective())), 403);
         if ($recipient && ! $recipient->opened_at) {
@@ -150,7 +151,7 @@ class HrDocumentsController extends Controller
     public function download(Request $request, DocumentVersion $version, HrAccess $access)
     {
         $version->load('document');
-        $manager = $version->document && $access->manages($request->user(), $version->document->branch_id, 'manage-documents');
+        $manager = $version->document && $request->user()->can('access-hr') && $access->manages($request->user(), $version->document->branch_id, 'manage-documents');
         abort_unless($manager || ($version->isEffective() && $version->recipients()->where('employee_id', $request->user()->employee?->id ?? 0)->exists()), 403);
         abort_unless($version->file_path && Storage::disk('local')->exists($version->file_path), 404);
         activity()->performedOn($version)->causedBy($request->user())->log('downloaded_document_version');

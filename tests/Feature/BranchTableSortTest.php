@@ -18,6 +18,7 @@ class BranchTableSortTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $user = User::factory()->create();
         $user->givePermissionTo(Permission::firstOrCreate(['name' => 'view-branches']));
+        $this->grantHrAccess($user);
 
         return $user;
     }

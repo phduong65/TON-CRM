@@ -32,6 +32,16 @@ class HrAccess
         abort_unless($employee && $this->employees($user, $withTrashed)->whereKey($employee->id)->exists(), 403);
     }
 
+    /**
+     * Endpoint MỞ chứa dữ liệu cá nhân (hợp đồng, hồ sơ): chỉ chính chủ HOẶC người vào được khu vực Nhân sự (access-hr),
+     * rồi vẫn áp phạm vi chi nhánh như employee(). Chặn manager/team_leader xem hồ sơ người khác qua URL trực tiếp.
+     */
+    public function selfOrHr(User $user, ?Employee $employee, bool $withTrashed = false): void
+    {
+        abort_unless($employee && ((int) $employee->user_id === (int) $user->id || $user->can('access-hr')), 403);
+        $this->employee($user, $employee, $withTrashed);
+    }
+
     public function manages(User $user, ?int $branchId, string $permission): bool
     {
         return $user->can($permission) && ($user->can('manage-hr-all-branches')

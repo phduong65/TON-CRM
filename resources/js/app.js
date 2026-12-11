@@ -7,3 +7,5 @@ import './table-cards';
 import './modal-keys';
 import './modal-layout';
 import './permission-picker';
+
+import './select-dropdown';

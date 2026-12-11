@@ -51,6 +51,7 @@ class HrInboxPermissionGatingTest extends InboxTestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo($permissions);
+        $this->grantHrAccess($user);
 
         return $user;
     }

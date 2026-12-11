@@ -39,7 +39,9 @@ class RewardTypesController extends Controller
         $rewardTypes = $query->paginate(15)->withQueryString();
         $categories  = RewardCategory::active()->orderBy('name')->get();
 
-        return view('reward-types.index', compact('rewardTypes', 'categories'));
+        $rtFilterActive = $request->anyFilled(['search', 'status', 'reward_category_id']);
+
+        return view('reward-types.index', compact('rewardTypes', 'categories', 'rtFilterActive'));
     }
 
     public function store(StoreRewardTypeRequest $request)

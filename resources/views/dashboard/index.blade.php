@@ -405,17 +405,18 @@
         <div id="dash-panel-overview" role="tabpanel" aria-labelledby="dash-tab-overview" data-dash-tab-panel="overview">
             {{-- ─── Layer 2: Hàng KPI vận hành ─────────────────────────────────── --}}
             <div class="dashboard-overview-kpis grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <a href="{{ route('employees.index') }}" class="group flex min-w-0 gap-3 rounded-xl bg-blue-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2">
+                @php $empKpiTag = auth()->user()->can('access-hr') ? 'a' : 'div'; @endphp
+                <{{ $empKpiTag }} @if ($empKpiTag === 'a') href="{{ route('employees.index') }}" @endif class="group flex min-w-0 gap-3 rounded-xl bg-blue-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
                     <div class="min-w-0"><p class="text-sm font-medium text-white/85">Nhân viên hoạt động</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $totalEmployees ?? 0 }}</p><p class="mt-1 text-xs text-white/80">Trên tổng {{ $allEmployeesCount ?? ($totalEmployees ?? 0) }} nhân viên @if (($newEmployeesThisMonth ?? 0) > 0) · +{{ $newEmployeesThisMonth }} tháng này @endif</p></div>
-                </a>
-                @can('view-attendance')
+                </{{ $empKpiTag }}>
+                @if (auth()->user()->can('view-attendance') && auth()->user()->can('access-hr'))
                     <a href="{{ route('attendance-logs.index') }}" class="group flex min-w-0 gap-3 rounded-xl bg-emerald-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-check-circle-fill"></i></span><div class="min-w-0"><p class="text-sm font-medium text-white/85">Chấm công hôm nay</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $attendanceRateToday !== null ? $attendanceRateToday . '%' : '—' }}</p><p class="mt-1 text-xs text-white/80">{{ $checkedInTodayCount ?? 0 }}/{{ $scheduledTodayCount ?? 0 }} ca đã chấm công @if($attendanceRateToday !== null && $attendanceRateYesterday !== null && $attendanceRateToday !== $attendanceRateYesterday) · {{ $attendanceRateToday > $attendanceRateYesterday ? '+' : '' }}{{ $attendanceRateToday - $attendanceRateYesterday }} điểm % so với hôm qua @endif</p></div>
                     </a>
                 @else
                     <div class="flex min-w-0 gap-3 rounded-xl bg-emerald-800 p-4 text-white"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-diagram-3-fill"></i></span><div><p class="text-sm font-medium text-white/85">Tổng đội nhóm</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $totalTeams ?? 0 }}</p><p class="mt-1 text-xs text-white/80">{{ $totalBranches ?? 0 }} chi nhánh</p></div></div>
-                @endcan
+                @endif
                 @can('view-penalties')
                     <a href="{{ route('penalties.index', ['status' => 'pending']) }}" class="group flex min-w-0 gap-3 rounded-xl bg-amber-800 p-4 text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pcrm-500 focus-visible:ring-offset-2"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15 text-lg" aria-hidden="true"><i class="bi bi-file-earmark-text-fill"></i></span><div><p class="text-sm font-medium text-white/85">Phiếu chờ duyệt</p><p class="mt-2 text-3xl font-bold tabular-nums">{{ $pendingPenaltiesTotal ?? 0 }}</p><p class="mt-1 text-xs text-white/80">Cần phê duyệt sớm @if (($pendingCreatedToday ?? 0) > 0) · {{ $pendingCreatedToday }} mới hôm nay @endif</p></div></a>
                 @endcan
@@ -1415,10 +1416,12 @@
                                 <i class="bi bi-record-circle-fill text-xs animate-pulse"></i>
                                 {{ $onShiftTotalCount ?? 0 }} đang làm việc
                             </span>
+                            @can('access-hr')
                             <a href="{{ route('attendance-logs.index') }}"
                                 class="text-xs text-pcrm-600 dark:text-pcrm-400 hover:underline flex items-center gap-1">
                                 Xem tất cả <i class="bi bi-arrow-right text-xs"></i>
                             </a>
+                            @endcan
                         </div>
                     </div>
                     <div class="card-body p-0">
