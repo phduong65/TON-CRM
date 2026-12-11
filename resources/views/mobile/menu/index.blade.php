@@ -13,12 +13,11 @@
         @endphp
         <header class="menu-page-header flex items-center gap-3 pt-1">
             <a href="{{ route('dashboard') }}" class="menu-page-back flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl" aria-label="Về trang tổng quan"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-            <h1 class="min-w-0 flex-1 font-heading text-[23px] font-extrabold leading-tight tracking-tight">Tất cả chức năng</h1>
+            <div class="menu-page-heading min-w-0 flex-1"><span>TONHRM · TIỆN ÍCH</span><h1 class="font-heading text-[23px] font-extrabold leading-tight tracking-tight">Tất cả chức năng</h1><p>Tìm nhanh công cụ bạn cần</p></div>
             <a href="{{ route('profile.show') }}" class="menu-page-avatar flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold" aria-label="Xem hồ sơ {{ $menuUser->name }}">
+                <span aria-hidden="true">{{ mb_strtoupper(mb_substr($menuUser->name, 0, 1)) }}{{ mb_strtoupper(mb_substr(mb_strrchr($menuUser->name, ' ') ?: $menuUser->name, 1, 1)) }}</span>
                 @if($menuUser->avatar)
-                    <img src="{{ asset($menuUser->avatar) }}" alt="" class="h-full w-full object-cover">
-                @else
-                    {{ mb_strtoupper(mb_substr($menuUser->name, 0, 1)) }}{{ mb_strtoupper(mb_substr(mb_strrchr($menuUser->name, ' ') ?: $menuUser->name, 1, 1)) }}
+                    <img src="{{ asset($menuUser->avatar) }}" alt="" class="absolute inset-0 h-full w-full object-cover" onerror="this.remove()">
                 @endif
             </a>
         </header>
@@ -102,7 +101,7 @@
         </div>
 
         {{-- Group 3: CA LÀM VIỆC --}}
-        @canany(['view-own-schedule', 'view-shifts', 'view-shift-schedules', 'view-holidays'])
+        @canany(['view-own-schedule', 'view-shifts', 'view-shift-schedules', 'view-holidays', 'view-shift-coverage'])
         <div>
             <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span><span class="menu-category-name">Ca làm việc</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
@@ -144,6 +143,29 @@
                     </a>
                 @endcan
 
+                @can('view-shift-coverage')
+                    @can('access-hr')
+                    <a href="{{ route('operational-schedule.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i class="bi bi-calendar2-range text-[24px]"></i>
+                            </div>
+                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Lịch vận hành</span>
+                        </div>
+                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
+                    </a>
+                    <a href="{{ route('shift-coverage-requirements.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i class="bi bi-people-fill text-[24px]"></i>
+                            </div>
+                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Định biên ca</span>
+                        </div>
+                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
+                    </a>
+                    @endcan
+                @endcan
+
                 @can('view-holidays')
                     @can('access-hr')
                     <a href="{{ route('holidays.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
@@ -162,7 +184,7 @@
         @endcanany
 
         {{-- Group 4: CHẤM CÔNG --}}
-        @canany(['checkin-attendance', 'view-own-attendance', 'view-attendance-locations', 'view-attendance', 'import-attendance', 'view-own-timesheet-confirmation', 'view-timesheet-confirmations', 'view-staff-requests', 'view-leave-requests', 'view-shift-swaps', 'view-annual-leave'])
+        @canany(['checkin-attendance', 'view-own-attendance', 'view-attendance-alerts', 'view-attendance-locations', 'view-attendance', 'import-attendance', 'view-own-timesheet-confirmation', 'view-timesheet-confirmations', 'view-staff-requests', 'view-leave-requests', 'view-shift-swaps', 'view-annual-leave'])
         <div>
             <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span class="menu-category-name">Chấm công</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
             <div class="grid grid-cols-2 gap-2.5">
@@ -202,6 +224,20 @@
                                 <i class="bi bi-geo-alt text-[24px]"></i>
                             </div>
                             <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Điểm chấm công</span>
+                        </div>
+                        <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
+                    </a>
+                    @endcan
+                @endcan
+
+                @can('view-attendance-alerts')
+                    @can('access-hr')
+                    <a href="{{ route('attendance-alerts.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                                <i class="bi bi-exclamation-triangle text-[24px]"></i>
+                            </div>
+                            <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">Cảnh báo ca</span>
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                     </a>
@@ -519,6 +555,22 @@
         </div>
         @endcanany
         
+        {{-- Group: GIAO DIỆN (đổi sáng/tối — desktop có ở topbar/menu tài khoản) --}}
+        @php $menuIsDark = $menuUser && $menuUser->theme === 'dark'; @endphp
+        <div>
+            <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-palette" aria-hidden="true"></i></span><span class="menu-category-name">Giao diện</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
+            <form action="{{ route('theme.toggle') }}" method="POST" class="grid grid-cols-1 gap-2.5">
+                @csrf
+                <button type="submit" class="flex w-full items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition text-left">
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center"><i class="bi {{ $menuIsDark ? 'bi-sun' : 'bi-moon' }} text-[24px]"></i></span>
+                        <span class="text-[13px] font-semibold text-[#0B1F5C] dark:text-slate-200 leading-tight">{{ $menuIsDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối' }}</span>
+                    </span>
+                    <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
+                </button>
+            </form>
+        </div>
+
         {{-- Group: QUYỀN TRUY CẬP THIẾT BỊ --}}
         <div>
             <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span><span class="menu-category-name">Quyền truy cập</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
