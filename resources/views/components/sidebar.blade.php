@@ -33,7 +33,7 @@
                         @if ($module['badge'] > 0)<span class="sidebar-rail-badge" aria-label="{{ $module['badge'] }} mục cần chú ý">{{ $module['badge'] > 99 ? '99+' : $module['badge'] }}</span>@endif
                     </a>
                 @else
-                    <details class="sidebar-module" data-module-key="{{ $module['key'] }}" open>
+                    <details class="sidebar-module" data-module-key="{{ $module['key'] }}">
                         <summary class="sidebar-rail-btn sidebar-module-summary" @if ($module['key'] === $railCurrent) data-active="true" @endif title="{{ $module['label'] }}">
                             <i class="bi {{ $module['icon'] }} sidebar-rail-icon" aria-hidden="true"></i>
                             <span class="sidebar-rail-label">{{ $module['label'] }}</span>
