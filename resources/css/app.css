@@ -7556,3 +7556,23 @@ body #left-panel :is(.sidebar-link-inactive:hover, .sidebar-group-toggle:hover) 
   .hr-page-sidebar { position: sticky; top: 0; align-self: flex-start; height: 100dvh; max-height: 100dvh; overflow: hidden; }
   .hr-page-sidebar > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b8c8dd transparent; }
 }
+/* Menu con Nhân sự dùng màu chủ đề đang chọn (cùng họ màu với thanh rail), không dùng xanh cố định. */
+.hr-page-sidebar {
+  --hr-accent: var(--theme-accent, #12296A);
+  background: color-mix(in srgb, var(--hr-accent) 3%, #fff);
+  border-color: color-mix(in srgb, var(--hr-accent) 14%, #e5e7eb);
+}
+.hr-page-sidebar .sidebar-panel-head h2 { color: var(--hr-accent); }
+.hr-page-sidebar .sidebar-group-toggle, .hr-page-sidebar .sidebar-link { color: color-mix(in srgb, var(--hr-accent) 55%, #475569); }
+.hr-page-sidebar .sidebar-group-toggle:hover, .hr-page-sidebar .sidebar-link-inactive:hover { background: color-mix(in srgb, var(--hr-accent) 9%, #fff); color: var(--hr-accent); }
+.hr-page-sidebar .sidebar-group-active > .sidebar-group-toggle { color: var(--hr-accent); }
+.hr-page-sidebar .sidebar-group-items { border-color: color-mix(in srgb, var(--hr-accent) 18%, #e5e7eb); }
+.hr-page-sidebar .sidebar-link-active, .hr-page-sidebar .sidebar-link-active:hover { background: var(--hr-accent); color: var(--theme-accent-contrast, #fff); box-shadow: 0 4px 12px color-mix(in srgb, var(--hr-accent) 30%, transparent); }
+.hr-page-sidebar .sidebar-link-active > i, .hr-page-sidebar .sidebar-link-active > span:not(.rounded-full) { color: var(--theme-accent-contrast, #fff); }
+.hr-page-sidebar :is(a, button):focus-visible { outline-color: var(--hr-accent); }
+.hr-page-sidebar > nav { scrollbar-color: color-mix(in srgb, var(--hr-accent) 30%, #cbd5e1) transparent; }
+.dark .hr-page-sidebar { background: #1e293b; border-color: #334155; }
+.dark .hr-page-sidebar .sidebar-group-toggle, .dark .hr-page-sidebar .sidebar-link { color: #cbd5e1; }
+.dark .hr-page-sidebar .sidebar-group-toggle:hover, .dark .hr-page-sidebar .sidebar-link-inactive:hover { background: rgb(255 255 255 / .06); color: #fff; }
+.dark .hr-page-sidebar .sidebar-group-active > .sidebar-group-toggle { color: #fff; }
+.dark .hr-page-sidebar .sidebar-group-items { border-color: #334155; }
