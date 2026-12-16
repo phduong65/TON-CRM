@@ -86,7 +86,7 @@
                     <label for="employee-status" class="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">Trạng thái</label>
                     <select id="employee-status" name="status" class="form-input w-full text-sm">
                         <option value="">Tất cả trạng thái</option>
-                        <option value="1" @selected(request('status') === '1')>Đang làm</option>
+                        <option value="1" @selected(request('status', '1') === '1')>Đang làm</option>
                         <option value="0" @selected(request('status') === '0')>Đã nghỉ</option>
                     </select>
                 </div>

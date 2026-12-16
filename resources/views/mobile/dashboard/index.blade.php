@@ -284,7 +284,7 @@
                 @endphp
                 <section aria-labelledby="todayAttTitle" data-attendance-card data-attendance-rank="{{ $mobileRankKey }}" class="mobile-attendance-card theme-mobile-panel bg-white dark:bg-slate-900 rounded-2xl p-3 border border-blue-100 dark:border-slate-800 shadow-[0_4px_20px_rgba(37,99,235,0.08)]">
                     <div class="mobile-attendance-decor" aria-hidden="true"><span></span><span></span><span></span></div>
-                    <button type="button" class="mobile-attendance-crest-button attendance-crest-trigger" data-attendance-showcase-open="rank" aria-label="Xem lớn huy hiệu {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}">
+                    <button type="button" class="mobile-attendance-crest-button attendance-crest-trigger" data-attendance-showcase-open="rank" aria-label="Xem lớn huy hiệu {{ $attendanceTree['rank_name'] ?? 'Tân binh đúng giờ' }}" @disabled(empty($attendanceTree))>
                         <img class="mobile-attendance-crest" data-mobile-attendance-crest src="{{ asset($attendanceTree['rank_image'] ?? 'assets/images/attendance-ranks/rookie.png') }}" alt="" aria-hidden="true" loading="lazy">
                     </button>
                     <div class="flex items-center justify-between gap-2">
@@ -553,6 +553,10 @@
         </div>
     </div>
 @endsection
+
+@if (!$isAdmin && !empty($attendanceTree))
+    @include('dashboard.partials.rank-showcase', ['tree' => $attendanceTree])
+@endif
 
 @if (!$isAdmin)
     @can('checkin-attendance')

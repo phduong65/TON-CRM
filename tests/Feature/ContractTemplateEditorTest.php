@@ -224,6 +224,22 @@ class ContractTemplateEditorTest extends TestCase
 
     // ── Task 6: người mẫu ───────────────────────────────────────────────
 
+    public function test_employee_lists_exclude_resigned_and_deleted_by_default(): void
+    {
+        $resigned = Employee::create(['branch_id' => $this->branch->id, 'name' => 'Former Sample', 'code' => 'FORMER', 'is_active' => false]);
+        $deleted = Employee::create(['branch_id' => $this->branch->id, 'name' => 'Deleted Sample', 'code' => 'DELETED', 'is_active' => true]);
+        $deleted->delete();
+
+        $this->actingAs($this->hr)->getJson(route('contract-templates.samples'))
+            ->assertOk()->assertJsonMissing(['employee_id' => $resigned->id])->assertJsonMissing(['employee_id' => $deleted->id]);
+
+        $list = $this->get(route('employees.index'))->assertOk()->viewData('employees');
+        $this->assertTrue($list->contains('id', $this->employee->id));
+        $this->assertFalse($list->contains('id', $resigned->id));
+        $this->assertFalse($list->contains('id', $deleted->id));
+        $this->assertTrue($this->get(route('employees.index', ['status' => '0']))->assertOk()->viewData('employees')->contains('id', $resigned->id));
+    }
+
     public function test_samples_are_scoped_searchable_and_limited(): void
     {
         $data = $this->actingAs($this->hr)->getJson(route('contract-templates.samples', ['q' => 'Editor E']))->assertOk()

@@ -123,16 +123,27 @@
 
             .dashboard-personal-has-attendance .dashboard-personal-identity {
                 display: grid;
-                grid-template-columns: max-content minmax(0, 1fr);
-                grid-template-areas: "greeting badges" "name badges" "date badges";
+                grid-template-columns: 84px minmax(0, 1fr);
+                grid-template-areas: "mascot greeting" "mascot name" "mascot date" "mascot badges";
                 align-items: center;
-                column-gap: 20px;
+                column-gap: 16px;
                 padding-bottom: 13px;
                 margin-bottom: 13px;
                 border-bottom: 1px solid rgba(255, 255, 255, 0.17);
             }
 
-            .dashboard-personal-has-attendance .dashboard-personal-identity > p:first-child {
+            .dashboard-personal-has-attendance .dashboard-personal-identity > .dashboard-personal-mascot {
+                grid-area: mascot;
+                float: none;
+                margin: 0;
+                width: 84px;
+                height: 84px;
+                border-radius: 20px;
+                background-color: rgba(255, 255, 255, .1);
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+            }
+
+            .dashboard-personal-has-attendance .dashboard-personal-identity > p:first-of-type {
                 grid-area: greeting;
                 margin: 0;
                 font-size: 12px;
@@ -146,7 +157,7 @@
 
             .dashboard-personal-has-attendance .dashboard-personal-identity > div {
                 grid-area: badges;
-                margin: 0;
+                margin: 5px 0 0;
                 gap: 5px;
             }
 
@@ -230,10 +241,6 @@
                 display: flex;
                 flex: 1;
                 flex-direction: column;
-            }
-
-            .dashboard-personal-task {
-                flex: 1;
             }
 
             .dashboard-personal-kpis {
@@ -1533,7 +1540,7 @@
 
                     {{-- Identity --}}
                     <div class="dashboard-personal-identity min-w-0 lg:col-span-2">
-                        <x-mascot pose="welcome" :outlined="true" class="float-right ml-3 h-20 w-20 md:h-24 md:w-24" />
+                        <x-mascot pose="welcome" :attendance-tree="$attendanceTree" class="dashboard-personal-mascot float-right ml-3 h-20 w-20 md:h-24 md:w-24" />
                         <p class="text-white/60 text-sm font-medium mb-1 flex items-center gap-1.5">
                             <i class="bi {{ $greetIcon }}"></i>
                             {{ $greeting }},
@@ -1838,6 +1845,10 @@
             @include('dashboard.partials.personal-tasks')
         </div>
         </div>{{-- dashboard-personal-top-grid --}}
+
+        @if ($attendanceTree)
+            @include('dashboard.partials.rank-showcase', ['tree' => $attendanceTree])
+        @endif
 
         @if ($employee)
             @include('dashboard.partials.personal-week')

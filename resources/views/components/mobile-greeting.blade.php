@@ -27,7 +27,7 @@
             </p>
         </div>
         <div class="mobile-greeting-actions">
-            <x-mascot pose="welcome" class="mobile-greeting-mascot h-16 w-16" />
+            <x-mascot pose="welcome" :attendance-tree="$attendanceTree ?? null" class="mobile-greeting-mascot h-16 w-16" />
         <a href="{{ route('notifications.index') }}" class="mobile-greeting-notifications" aria-label="Thông báo{{ $mgUnreadCount ? ': ' . $mgUnreadCount . ' chưa đọc' : '' }}">
             <i class="bi bi-bell" aria-hidden="true"></i>
             @if ($mgUnreadCount > 0)<span class="mobile-greeting-notifications-count" aria-hidden="true">{{ $mgUnreadCount > 99 ? '99+' : $mgUnreadCount }}</span>@endif

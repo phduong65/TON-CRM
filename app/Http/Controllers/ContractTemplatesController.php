@@ -71,6 +71,7 @@ class ContractTemplatesController extends Controller
         $term = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
         $like = '%'.addcslashes($term, '%_\\').'%';
         $employees = $access->employees($request->user())
+            ->where('is_active', true)
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)))
             ->orderBy('name')->limit(50)->get(['id', 'name', 'code', 'branch_id']);
         $contracts = EmployeeContract::whereIn('employee_id', $employees->pluck('id'))->orderByDesc('id')

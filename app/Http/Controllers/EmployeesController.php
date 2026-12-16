@@ -53,6 +53,11 @@ class EmployeesController extends Controller
             [true, false, true, 'full_time', true, 'part_time', true, 'probation']
         )->first();
 
+        // Mặc định chỉ hiển thị nhân viên đang làm; bộ lọc vẫn cho phép tra cứu hồ sơ cũ.
+        if (! $request->has('status')) {
+            $query->where('is_active', true);
+        }
+
         $sub = fn (string $model, string $fk) => fn ($q, $dir) => $q->orderBy($model::query()->select('name')->whereColumn((new $model)->getTable().'.id', 'employees.'.$fk)->limit(1), $dir);
         TableSort::apply($query, $request, [
             'code' => 'employees.code',
