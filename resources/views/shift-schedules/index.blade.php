@@ -50,7 +50,7 @@
     @php
         $scheduledEmployeeCount = $rawSchedules->pluck('employee_id')->unique()->count();
     @endphp
-    <section class="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Tổng quan xếp ca trong tuần">
+    <section class="mb-5 hidden gap-3 sm:grid sm:grid-cols-3" aria-label="Tổng quan xếp ca trong tuần">
         <div class="rounded-2xl bg-pcrm-800 p-5 text-white">
             <div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Nhân viên trong danh sách</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-people" aria-hidden="true"></i></span></div>
             <p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($employees->count()) }}</p><p class="mt-1 text-xs text-white/85">Theo bộ lọc hiện tại</p>

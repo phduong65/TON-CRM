@@ -190,6 +190,7 @@
     </div>
     <!-- ── /TON-HR Alert Modal ── -->
 
+    @include('components.xmas-fall')
     @include('components.employee-drawer')
     @stack('modals')
     @stack('scripts')

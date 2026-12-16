@@ -1,18 +1,18 @@
 @extends('layouts.admin')
 
 @section('title', 'Cảnh báo thiếu Check-in / Check-out')
-@section('page-title', 'Cảnh báo thiếu Check-in / Check-out')
+@section('page-title')<span class="sm:hidden">Cảnh báo chấm công</span><span class="hidden sm:inline">Cảnh báo thiếu Check-in / Check-out</span>@endsection
 @section('page-subtitle', 'Theo dõi ca làm việc đã kết thúc nhưng nhân viên thiếu lượt chấm công vào hoặc ra')
 @section('breadcrumb', 'Ca làm việc & Chấm công')
 
 @section('page-actions')
-    <a href="{{ route('operational-schedule.index') }}" class="btn-secondary">
-        <i class="bi bi-calendar2-range"></i>
-        <span>Lịch vận hành</span>
+    <a href="{{ route('operational-schedule.index') }}" class="btn-secondary" aria-label="Lịch vận hành" title="Lịch vận hành">
+        <i class="bi bi-calendar2-range" aria-hidden="true"></i>
+        <span class="hidden sm:inline">Lịch vận hành</span>
     </a>
-    <a href="{{ route('attendance-logs.index') }}" class="btn-primary">
-        <i class="bi bi-journal-text"></i>
-        <span>Báo cáo chấm công</span>
+    <a href="{{ route('attendance-logs.index') }}" class="btn-primary" aria-label="Báo cáo chấm công" title="Báo cáo chấm công">
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+        <span class="hidden sm:inline">Báo cáo chấm công</span>
     </a>
 @endsection
 
@@ -47,7 +47,7 @@
         ]);
     @endphp
 
-    <div class="mb-5">
+    <div class="mb-5 hidden sm:block">
         <div class="mb-3"><h2 class="text-sm font-bold text-slate-900 dark:text-white">Tổng quan cảnh báo</h2><p class="mt-1 text-xs text-slate-500">Số liệu theo phạm vi quản lý và bộ lọc hiện tại.</p></div>
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             @foreach([
@@ -64,10 +64,10 @@
         </div>
     </div>
 
-    <nav class="mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800" aria-label="Lọc theo trạng thái">
+    <nav class="mb-4 flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex-wrap" aria-label="Lọc theo trạng thái">
             @foreach ($statusTabs as $key => [$label, $count])
                 <a href="{{ route('attendance-alerts.index', $tabQuery($key)) }}"
-                   class="{{ $status === $key ? 'btn-primary' : 'btn-secondary' }} h-11 justify-center px-4 text-sm" @if ($status === $key) aria-current="page" @endif>
+                   class="{{ $status === $key ? 'btn-primary' : 'btn-secondary' }} h-11 shrink-0 justify-center whitespace-nowrap px-3 text-xs sm:px-4 sm:text-sm" @if ($status === $key) aria-current="page" @endif>
                     <i class="bi {{ $tabIcons[$key] }}" aria-hidden="true"></i> {{ $label }} <span class="rounded-md {{ $status === $key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200' }} px-2 py-0.5 text-xs tabular-nums">{{ number_format($count) }}</span>
                 </a>
             @endforeach
@@ -76,7 +76,7 @@
     <div class="card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-700"><div><h2 class="text-sm font-bold">Danh sách cảnh báo <span class="ml-1 rounded-md bg-pcrm-50 px-2 py-1 text-xs text-pcrm-700 dark:bg-pcrm-950 dark:text-pcrm-200">{{ number_format($alerts->total()) }}</span></h2><p class="mt-1 text-xs text-slate-500">{{ $statusTabs[$status][0] ?? 'Tất cả' }} · Theo dõi và xử lý lượt chấm công thiếu.</p></div></div>
 
-        <x-table-toolbar :paginator="$alerts" label="cảnh báo">
+        <x-table-toolbar :paginator="$alerts" label="cảnh báo" class="attendance-alert-toolbar">
             <x-slot:info>
                 @foreach ($activeFilters as $key => $text)
                     <a href="{{ route('attendance-alerts.index', request()->except([$key, 'page'])) }}" class="filter-chip" title="Bỏ bộ lọc này">
@@ -112,7 +112,7 @@
 
         <div class="card-body p-0">
             <div class="table-container border-0 rounded-none">
-                <table class="table-base min-w-[860px]">
+                <table id="attendanceAlertsTable" class="table-base min-w-[860px]">
                     <caption class="sr-only">Danh sách cảnh báo thiếu check-in / check-out — {{ $statusTabs[$status][0] ?? 'Tất cả' }}</caption>
                     <thead>
                         <tr>
@@ -213,6 +213,36 @@
         @endif
     </div>
 @endsection
+
+@push('styles')
+<style>
+    @media (max-width: 639px) {
+        .attendance-alert-toolbar .table-toolbar-actions { flex-wrap: wrap; overflow: visible; }
+        .attendance-alert-toolbar .table-toolbar-actions > form { flex: 1 0 100%; width: 100% !important; }
+        .attendance-alert-toolbar .table-toolbar-actions > form input { width: 100%; }
+        .attendance-alert-toolbar .table-toolbar-actions > button { min-height: 2.75rem; }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody { gap: .75rem; padding: .75rem; }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody > tr:not(:has(> td[data-mcard-role="full"])) {
+            padding: .25rem 1rem; border: 1px solid #e2e8f0; border-radius: 1rem;
+        }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="title"] {
+            padding: .875rem 0; font-size: .9375rem; line-height: 1.4;
+        }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="field"] {
+            display: block; padding: .625rem 0; text-align: left; line-height: 1.45;
+        }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="field"]::before {
+            display: block; max-width: none; margin-bottom: .25rem; padding: 0; font-size: .6875rem; font-weight: 600;
+        }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="actions"] > div {
+            display: flex; width: 100%; gap: .5rem;
+        }
+        #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="actions"] :is(a, button) {
+            flex: 1 1 0; min-height: 2.75rem; justify-content: center; white-space: nowrap;
+        }
+    }
+</style>
+@endpush
 
 @push('modals')
     @include('attendance-alerts.partials.excuse-modal')

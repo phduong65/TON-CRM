@@ -7969,3 +7969,38 @@ body #left-panel :is(.sidebar-link-inactive:hover, .sidebar-group-toggle:hover) 
  .journey-shift-actions > button:not(:disabled) { background:#173f7e !important; border:1px solid #173f7e !important; color:#fff !important; box-shadow:0 4px 10px rgba(23,63,126,.15); }
  .journey-shift-actions > button:disabled { background:#f2f5f9 !important; border:1px solid #e8eef6 !important; color:#96a9c0 !important; box-shadow:none; }
 }
+
+/* Cỡ chữ gọn 12px: sidebar 2 (menu Nhân sự) + nội dung trang. Tiêu đề trang và số KPI lớn (text-xl trở lên) giữ nguyên. */
+.hr-page-sidebar .sidebar-group-toggle,
+.hr-page-sidebar .sidebar-link,
+.hr-page-sidebar .sidebar-group-label,
+.hr-page-sidebar .sidebar-link > span {
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+.hr-page-sidebar .sidebar-group-toggle,
+.hr-page-sidebar .sidebar-link {
+    min-height: 36px;
+}
+
+.hr-page-sidebar .sidebar-group-icon,
+.hr-page-sidebar .sidebar-link > i {
+    font-size: 14px;
+}
+
+.hr-page-content {
+    font-size: 12px;
+}
+
+.hr-page-content :is(.text-base, .text-sm, .text-\[13px\], .text-\[14px\], .text-\[15px\], .text-\[16px\]),
+.hr-page-content :is(.form-input, .form-select, .form-label, .btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .table-th, .table-td, .card-header :is(h2, h3, h4)),
+.hr-page-content :is(input, select, textarea, button, table, th, td) {
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.hr-page-content .pcrm-page-actions > :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost),
+.hr-page-content .pcrm-page-actions > form > :is(.btn-primary, .btn-secondary, .btn-danger) {
+    font-size: 12px;
+}

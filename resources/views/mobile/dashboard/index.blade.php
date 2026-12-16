@@ -68,18 +68,19 @@
                         </div>
                     </div>
                 @else
-                    <!-- Standard Header greeting (TON-HR Cobalt/Navy elegant banner) -->
-                    <div class="rounded-[1.6rem] bg-gradient-to-tr from-[#0B1F5C] via-[#1E3A8A] to-[#12296A] px-5 pt-5 pb-14 text-white shadow-sm relative overflow-hidden font-sans">
-                        <div class="absolute -right-12 -top-14 w-44 h-44 rounded-full bg-white/[0.08] blur-2xl pointer-events-none"></div>
-                        <div class="absolute right-5 top-5 w-28 h-28 rounded-full border border-white/10 pointer-events-none"></div>
-                        <div class="relative z-10 min-w-0 max-w-[72%]">
-                            <p class="text-[11px] text-white/80 font-medium font-sans">Hệ thống điều hành</p>
-                            <h2 class="text-lg font-bold font-heading mt-1 text-white truncate tracking-tight">Quản trị viên TON-HR</h2>
-                            <p class="mt-2 text-[11px] text-white/70 flex items-center gap-1 font-sans">
-                                <i class="bi bi-calendar3"></i> Hôm nay: {{ now()->format('d/m/Y') }}
-                            </p>
+                    <header class="relative overflow-hidden rounded-[1.5rem] bg-[#102b4d] px-5 pb-6 pt-5 text-white shadow-sm font-sans">
+                        <div class="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border border-emerald-300/15"></div>
+                        <div class="pointer-events-none absolute -bottom-20 right-5 h-36 w-36 rounded-full bg-emerald-400/10 blur-2xl"></div>
+                        <div class="relative">
+                            <div class="flex items-center justify-between gap-2 text-xs font-semibold text-emerald-200">
+                                <span class="inline-flex items-center gap-2"><i class="bi bi-grid-1x2-fill" aria-hidden="true"></i> TON-HR</span>
+                                <span class="font-medium text-blue-100"><i class="bi bi-calendar3 mr-1" aria-hidden="true"></i>{{ now()->format('d/m/Y') }}</span>
+                            </div>
+                            <h2 class="mt-5 text-xl font-bold tracking-tight text-white">Xin chào, Quản trị viên!</h2>
+                            <p class="mt-1 text-sm text-blue-100">Tổng quan nhân sự hôm nay</p>
+                            <span class="mt-4 block h-1 w-12 rounded-full bg-emerald-400" aria-hidden="true"></span>
                         </div>
-                    </div>
+                    </header>
                 @endif
 
                 @php
@@ -91,73 +92,70 @@
                     $pendingPenaltyCount = (int) ($pendingPenaltiesTotal ?? $pendingPenalties ?? 0);
                 @endphp
 
-                {{-- Việc cần duyệt --}}
                 @php
                     $todoItems = collect([
-                        ['label' => 'Phiếu phạt', 'count' => $pendingPenaltyCount, 'icon' => 'bi-hammer', 'tone' => 'bg-rose-100 text-rose-600 dark:bg-rose-900/30', 'url' => route('penalties.index', ['status' => 'pending'])],
-                        ['label' => 'Thưởng', 'count' => (int) ($pendingRewards ?? 0), 'icon' => 'bi-gift', 'tone' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30', 'url' => route('rewards.index')],
-                        ['label' => 'Đơn từ', 'count' => (int) ($pendingStaffRequestsCount ?? 0), 'icon' => 'bi-file-earmark-text', 'tone' => 'bg-sky-100 text-sky-700 dark:bg-sky-900/30', 'url' => route('staff-requests.index')],
-                        ['label' => 'Tài khoản mới', 'count' => (int) ($pendingUsersCount ?? 0), 'icon' => 'bi-person-plus', 'tone' => 'bg-violet-100 text-violet-700 dark:bg-violet-900/30', 'url' => route('users.index')],
-                    ])->filter(fn ($i) => $i['count'] > 0)->values();
-                    $todoTotal = $todoItems->sum('count');
+                        ['label' => 'Thưởng', 'count' => (int) ($pendingRewards ?? 0), 'icon' => 'bi-gift', 'url' => route('rewards.index')],
+                        ['label' => 'Đơn từ', 'count' => (int) ($pendingStaffRequestsCount ?? 0), 'icon' => 'bi-file-earmark-text', 'url' => route('staff-requests.index')],
+                        ['label' => 'Tài khoản mới', 'count' => (int) ($pendingUsersCount ?? 0), 'icon' => 'bi-person-plus', 'url' => route('users.index')],
+                    ])->filter(fn ($item) => $item['count'] > 0)->values();
+                    $mEmpTag = auth()->user()->can('access-hr') ? 'a' : 'div';
+                    $mLogTag = auth()->user()->can('access-hr') ? 'a' : 'div';
                 @endphp
-                <section class="relative z-10 -mt-10 mx-1 overflow-hidden rounded-[1.45rem] bg-white dark:bg-slate-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/5 dark:ring-white/10 font-sans" aria-label="Việc cần duyệt">
-                    <div class="flex items-center justify-between bg-gradient-to-r from-slate-50 to-white dark:from-slate-800/60 dark:to-slate-900 px-4 py-3">
-                        <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">Việc cần duyệt</h3>
-                        @if ($todoTotal > 0)
-                            <span class="rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white">{{ $todoTotal }}</span>
-                        @endif
+
+                <section aria-label="Tổng quan nhân sự" class="theme-mobile-kpis grid grid-cols-3 gap-2 font-sans">
+                    <{{ $mEmpTag }} @if ($mEmpTag === 'a') href="{{ route('employees.index') }}" @endif class="min-w-0 rounded-2xl bg-white px-2.5 py-3 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 dark:bg-slate-900 dark:ring-white/10">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-[#15375d] dark:bg-blue-900/30 dark:text-blue-300" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+                        <span class="mt-2 block text-xl font-bold leading-none tabular-nums text-slate-900 dark:text-white">{{ $totalEmployees ?? 0 }}</span>
+                        <span class="mt-1.5 block text-[11px] font-medium leading-tight text-slate-600 dark:text-slate-300">Nhân viên</span>
+                    </{{ $mEmpTag }}>
+                    <div class="min-w-0 rounded-2xl bg-white px-2.5 py-3 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" aria-hidden="true"><i class="bi bi-person-check-fill"></i></span>
+                        <span class="mt-2 block text-xl font-bold leading-none tabular-nums text-slate-900 dark:text-white">{{ $onShiftTotalCount ?? 0 }}</span>
+                        <span class="mt-1.5 block text-[11px] font-medium leading-tight text-slate-600 dark:text-slate-300">Đang làm việc</span>
                     </div>
-                    @if ($todoItems->isNotEmpty())
-                        <div class="grid grid-cols-2 gap-2 p-3 pt-1">
+                    <{{ $mLogTag }} @if ($mLogTag === 'a') href="{{ route('attendance-logs.index') }}" @endif class="min-w-0 rounded-2xl bg-white px-2.5 py-3 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 dark:bg-slate-900 dark:ring-white/10">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" aria-hidden="true"><i class="bi bi-calendar-check"></i></span>
+                        <span class="mt-2 block text-xl font-bold leading-none tabular-nums text-slate-900 dark:text-white">{{ $checkedInTodayCount ?? 0 }}</span>
+                        <span class="mt-1.5 block text-[11px] font-medium leading-tight text-slate-600 dark:text-slate-300">Đi ca hôm nay</span>
+                    </{{ $mLogTag }}>
+                </section>
+
+                <a href="{{ route('penalties.index', ['status' => 'pending']) }}" class="flex min-h-[84px] items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-800 to-[#10365a] p-4 text-white shadow-sm transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 font-sans">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-emerald-100" aria-hidden="true"><i class="bi bi-hammer text-xl"></i></span>
+                    <span class="min-w-0 flex-1"><span class="block text-sm font-bold">Phiếu phạt cần duyệt</span><span class="mt-1 block text-xs leading-snug text-emerald-100">Xem và xử lý phiếu vi phạm</span></span>
+                    <span class="rounded-lg bg-rose-500 px-2.5 py-1 text-base font-bold tabular-nums">{{ $pendingPenaltyCount }}</span>
+                    <i class="bi bi-chevron-right text-sm" aria-hidden="true"></i>
+                </a>
+
+                <section aria-labelledby="mobile-attendance-title" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10 font-sans">
+                    <div class="flex items-center gap-2.5">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" aria-hidden="true"><i class="bi bi-calendar-week"></i></span>
+                        <div class="min-w-0"><h3 id="mobile-attendance-title" class="text-sm font-bold text-slate-900 dark:text-white">Tổng quan ca làm hôm nay</h3><p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Tình hình chấm công trong ngày</p></div>
+                    </div>
+                    <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+                        <div class="flex items-center justify-between gap-3 py-2"><dt class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"><span class="h-2 w-2 rounded-full bg-emerald-600"></span>Đang làm việc</dt><dd class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{{ $onShiftTotalCount ?? 0 }}</dd></div>
+                        <div class="flex items-center justify-between gap-3 py-2"><dt class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"><span class="h-2 w-2 rounded-full bg-emerald-300"></span>Đã chấm công hôm nay</dt><dd class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{{ $attendanceCheckedIn }}</dd></div>
+                        <div class="flex items-center justify-between gap-3 pt-2"><dt class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"><span class="h-2 w-2 rounded-full bg-slate-300"></span>Được xếp ca hôm nay</dt><dd class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">{{ $attendanceTotal }}</dd></div>
+                    </dl>
+                </section>
+
+                @if ($todoItems->isNotEmpty())
+                    <section aria-labelledby="mobile-todo-title" class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10 font-sans">
+                        <h3 id="mobile-todo-title" class="text-sm font-bold text-slate-900 dark:text-white">Công việc khác cần duyệt</h3>
+                        <div class="mt-3 space-y-2">
                             @foreach ($todoItems as $item)
-                                <a href="{{ $item['url'] }}" class="flex min-h-[3.5rem] items-center gap-2.5 rounded-2xl bg-slate-50 px-2.5 transition active:scale-[0.98] dark:bg-slate-800/60">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl {{ $item['tone'] }}" aria-hidden="true"><i class="bi {{ $item['icon'] }}"></i></span>
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block text-xl font-bold leading-none tabular-nums text-slate-900 dark:text-white">{{ $item['count'] }}</span>
-                                        <span class="mt-1 block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{{ $item['label'] }}</span>
-                                    </span>
+                                <a href="{{ $item['url'] }}" class="flex min-h-[48px] items-center gap-3 rounded-xl bg-slate-50 px-3 py-2 transition active:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500 dark:bg-slate-800">
+                                    <i class="bi {{ $item['icon'] }} text-emerald-700 dark:text-emerald-400" aria-hidden="true"></i><span class="min-w-0 flex-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $item['label'] }}</span><span class="rounded-lg bg-emerald-100 px-2 py-1 text-xs font-bold tabular-nums text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">{{ $item['count'] }} chờ duyệt</span><i class="bi bi-chevron-right text-xs text-slate-400" aria-hidden="true"></i>
                                 </a>
                             @endforeach
                         </div>
-                    @else
-                        <p class="flex items-center gap-2 px-4 pb-4 pt-1 text-[13px] font-medium text-emerald-600"><i class="bi bi-check-circle-fill"></i> Không có việc nào chờ duyệt.</p>
-                    @endif
-                </section>
-
-                {{-- Compact 2×2 KPI grid from the selected design --}}
-                <div class="theme-mobile-kpis grid grid-cols-2 gap-3 mx-1 font-sans">
-                    @php $mEmpTag = auth()->user()->can('access-hr') ? 'a' : 'div'; @endphp
-                    <{{ $mEmpTag }} @if ($mEmpTag === 'a') href="{{ route('employees.index') }}" @endif class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-[#12296A] dark:bg-blue-900/20 dark:text-blue-400" aria-hidden="true"><i class="bi bi-people text-lg"></i></span>
-                        <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $totalEmployees ?? 0 }}</span>
-                        <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Tổng nhân viên</span>
-                    </{{ $mEmpTag }}>
-                    <div class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] font-sans">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-[#168A63] dark:bg-emerald-900/20 dark:text-emerald-400" aria-hidden="true"><i class="bi bi-calendar-check text-lg"></i></span>
-                        <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $onShiftTotalCount ?? 0 }}</span>
-                        <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Đang làm việc</span>
-                    </div>
-                    @php $mLogTag = auth()->user()->can('access-hr') ? 'a' : 'div'; @endphp
-                    <{{ $mLogTag }} @if ($mLogTag === 'a') href="{{ route('attendance-logs.index') }}" @endif class="min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-400" aria-hidden="true"><i class="bi bi-clock-history text-lg"></i></span>
-                        <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $checkedInTodayCount ?? 0 }}</span>
-                        <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Đi ca hôm nay</span>
-                    </{{ $mLogTag }}>
-                    <a href="{{ route('penalties.index', ['status' => 'pending']) }}" class="relative min-h-[7.75rem] rounded-[1.35rem] border border-white/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-[0_6px_18px_rgba(47,85,231,0.08)] transition-transform active:scale-[0.99]">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-50 text-[#C94758] dark:bg-rose-900/20 dark:text-rose-400" aria-hidden="true"><i class="bi bi-hammer text-lg"></i></span>
-                        @if($pendingPenaltyCount > 0)
-                            <span class="absolute right-3.5 top-3.5 h-2 w-2 rounded-full bg-rose-500" aria-label="Có phiếu chờ duyệt"></span>
-                        @endif
-                        <span class="mt-2 block text-[1.65rem] leading-none font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $pendingPenaltyCount }}</span>
-                        <span class="mt-1.5 block text-[12px] leading-snug font-medium text-slate-500 dark:text-slate-400">Phiếu phạt chờ duyệt</span>
-                    </a>
-                </div>
+                    </section>
+                @endif
 
                 <!-- Employees currently in shift -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/60 dark:border-slate-800 shadow-sm font-sans">
+                <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10 font-sans">
                     <div class="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
-                        <h3 class="text-xs font-semibold font-heading text-slate-600 dark:text-slate-400">Nhân viên đang trong ca</h3>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Nhân viên đang trong ca</h3>
                         <span class="text-xs font-medium font-sans text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 px-2 py-0.5 rounded-full">
                             {{ $onShiftTotalCount }} người
                         </span>
@@ -196,9 +194,9 @@
                 </div>
 
                 <!-- Recent Penalties list -->
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/60 dark:border-slate-800 shadow-sm font-sans">
+                <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10 font-sans">
                     <div class="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
-                        <h3 class="text-xs font-semibold font-heading text-slate-600 dark:text-slate-400">Vi phạm gần đây</h3>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Vi phạm gần đây</h3>
                         <a href="{{ route('penalties.index') }}" class="text-xs text-[#12296A] dark:text-blue-400 font-semibold hover:underline">Xem tất cả</a>
                     </div>
                     <div class="space-y-2">

@@ -10,9 +10,9 @@
 
 @section('page-actions')
     @can('create-attendance-locations')
-    <button onclick="openCreateLocationModal()" class="btn-primary">
-        <i class="bi bi-plus-lg"></i>
-        <span>Thêm điểm chấm công</span>
+    <button type="button" onclick="openCreateLocationModal()" class="btn-primary whitespace-nowrap" aria-label="Thêm điểm chấm công">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <span>Thêm<span class="hidden lg:inline"> điểm chấm công</span></span>
     </button>
     @endcan
 @endsection
@@ -43,7 +43,7 @@
 
         <div class="card-body p-0">
             <div class="table-container border-0 rounded-none">
-                <table class="table-base min-w-[900px]">
+                <table class="table-base min-w-[900px]" id="attendanceLocationsTable">
                     <thead>
                         <tr>
                             <x-th-sort column="name" label="Tên điểm" />
@@ -63,7 +63,7 @@
                             <td class="table-td text-xs font-mono">{{ $l->latitude }}, {{ $l->longitude }}</td>
                             <td class="table-td text-center text-sm">{{ $l->radius_meters }}m</td>
                             <td class="table-td text-xs font-mono text-slate-500">
-                                {{ implode(', ', $l->allowed_ips ?? []) ?: '—' }}
+                                <span class="location-ips">{{ implode(', ', $l->allowed_ips ?? []) ?: '—' }}</span>
                                 @if($warning = ($ipMismatchWarnings[$l->id] ?? null))
                                     <p class="mt-1 flex items-center gap-1 text-amber-600 dark:text-amber-400 font-sans"
                                        title="Có thể IP văn phòng đã đổi — nhân viên có GPS đúng nhưng IP không khớp danh sách trên">
@@ -91,13 +91,13 @@
                                         "allowed_ips"=>implode("\n", $l->allowed_ips ?? []),"is_active"=>$l->is_active,
                                     ]) }})'
                                             class="btn-ghost btn-sm text-amber-600 dark:text-amber-400" title="Sửa">
-                                        <i class="bi bi-pencil"></i>
+                                        <i class="bi bi-pencil" aria-hidden="true"></i><span class="sm:hidden">Sửa</span>
                                     </button>
                                     @endcan
                                     @can('delete-attendance-locations')
                                     <button onclick="openDeleteLocationModal({{ $l->id }}, '{{ addslashes($l->name) }}')"
                                             class="btn-ghost btn-sm text-red-600 dark:text-red-400" title="Vô hiệu hóa">
-                                        <i class="bi bi-slash-circle"></i>
+                                        <i class="bi bi-slash-circle" aria-hidden="true"></i><span class="sm:hidden">Vô hiệu hóa</span>
                                     </button>
                                     @endcan
                                 </div>
@@ -126,6 +126,32 @@
 
 @push('styles')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    @media (max-width: 639px) {
+        #attendanceLocationsTable[data-mcards="ready"] > tbody { gap: .75rem; padding: .75rem; }
+        #attendanceLocationsTable[data-mcards="ready"] > tbody > tr:not(:has(> td[data-mcard-role="full"])) {
+            position: relative; padding: .25rem 1rem; border-color: #e2e8f0; border-radius: 1rem;
+        }
+        #attendanceLocationsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="title"] {
+            padding: 1rem 2.5rem .75rem 0; font-size: 1rem; font-weight: 700; line-height: 1.35;
+        }
+        #attendanceLocationsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="select"] {
+            position: absolute; top: .875rem; right: 1rem; padding: 0;
+        }
+        #attendanceLocationsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="field"] {
+            gap: .75rem; padding: .65rem 0; line-height: 1.4;
+        }
+        #attendanceLocationsTable[data-mcards="ready"] .location-ips { text-align: right; overflow-wrap: anywhere; }
+        #attendanceLocationsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="actions"] > div {
+            display: flex; width: 100%; gap: .5rem;
+        }
+        #attendanceLocationsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="actions"] button {
+            display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: .375rem;
+            min-height: 2.75rem; border: 1px solid #e2e8f0; border-radius: .75rem; font-size: .75rem; font-weight: 600;
+        }
+        .dark #attendanceLocationsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="actions"] button { border-color: #475569; }
+    }
+</style>
 @endpush
 
 @push('modals')

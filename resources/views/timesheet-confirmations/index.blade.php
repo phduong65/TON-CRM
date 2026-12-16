@@ -9,13 +9,18 @@
 @endsection
 
 @section('content')
-    <section class="mb-5 grid gap-3 sm:grid-cols-3" aria-label="Tổng quan xác nhận công">
+    <section class="mb-5 hidden gap-3 sm:grid sm:grid-cols-3" aria-label="Tổng quan xác nhận công">
         <div class="rounded-2xl bg-pcrm-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Nhân viên trong danh sách</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-people" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($employees->total()) }}</p><p class="mt-1 text-xs text-white/85">Theo bộ lọc hiện tại</p></div>
         <div class="rounded-2xl bg-emerald-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Đã xác nhận</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($confirmedCount) }}</p><p class="mt-1 text-xs text-white/85">Bảng công đã được xác nhận</p></div>
         <div class="rounded-2xl bg-amber-800 p-5 text-white"><div class="flex items-center justify-between gap-3"><p class="text-sm font-semibold">Chưa xác nhận</p><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white"><i class="bi bi-clock-history" aria-hidden="true"></i></span></div><p class="mt-2 text-3xl font-bold tabular-nums">{{ number_format($employees->total() - $confirmedCount) }}</p><p class="mt-1 text-xs text-white/85">Bảng công đang chờ xác nhận</p></div>
     </section>
     <div class="card overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6"><div><h2 class="text-base font-bold text-slate-900 dark:text-white">Danh sách xác nhận công</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Xem trạng thái và chi tiết bảng công của từng nhân viên.</p></div><button type="button" onclick="toggleFilterDrawer(true)" class="inline-flex items-center gap-2 rounded-lg bg-pcrm-50 px-3 py-2 text-xs font-semibold text-pcrm-700 hover:bg-pcrm-100 dark:bg-slate-800 dark:text-pcrm-200"><i class="bi bi-calendar3" aria-hidden="true"></i> Tháng {{ sprintf('%02d/%04d', $month, $year) }} <i class="bi bi-chevron-down" aria-hidden="true"></i></button></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6"><div><h2 class="text-base font-bold text-slate-900 dark:text-white">Danh sách xác nhận công</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Xem trạng thái và chi tiết bảng công của từng nhân viên.</p></div><button type="button" onclick="toggleFilterDrawer(true)" class="hidden items-center gap-2 rounded-lg bg-pcrm-50 px-3 py-2 text-xs sm:inline-flex font-semibold text-pcrm-700 hover:bg-pcrm-100 dark:bg-slate-800 dark:text-pcrm-200"><i class="bi bi-calendar3" aria-hidden="true"></i> Tháng {{ sprintf('%02d/%04d', $month, $year) }} <i class="bi bi-chevron-down" aria-hidden="true"></i></button></div>
+        <div class="ts-m-summary sm:hidden">
+            <span class="ts-m-month"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ sprintf('%02d/%04d', $month, $year) }}</span>
+            <span class="ts-m-stat ts-m-ok"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ number_format($confirmedCount) }} đã xác nhận</span>
+            <span class="ts-m-stat ts-m-wait"><i class="bi bi-clock-history" aria-hidden="true"></i> {{ number_format($employees->total() - $confirmedCount) }} chưa</span>
+        </div>
         <x-table-toolbar :paginator="$employees">
             <button type="button" onclick="toggleFilterDrawer(true)" class="btn-secondary h-9 px-3 gap-1.5 text-xs font-black relative">
                 <i class="bi bi-funnel"></i>
@@ -26,7 +31,29 @@
             </button>
         </x-table-toolbar>
 
-        <div class="card-body p-0">
+        <div class="ts-m-list sm:hidden">
+            @forelse($employees as $employee)
+                @php $confirmation = $employee->timesheetConfirmations->first(); $done = $confirmation && $confirmation->isConfirmed(); @endphp
+                <a href="{{ route('timesheet-confirmations.show', [$employee, 'month' => $month, 'year' => $year]) }}" class="ts-m-card {{ $done ? 'is-done' : 'is-wait' }}">
+                    <x-employee-avatar :employee="$employee" size="w-11 h-11" />
+                    <div class="ts-m-body">
+                        <p class="ts-m-name">{{ $employee->name }}</p>
+                        <p class="ts-m-meta">{{ $employee->code }}@if($employee->branch) · {{ $employee->branch->name }}@endif</p>
+                        @if($employee->team)<p class="ts-m-meta">{{ $employee->team->name }}</p>@endif
+                        @if($done)
+                            <span class="badge {{ $confirmation->statusBadgeClass() }} mt-1.5">{{ $confirmation->statusLabel() }}</span>
+                        @else
+                            <span class="badge badge-warning mt-1.5">Chưa xác nhận</span>
+                        @endif
+                    </div>
+                    <i class="bi bi-chevron-right ts-m-go" aria-hidden="true"></i>
+                </a>
+            @empty
+                <div class="py-10 text-center text-slate-400"><i class="bi bi-person-search mb-2 block text-3xl" aria-hidden="true"></i><p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p></div>
+            @endforelse
+        </div>
+
+        <div class="card-body hidden p-0 sm:block">
             <div class="table-container border-0 rounded-none">
                 <table class="table-base">
                     <thead>
@@ -84,6 +111,29 @@
         @endif
     </div>
 @endsection
+
+@push('styles')
+<style>
+    .ts-m-summary { display: flex; flex-wrap: wrap; gap: .375rem; padding: 0 1rem .75rem; }
+    .ts-m-summary > span { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .625rem; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .ts-m-month { background: #eef2ff; color: #3730a3; }
+    .ts-m-ok { background: #ecfdf3; color: #047857; }
+    .ts-m-wait { background: #fffbeb; color: #b45309; }
+    .ts-m-list { display: flex; flex-direction: column; gap: .625rem; padding: .75rem; background: #f8fafc; }
+    .dark .ts-m-list { background: transparent; }
+    .ts-m-card { position: relative; display: flex; align-items: center; gap: .75rem; padding: .875rem .875rem .875rem 1.125rem; overflow: hidden; border: 1px solid #e5eaf2; border-radius: 1rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / .04); transition: transform .12s; }
+    .ts-m-card:active { transform: scale(.985); }
+    .ts-m-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #f59e0b; }
+    .ts-m-card.is-done::before { background: #10b981; }
+    .dark .ts-m-card { background: #1e293b; border-color: #334155; }
+    .ts-m-body { flex: 1; min-width: 0; }
+    .ts-m-name { font-size: 14px; font-weight: 700; line-height: 1.3; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dark .ts-m-name { color: #f1f5f9; }
+    .ts-m-meta { font-size: 11px; line-height: 1.4; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ts-m-go { color: #94a3b8; font-size: 14px; }
+    @media (max-width: 639px) { .table-toolbar-info { font-size: 12px; } }
+</style>
+@endpush
 
 @push('modals')
     <!-- Overlay for filter drawer -->

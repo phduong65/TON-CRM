@@ -241,6 +241,7 @@
     <x-attendance-alert-banner />
 
     @stack('modals')
+    @include('components.xmas-fall')
     @stack('scripts')
 
     <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.min.js"></script>
