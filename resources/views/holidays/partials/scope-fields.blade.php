@@ -165,7 +165,7 @@
                                                data-team="{{ $team->id }}" data-prefix="{{ $prefix }}"
                                                {{ in_array($emp->id, (array) old('employee_ids', [])) ? 'checked' : '' }}
                                                onchange="updateHolidayEmployeeCounts('{{ $prefix }}')">
-                                        <span class="truncate">{{ $emp->name }} <span class="text-slate-400">{{ $emp->employee_code }}</span></span>
+                                        <span class="truncate">{{ $emp->name }} <span class="text-slate-400">{{ $emp->code }}</span></span>
                                     </label>
                                 @endforeach
                             </div>

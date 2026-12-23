@@ -215,6 +215,16 @@ class HolidaysTest extends TestCase
         $this->assertEquals(0, $restRow['summary']['holiday_days']);
     }
 
+    public function test_index_lists_team_employees_for_selection(): void
+    {
+        [$officeEmp] = $this->seedOfficeAndRestaurant('2026-09-02');
+
+        $this->actingAs($this->manager)->get(route('holidays.index'))
+            ->assertOk()
+            ->assertSee($officeEmp->name)
+            ->assertSee('EMP-VP');
+    }
+
     public function test_holiday_limited_to_some_employees_of_a_team(): void
     {
         $date = $this->weekdayHoliday();

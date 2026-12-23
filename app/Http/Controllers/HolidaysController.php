@@ -53,7 +53,7 @@ class HolidaysController extends Controller
         $employeesByTeam = Employee::where('is_active', true)
             ->whereNotNull('team_id')
             ->orderBy('name')
-            ->get(['id', 'name', 'employee_code', 'team_id'])
+            ->get(['id', 'name', 'code', 'team_id'])
             ->groupBy('team_id');
 
         return view('holidays.index', compact('holidays', 'branches', 'officeTeamIds', 'employeesByTeam'));
