@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\Team;
 use App\Services\HolidayApplicationService;
@@ -15,7 +16,7 @@ class HolidaysController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Holiday::with(['teams.branch'])->withCount('teams');
+        $query = Holiday::with(['teams.branch', 'employees:id,team_id'])->withCount('teams');
 
         if ($request->filled('search')) {
             $s = $request->search;
@@ -48,7 +49,14 @@ class HolidaysController extends Controller
             ->get();
         $officeTeamIds = Team::where('is_active', true)->where('is_office', true)->pluck('id')->all();
 
-        return view('holidays.index', compact('holidays', 'branches', 'officeTeamIds'));
+        // Nhân viên đang hoạt động gom theo bộ phận — cho phần "chỉ một số nhân viên trong bộ phận".
+        $employeesByTeam = Employee::where('is_active', true)
+            ->whereNotNull('team_id')
+            ->orderBy('name')
+            ->get(['id', 'name', 'employee_code', 'team_id'])
+            ->groupBy('team_id');
+
+        return view('holidays.index', compact('holidays', 'branches', 'officeTeamIds', 'employeesByTeam'));
     }
 
     public function store(Request $request)
@@ -87,6 +95,7 @@ class HolidaysController extends Controller
 
                 if (!$validated['applies_to_all']) {
                     $holiday->teams()->sync($validated['team_ids']);
+                    $holiday->employees()->sync($validated['employee_ids']);
                 }
 
                 return $holiday;
@@ -125,6 +134,7 @@ class HolidaysController extends Controller
             ]);
 
             $holiday->teams()->sync($validated['applies_to_all'] ? [] : $validated['team_ids']);
+            $holiday->employees()->sync($validated['applies_to_all'] ? [] : $validated['employee_ids']);
         });
 
         // Đổi ngày/phạm vi/kích hoạt -> đảo ngược tác động cũ rồi áp dụng lại theo cấu hình mới.
@@ -171,6 +181,8 @@ class HolidaysController extends Controller
             'applies_to_all' => 'required|boolean',
             'team_ids'       => 'nullable|array',
             'team_ids.*'     => 'integer|exists:teams,id',
+            'employee_ids'   => 'nullable|array',
+            'employee_ids.*' => 'integer|exists:employees,id',
             'is_paid'        => 'boolean',
             'bonus_amount'   => 'nullable|numeric|min:0',
             'is_active'      => 'boolean',
@@ -182,6 +194,13 @@ class HolidaysController extends Controller
 
         $validated['applies_to_all'] = $request->boolean('applies_to_all');
         $validated['team_ids']       = $validated['team_ids'] ?? [];
+
+        // Chỉ giữ nhân viên thuộc các bộ phận đã chọn (bỏ nhân viên của bộ phận không được chọn).
+        $validated['employee_ids'] = $validated['applies_to_all'] || empty($validated['employee_ids'] ?? [])
+            ? []
+            : Employee::whereIn('id', $validated['employee_ids'])
+                ->whereIn('team_id', $validated['team_ids'])
+                ->pluck('id')->all();
 
         if (!$validated['applies_to_all'] && empty($validated['team_ids'])) {
             throw \Illuminate\Validation\ValidationException::withMessages([

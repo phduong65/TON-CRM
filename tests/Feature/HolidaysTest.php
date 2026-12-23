@@ -215,6 +215,50 @@ class HolidaysTest extends TestCase
         $this->assertEquals(0, $restRow['summary']['holiday_days']);
     }
 
+    public function test_holiday_limited_to_some_employees_of_a_team(): void
+    {
+        $date = $this->weekdayHoliday();
+        [$officeEmp, $restEmp, $officeSchedule, , $officeTeam, $restTeam] = $this->seedOfficeAndRestaurant($date->toDateString());
+
+        // NV văn phòng thứ 2 cùng bộ phận — KHÔNG được chọn nên vẫn đi làm.
+        $other = Employee::create(['code' => 'EMP-VP2', 'name' => 'NV VP 2', 'branch_id' => $officeEmp->branch_id, 'team_id' => $officeTeam->id, 'is_office' => true, 'is_active' => true, 'employment_type' => 'full_time']);
+        $shift = Shift::firstWhere('code', 'CA-VP');
+        $otherSchedule = ShiftSchedule::create(['employee_id' => $other->id, 'shift_id' => $shift->id, 'work_date' => $date->toDateString(), 'status' => 'scheduled', 'assignment_type' => 'rotation']);
+
+        $this->actingAs($this->manager)->post(route('holidays.store'), [
+            'date' => $date->toDateString(), 'name' => 'Teambuilding', 'applies_to_all' => '0',
+            'team_ids' => [$officeTeam->id],
+            // restEmp thuộc bộ phận không chọn -> bị bỏ qua phía server.
+            'employee_ids' => [$officeEmp->id, $restEmp->id],
+            'is_paid' => '1',
+        ])->assertRedirect(route('holidays.index'));
+
+        $holiday = Holiday::firstOrFail();
+        $this->assertSame([$officeEmp->id], $holiday->employees()->pluck('employees.id')->all());
+
+        // Người được chọn nghỉ; người cùng bộ phận không được chọn vẫn làm.
+        $this->assertEquals('cancelled', $officeSchedule->fresh()->status);
+        $this->assertDatabaseHas('attendance_logs', ['employee_id' => $officeEmp->id, 'source' => 'holiday']);
+        $this->assertEquals('scheduled', $otherSchedule->fresh()->status);
+        $this->assertDatabaseMissing('attendance_logs', ['employee_id' => $other->id, 'source' => 'holiday']);
+
+        // Báo cáo chấm công khớp.
+        $data = app(AttendanceTimesheetBuilder::class)->build($date->copy()->startOfMonth(), $date->copy()->endOfMonth(), null, null, null);
+        $row = fn ($e) => collect($data['rows'])->firstWhere(fn ($r) => $r['employee']->id === $e->id);
+        $this->assertEquals(1, $row($officeEmp)['summary']['holiday_days']);
+        $this->assertEquals(0, $row($other)['summary']['holiday_days']);
+
+        // Sửa bỏ giới hạn -> cả bộ phận nghỉ.
+        $this->actingAs($this->manager)->put(route('holidays.update', $holiday), [
+            'date' => $date->toDateString(), 'name' => 'Teambuilding', 'applies_to_all' => '0',
+            'team_ids' => [$officeTeam->id], 'is_paid' => '1', 'is_active' => '1',
+        ])->assertRedirect(route('holidays.index'));
+
+        $this->assertSame(0, $holiday->employees()->count());
+        $this->assertEquals('cancelled', $otherSchedule->fresh()->status);
+        $this->assertDatabaseHas('attendance_logs', ['employee_id' => $other->id, 'source' => 'holiday']);
+    }
+
     public function test_deactivating_holiday_restores_office_shift_and_removes_holiday_log(): void
     {
         $date = $this->weekdayHoliday();

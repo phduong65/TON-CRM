@@ -141,6 +141,40 @@
 
         @error('team_ids') <p class="form-error mt-1">{{ $message }}</p> @enderror
 
+        <!-- Chỉ một số nhân viên trong bộ phận (tuỳ chọn) -->
+        <div id="{{ $prefix }}HolidayEmployeesWrap" class="space-y-2 hidden">
+            <div class="flex items-center gap-2 px-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+                <i class="bi bi-person-check text-pcrm-600 dark:text-pcrm-400"></i>
+                Chỉ một số nhân viên trong bộ phận <span class="text-slate-400 font-normal">(không tick ai = cả bộ phận nghỉ)</span>
+            </div>
+            @foreach($branches as $branch)
+                @foreach($branch->teams as $team)
+                    @php $teamEmployees = ($employeesByTeam[$team->id] ?? collect()); @endphp
+                    @if($teamEmployees->isNotEmpty())
+                        <details class="holiday-emp-group hidden rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800/90"
+                                 data-team="{{ $team->id }}" data-prefix="{{ $prefix }}">
+                            <summary class="px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer select-none flex items-center justify-between gap-2">
+                                <span class="truncate">{{ $branch->name }} · {{ $team->name }}</span>
+                                <span class="holiday-emp-count text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">Cả bộ phận ({{ $teamEmployees->count() }})</span>
+                            </summary>
+                            <div class="p-2.5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 border-t border-slate-100 dark:border-slate-700/60">
+                                @foreach($teamEmployees as $emp)
+                                    <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/40 text-slate-700 dark:text-slate-300">
+                                        <input type="checkbox" name="employee_ids[]" value="{{ $emp->id }}"
+                                               class="holiday-emp-cb {{ $prefix ?: 'create' }}-holiday-emp rounded border-slate-300 text-pcrm-600 focus:ring-pcrm-500 dark:border-slate-600 dark:bg-slate-700"
+                                               data-team="{{ $team->id }}" data-prefix="{{ $prefix }}"
+                                               {{ in_array($emp->id, (array) old('employee_ids', [])) ? 'checked' : '' }}
+                                               onchange="updateHolidayEmployeeCounts('{{ $prefix }}')">
+                                        <span class="truncate">{{ $emp->name }} <span class="text-slate-400">{{ $emp->employee_code }}</span></span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endif
+                @endforeach
+            @endforeach
+        </div>
+
         <!-- Helper Banner -->
         <div class="flex items-start gap-2.5 p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 text-xs text-blue-700 dark:text-blue-300">
             <i class="bi bi-info-circle-fill text-blue-500 shrink-0 text-sm mt-0.5"></i>

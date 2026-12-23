@@ -156,7 +156,7 @@ class AttendanceTimesheetBuilder
      */
     private function buildHolidayIndex(Carbon $from, Carbon $to): array
     {
-        return Holiday::with('teams:id')
+        return Holiday::with(['teams:id', 'employees:id,team_id'])
             ->where('is_active', true)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->get()
@@ -174,7 +174,14 @@ class AttendanceTimesheetBuilder
             return true;
         }
 
-        return $employee->team_id !== null && $holiday->teams->contains('id', $employee->team_id);
+        if ($employee->team_id === null || !$holiday->teams->contains('id', $employee->team_id)) {
+            return false;
+        }
+
+        // Bộ phận có nhân viên được chỉ định riêng -> chỉ những nhân viên đó được nghỉ.
+        $restricted = $holiday->employees->where('team_id', $employee->team_id);
+
+        return $restricted->isEmpty() || $restricted->contains('id', $employee->id);
     }
 
     private function buildEmployeeRow(Employee $employee, Collection $days, Collection $schedulesByKey, Collection $logsByKey, array $leaveIndex, array $holidayIndex, bool $breakdown = false, ?array $nightWindow = null): array

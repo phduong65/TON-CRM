@@ -67,7 +67,16 @@ class HolidayApplicationService
             $query->whereIn('team_id', $teamIds);
         }
 
-        return $query->get();
+        $employees = $query->get();
+
+        if ($holiday->applies_to_all) {
+            return $employees;
+        }
+
+        // Bộ phận có nhân viên được chỉ định riêng thì chỉ những nhân viên đó nghỉ.
+        $scope = $holiday->employees()->pluck('employees.team_id', 'employees.id')->all();
+
+        return $employees->filter(fn (Employee $e) => $holiday->appliesToEmployee($e, $teamIds, $scope))->values();
     }
 
     private function applyForEmployee(Holiday $holiday, Employee $employee, string $date): void

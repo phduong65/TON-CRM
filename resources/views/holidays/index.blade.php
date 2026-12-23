@@ -90,7 +90,10 @@
                                     @if($h->applies_to_all)
                                         <span class="text-[10px] text-slate-400"><i class="bi bi-people mr-0.5"></i>Toàn công ty</span>
                                     @else
-                                        <span class="text-[10px] text-pcrm-600 dark:text-pcrm-400"><i class="bi bi-diagram-3 mr-0.5"></i>{{ $h->teams->pluck('name')->join(', ') ?: '—' }}</span>
+                                        <span class="text-[10px] text-pcrm-600 dark:text-pcrm-400"><i class="bi bi-diagram-3 mr-0.5"></i>{{ $h->teams->map(function ($t) use ($h) {
+                                            $n = $h->employees->where('team_id', $t->id)->count();
+                                            return $n > 0 ? "{$t->name} ({$n} NV)" : $t->name;
+                                        })->join(', ') ?: '—' }}</span>
                                     @endif
                                 </div>
                             </td>
@@ -128,6 +131,7 @@
                                         "is_active"      => (bool) $h->is_active,
                                         "applies_to_all" => (bool) $h->applies_to_all,
                                         "team_ids"       => $h->teams->pluck("id")->values(),
+                                        "employee_ids"   => $h->employees->pluck("id")->values(),
                                     ]) }})'
                                             class="btn-ghost btn-sm text-amber-600 dark:text-amber-400" title="Sửa">
                                         <i class="bi bi-pencil"></i>
@@ -210,6 +214,7 @@ function updateHolidayCounts(prefix) {
 
     const counterEl = document.getElementById(prefix + 'SelectedCount');
     if (counterEl) counterEl.textContent = totalSelected;
+    updateHolidayEmployeeCounts(prefix);
 
     const branchCards = wrap.querySelectorAll('[data-branch-card]');
     branchCards.forEach(function (card) {
@@ -235,6 +240,31 @@ function updateHolidayCounts(prefix) {
             masterCb.indeterminate = (bChecked > 0 && bChecked < bTeams.length);
         }
     });
+}
+
+// Hiện danh sách nhân viên của các bộ phận đang chọn; bỏ tick nhân viên của bộ phận không còn chọn.
+function updateHolidayEmployeeCounts(prefix) {
+    const teamsWrap = document.getElementById(prefix + 'HolidayTeamsWrap');
+    const empWrap = document.getElementById(prefix + 'HolidayEmployeesWrap');
+    if (!teamsWrap || !empWrap) return;
+
+    const selected = new Set();
+    teamsWrap.querySelectorAll('input.holiday-team-cb:checked').forEach(function (cb) { selected.add(cb.value); });
+
+    let anyVisible = false;
+    empWrap.querySelectorAll('details.holiday-emp-group').forEach(function (group) {
+        const on = selected.has(group.dataset.team);
+        group.classList.toggle('hidden', !on);
+        if (on) anyVisible = true;
+
+        const cbs = group.querySelectorAll('input.holiday-emp-cb');
+        if (!on) cbs.forEach(function (cb) { cb.checked = false; });
+
+        const picked = group.querySelectorAll('input.holiday-emp-cb:checked').length;
+        const badge = group.querySelector('.holiday-emp-count');
+        if (badge) badge.textContent = picked > 0 ? picked + '/' + cbs.length + ' nhân viên' : 'Cả bộ phận (' + cbs.length + ')';
+    });
+    empWrap.classList.toggle('hidden', !anyVisible);
 }
 
 function onHolidayTeamChange(checkbox, prefix) {
@@ -289,8 +319,17 @@ function openEditHolidayModal(data) {
         cb.checked = teamIds.includes(String(cb.value));
         updateTeamChipUI(cb);
     });
+    // Tick nhân viên TRƯỚC khi đếm, vì updateHolidayCounts bỏ tick nhân viên của bộ phận không chọn.
+    const empIds = (data.employee_ids || []).map(String);
+    document.querySelectorAll('.edit-holiday-emp').forEach(function (cb) {
+        cb.checked = empIds.includes(String(cb.value));
+    });
     toggleHolidayScope('edit');
     updateHolidayCounts('edit');
+    // Mở sẵn nhóm có nhân viên được chọn.
+    document.querySelectorAll('#editHolidayEmployeesWrap details.holiday-emp-group').forEach(function (g) {
+        if (g.querySelector('input.holiday-emp-cb:checked')) g.open = true;
+    });
 
     openModal('editHolidayModal');
 }
