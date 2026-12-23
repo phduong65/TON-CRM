@@ -220,21 +220,26 @@
                     deleteEmployeeTS.clear();
                 };
 
+                // Luôn tìm radio TRONG form xoá: modal "Xuất Excel" cùng trang cũng dùng name="range_type"
+                // (mặc định chọn "week"), nếu query toàn document sẽ lấy nhầm radio của modal đó.
+                var deleteSchedForm = document.getElementById('deleteShiftScheduleForm');
+                function deleteSchedChecked(name) {
+                    return deleteSchedForm.querySelector('input[name="' + name + '"]:checked').value;
+                }
+
                 window.deleteSchedToggleScope = function () {
-                    var scope = document.querySelector('input[name="scope"]:checked').value;
+                    var scope = deleteSchedChecked('scope');
                     document.getElementById('deleteSchedScopeEmployee').classList.toggle('hidden', scope !== 'employee');
                     document.getElementById('deleteSchedScopeTeam').classList.toggle('hidden', scope !== 'team');
                 };
 
                 window.deleteSchedToggleRange = function () {
-                    var rangeType = document.querySelector('input[name="range_type"]:checked').value;
+                    var rangeType = deleteSchedChecked('range_type');
                     document.getElementById('deleteSchedRangeDay').classList.toggle('hidden', rangeType !== 'day');
                     document.getElementById('deleteSchedRangeMonth').classList.toggle('hidden', rangeType !== 'month');
                     document.getElementById('deleteSchedRangeRange').classList.toggle('hidden', rangeType !== 'range');
                     document.getElementById('deleteSchedRangeAll').classList.toggle('hidden', rangeType !== 'all');
                 };
-
-                var deleteSchedForm = document.getElementById('deleteShiftScheduleForm');
 
                 // Global admin.blade.php dùng capture-phase submit listener để disable nút
                 // ngay khi sự kiện 'submit' fire — chạy TRƯỚC handler này (bubble-phase).
@@ -249,8 +254,8 @@
                 }
 
                 deleteSchedForm.addEventListener('submit', function (e) {
-                    var scope = document.querySelector('input[name="scope"]:checked').value;
-                    var rangeType = document.querySelector('input[name="range_type"]:checked').value;
+                    var scope = deleteSchedChecked('scope');
+                    var rangeType = deleteSchedChecked('range_type');
 
                     if (scope === 'employee' && deleteEmployeeTS.items.length === 0) {
                         e.preventDefault();
