@@ -6,8 +6,10 @@ use App\Models\Branch;
 use App\Models\Holiday;
 use App\Models\Team;
 use App\Services\HolidayApplicationService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class HolidaysController extends Controller
 {
@@ -51,34 +53,61 @@ class HolidaysController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $this->validateHoliday($request);
+        $validated = $this->validateHoliday($request, null, true);
 
-        $holiday = DB::transaction(function () use ($request, $validated) {
-            $holiday = Holiday::create([
-                'date'           => $validated['date'],
-                'name'           => $validated['name'],
-                'applies_to_all' => $validated['applies_to_all'],
-                'is_paid'        => $request->boolean('is_paid', true),
-                'bonus_amount'   => $validated['bonus_amount'] ?? null,
-                'is_active'      => $request->boolean('is_active', true),
-                'created_by'     => auth()->id(),
+        // Khoảng ngày: "date_to" bỏ trống / bằng "date" -> 1 ngày; ngược lại mỗi ngày trong khoảng
+        // là 1 bản ghi riêng (mỗi ngày độc lập để sửa/tắt/áp dụng lại riêng được).
+        $start = Carbon::parse($validated['date'])->startOfDay();
+        $end   = !empty($validated['date_to']) ? Carbon::parse($validated['date_to'])->startOfDay() : $start->copy();
+        $dates = collect();
+        for ($d = $start->copy(); $d->lte($end); $d->addDay()) {
+            $dates->push($d->toDateString());
+        }
+        $total = $dates->count();
+
+        $taken = Holiday::whereIn('date', $dates->all())->pluck('date')
+            ->map(fn ($d) => $d->format('d/m/Y'))->all();
+        if ($taken) {
+            throw ValidationException::withMessages([
+                'date' => 'Các ngày đã có trong danh sách nghỉ lễ: ' . implode(', ', $taken) . '.',
             ]);
+        }
 
-            if (!$validated['applies_to_all']) {
-                $holiday->teams()->sync($validated['team_ids']);
-            }
+        $holidays = DB::transaction(function () use ($request, $validated, $dates, $total) {
+            return $dates->values()->map(function (string $date, int $i) use ($request, $validated, $total) {
+                $holiday = Holiday::create([
+                    'date'           => $date,
+                    'name'           => $total > 1 ? $validated['name'] . ' (ngày ' . ($i + 1) . '/' . $total . ')' : $validated['name'],
+                    'applies_to_all' => $validated['applies_to_all'],
+                    'is_paid'        => $request->boolean('is_paid', true),
+                    'bonus_amount'   => $validated['bonus_amount'] ?? null,
+                    'is_active'      => $request->boolean('is_active', true),
+                    'created_by'     => auth()->id(),
+                ]);
 
-            return $holiday;
+                if (!$validated['applies_to_all']) {
+                    $holiday->teams()->sync($validated['team_ids']);
+                }
+
+                return $holiday;
+            });
         });
 
         // Tự huỷ ca + tạo bản ghi chấm công nghỉ lễ cho khối được nghỉ.
-        app(HolidayApplicationService::class)->apply($holiday);
+        $service = app(HolidayApplicationService::class);
+        foreach ($holidays as $holiday) {
+            $service->apply($holiday);
 
-        activity()->causedBy(auth()->user())->performedOn($holiday)->inLog('holiday')
-            ->withProperties(['name' => $holiday->name, 'date' => $holiday->date->toDateString()])
-            ->log("Thêm ngày nghỉ lễ {$holiday->name}");
+            activity()->causedBy(auth()->user())->performedOn($holiday)->inLog('holiday')
+                ->withProperties(['name' => $holiday->name, 'date' => $holiday->date->toDateString()])
+                ->log("Thêm ngày nghỉ lễ {$holiday->name}");
+        }
 
-        return redirect()->route('holidays.index')->with('success', 'Đã thêm ngày nghỉ lễ và áp dụng cho khối được nghỉ!');
+        $msg = $total > 1
+            ? "Đã thêm {$total} ngày nghỉ lễ và áp dụng cho khối được nghỉ!"
+            : 'Đã thêm ngày nghỉ lễ và áp dụng cho khối được nghỉ!';
+
+        return redirect()->route('holidays.index')->with('success', $msg);
     }
 
     public function update(Request $request, Holiday $holiday)
@@ -126,9 +155,17 @@ class HolidaysController extends Controller
     /**
      * Validate + chuẩn hoá phạm vi. Nếu KHÔNG áp dụng toàn bộ thì bắt buộc chọn ít nhất 1 bộ phận.
      */
-    private function validateHoliday(Request $request, ?int $ignoreId = null): array
+    private function validateHoliday(Request $request, ?int $ignoreId = null, bool $allowRange = false): array
     {
+        $rangeRules = [];
+        if ($allowRange) {
+            $ts = strtotime((string) $request->input('date'));
+            $rangeRules['date_to'] = 'nullable|date|after_or_equal:date'
+                . ($ts ? '|before_or_equal:' . date('Y-m-d', strtotime('+30 days', $ts)) : '');
+        }
+
         $validated = $request->validate([
+            ...$rangeRules,
             'date'           => 'required|date|unique:holidays,date' . ($ignoreId ? ",$ignoreId" : ''),
             'name'           => 'required|string|max:150',
             'applies_to_all' => 'required|boolean',
@@ -139,6 +176,8 @@ class HolidaysController extends Controller
             'is_active'      => 'boolean',
         ], [
             'date.unique' => 'Ngày này đã có trong danh sách nghỉ lễ.',
+            'date_to.after_or_equal'  => 'Đến ngày phải sau hoặc bằng Từ ngày.',
+            'date_to.before_or_equal' => 'Khoảng ngày tối đa 31 ngày.',
         ]);
 
         $validated['applies_to_all'] = $request->boolean('applies_to_all');

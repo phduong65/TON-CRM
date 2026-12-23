@@ -70,6 +70,46 @@ class HolidaysTest extends TestCase
         $this->assertDatabaseHas('holidays', ['date' => '2026-09-02', 'name' => 'Quốc khánh', 'is_paid' => true]);
     }
 
+    public function test_manager_can_create_holiday_range(): void
+    {
+        $response = $this->actingAs($this->manager)->post(route('holidays.store'), [
+            'date'           => '2027-02-05',
+            'date_to'        => '2027-02-09',
+            'name'           => 'Nghỉ Tết',
+            'applies_to_all' => '1',
+            'is_paid'        => '1',
+        ]);
+
+        $response->assertRedirect(route('holidays.index'));
+        $this->assertSame(5, Holiday::whereBetween('date', ['2027-02-05', '2027-02-09'])->where('is_paid', true)->count());
+        $this->assertDatabaseHas('holidays', ['date' => '2027-02-05', 'name' => 'Nghỉ Tết (ngày 1/5)']);
+        $this->assertDatabaseHas('holidays', ['date' => '2027-02-09', 'name' => 'Nghỉ Tết (ngày 5/5)']);
+    }
+
+    public function test_range_with_existing_date_creates_nothing(): void
+    {
+        Holiday::create(['date' => '2027-02-07', 'name' => 'Có sẵn', 'is_paid' => true]);
+
+        $response = $this->actingAs($this->manager)->post(route('holidays.store'), [
+            'date' => '2027-02-05', 'date_to' => '2027-02-09', 'name' => 'Nghỉ Tết',
+            'applies_to_all' => '1', 'is_paid' => '1',
+        ]);
+
+        $response->assertSessionHasErrors('date');
+        $this->assertSame(1, Holiday::count());
+    }
+
+    public function test_range_end_before_start_or_over_31_days_is_rejected(): void
+    {
+        $base = ['date' => '2027-02-05', 'name' => 'X', 'applies_to_all' => '1', 'is_paid' => '1'];
+
+        $this->actingAs($this->manager)->post(route('holidays.store'), $base + ['date_to' => '2027-02-01'])
+            ->assertSessionHasErrors('date_to');
+        $this->actingAs($this->manager)->post(route('holidays.store'), $base + ['date_to' => '2027-04-01'])
+            ->assertSessionHasErrors('date_to');
+        $this->assertSame(0, Holiday::count());
+    }
+
     public function test_manager_can_update_holiday(): void
     {
         $holiday = Holiday::create(['date' => '2026-01-01', 'name' => 'Tết dương lịch', 'is_paid' => true]);

@@ -37,10 +37,21 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="form-label flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
-                                <i class="bi bi-calendar-event text-pcrm-600 dark:text-pcrm-400"></i> Ngày áp dụng <span class="text-red-500">*</span>
+                                <i class="bi bi-calendar-event text-pcrm-600 dark:text-pcrm-400"></i> Từ ngày <span class="text-red-500">*</span>
                             </label>
                             <input type="date" name="date" class="form-input text-sm font-medium mt-1" value="{{ old('date') }}" required>
                             @error('date') <p class="form-error">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="form-label flex items-center justify-between font-medium text-slate-700 dark:text-slate-300">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="bi bi-calendar-range text-pcrm-600 dark:text-pcrm-400"></i> Đến ngày
+                                </span>
+                                <span class="text-[11px] text-slate-400 font-normal">Để trống = 1 ngày</span>
+                            </label>
+                            <input type="date" name="date_to" class="form-input text-sm font-medium mt-1" value="{{ old('date_to') }}">
+                            <p class="text-[11px] text-slate-400 mt-1">Mỗi ngày trong khoảng (tối đa 31 ngày) tạo thành 1 ngày nghỉ riêng, cùng cấu hình bên dưới.</p>
+                            @error('date_to') <p class="form-error">{{ $message }}</p> @enderror
                         </div>
                         <div>
                             <label class="form-label flex items-center justify-between font-medium text-slate-700 dark:text-slate-300">
