@@ -11,12 +11,26 @@ class RestaurantOperationShiftsSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_seeds_ten_shifts_and_is_idempotent(): void
+    public function test_seeds_twelve_shifts_and_is_idempotent(): void
     {
         $this->seed(RestaurantOperationShiftsSeeder::class);
         $this->seed(RestaurantOperationShiftsSeeder::class);
 
-        $this->assertSame(10, Shift::count());
+        $this->assertSame(12, Shift::count());
+    }
+
+    public function test_small_split_shifts_sum_to_one_workday(): void
+    {
+        $this->seed(RestaurantOperationShiftsSeeder::class);
+
+        $a = Shift::where('code', 'CANGAY-1216')->firstOrFail();
+        $b = Shift::where('code', 'CANGAY-1800')->firstOrFail();
+
+        $this->assertSame(240, $a->durationMinutes());
+        $this->assertSame(360, $b->durationMinutes());
+        $this->assertTrue($b->is_overnight);
+        // Hai ca nhỏ cộng lại đúng 1 công (4/10 + 6/10), không phải 2 công.
+        $this->assertEqualsWithDelta(1.0, $a->durationMinutes() / 60 / $a->standardWorkHours() + $b->durationMinutes() / 60 / $b->standardWorkHours(), 0.001);
     }
 
     public function test_overnight_flags_split_break_and_part_time(): void

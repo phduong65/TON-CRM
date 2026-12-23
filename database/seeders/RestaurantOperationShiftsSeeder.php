@@ -6,7 +6,7 @@ use App\Models\Shift;
 use Illuminate\Database\Seeder;
 
 /**
- * 10 mẫu ca cho đợt vận hành mới của nhà hàng (Bếp / Bar / Sảnh / Tạp vụ).
+ * 12 mẫu ca cho đợt vận hành mới của nhà hàng (Bếp / Bar / Sảnh / Tạp vụ).
  *
  * Chạy: php artisan db:seed --class=RestaurantOperationShiftsSeeder
  * Idempotent: khớp theo `code`, chạy lại sẽ cập nhật chứ không tạo trùng.
@@ -92,6 +92,21 @@ class RestaurantOperationShiftsSeeder extends Seeder
                 'code' => 'CANGAY-1022', 'name' => 'Ca gãy 10:00–22:00 (nghỉ 15:00–17:00)',
                 'start_time' => '10:00', 'end_time' => '22:00',
                 'break_minutes' => 120, 'break_start_time' => '15:00', 'standard_work_hours' => 10,
+                'color' => '#7c3aed',
+            ],
+
+            // ── Ca gãy tách 2 ca nhỏ: 12–16 & 18–00 (tím) ────────────────────
+            // Xếp CẢ HAI ca nhỏ cho cùng 1 nhân viên cùng ngày (2 lượt chấm công/ngày).
+            // standard_work_hours = 10 (tổng giờ công cả ngày) cho CẢ HAI ca: 4/10 + 6/10 = 1 công/ngày.
+            // Nếu để mỗi ca = giờ thực của nó (4 và 6) thì ngày đó bị tính 2 công.
+            [
+                'code' => 'CANGAY-1216', 'name' => 'Ca gãy nhỏ 12:00–16:00 (buổi 1)',
+                'start_time' => '12:00', 'end_time' => '16:00', 'standard_work_hours' => 10,
+                'color' => '#7c3aed',
+            ],
+            [
+                'code' => 'CANGAY-1800', 'name' => 'Ca gãy nhỏ 18:00–00:00 (buổi 2, qua đêm)',
+                'start_time' => '18:00', 'end_time' => '00:00', 'is_overnight' => true, 'standard_work_hours' => 10,
                 'color' => '#7c3aed',
             ],
 
