@@ -158,6 +158,44 @@ class AccountLockTest extends StaffAccountTestCase
         $this->assertRevoked($e->user);
     }
 
+    public function test_resigned_employee_can_be_rehired_but_account_stays_locked(): void
+    {
+        $e = $this->activeStaff();
+        $this->actingAs($this->hr)->post(route('hr-profiles.resign', $e), ['reason' => 'Nghỉ việc'])->assertRedirect();
+        $this->assertFalse($e->fresh()->is_active);
+        $this->assertNotNull($e->fresh()->resigned_on);
+
+        // Trang danh sách vẫn hiển thị được (có nút "Cho đi làm lại" trong modal hồ sơ).
+        $this->actingAs($this->hr)->get(route('employees.index', ['status' => '0']))->assertOk()->assertSee('Cho đi làm lại');
+
+        $this->actingAs($this->hr)->post(route('hr-profiles.rehire', $e), ['reason' => 'Quay lại làm'])
+            ->assertRedirect(route('employees.index'))
+            ->assertSessionHas('success');
+
+        $e->refresh();
+        $this->assertTrue($e->is_active);
+        $this->assertNull($e->resigned_on);
+        // Tài khoản không tự mở khoá.
+        $this->assertSame('inactive', $e->user->fresh()->status);
+        $this->assertDatabaseHas('activity_log', ['description' => 'rehired_employee', 'subject_id' => $e->id]);
+    }
+
+    public function test_rehire_requires_reason_and_permission_and_is_idempotent(): void
+    {
+        $e = $this->activeStaff();
+        $this->actingAs($this->hr)->post(route('hr-profiles.resign', $e), ['reason' => 'x'])->assertRedirect();
+
+        $this->actingAs($this->hr)->post(route('hr-profiles.rehire', $e), [])->assertSessionHasErrors('reason');
+        $this->assertFalse($e->fresh()->is_active);
+
+        $this->actingAs(\App\Models\User::factory()->create())->post(route('hr-profiles.rehire', $e), ['reason' => 'x'])->assertForbidden();
+        $this->assertFalse($e->fresh()->is_active);
+
+        $this->actingAs($this->hr)->post(route('hr-profiles.rehire', $e), ['reason' => 'ok']);
+        $this->actingAs($this->hr)->post(route('hr-profiles.rehire', $e), ['reason' => 'ok'])->assertSessionHas('warning');
+        $this->assertSame(1, \Spatie\Activitylog\Models\Activity::where('description', 'rehired_employee')->count());
+    }
+
     public function test_deleting_or_marking_an_employee_resigned_revokes_sessions(): void
     {
         $this->permission('delete-employees');

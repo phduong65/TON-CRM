@@ -70,7 +70,8 @@
         </div>
     </div>
     <footer class="pcrm-modal-footer" data-modal-footer>
-        <div class="flex-1">@if(!$isCreate && $employee->is_active && auth()->user()->can('edit-hr-profiles'))<button type="button" class="btn-secondary text-red-700 dark:text-red-300" onclick="openModal('resign-{{ $employee->id }}')">Cho nghỉ việc…</button>@endif</div>
+        <div class="flex-1">@if(!$isCreate && $employee->is_active && auth()->user()->can('edit-hr-profiles'))<button type="button" class="btn-secondary text-red-700 dark:text-red-300" onclick="openModal('resign-{{ $employee->id }}')">Cho nghỉ việc…</button>@endif
+            @if(!$isCreate && !$employee->is_active && auth()->user()->can('edit-hr-profiles'))<button type="button" class="btn-secondary text-emerald-700 dark:text-emerald-300" onclick="openModal('rehire-{{ $employee->id }}')">Cho đi làm lại…</button>@endif</div>
         <button type="button" class="btn-secondary" onclick="closeModal('{{ $modalId }}')">Hủy</button><button class="btn-primary" type="submit">{{ $isCreate ? 'Tạo hồ sơ' : 'Lưu thay đổi' }}</button>
     </footer>
 </form>
@@ -85,6 +86,19 @@
         <label class="form-label" for="resign-{{ $employee->id }}-reason">Lý do nghỉ việc *</label><textarea class="form-input" name="reason" id="resign-{{ $employee->id }}-reason" required maxlength="500">{{ old('_modal') === 'resign-'.$employee->id ? old('reason') : '' }}</textarea>
     </div>
     <footer class="pcrm-modal-footer" data-modal-footer><button type="button" class="btn-secondary" onclick="closeModal('resign-{{ $employee->id }}')">Hủy</button><button type="submit" class="btn-danger">Xác nhận nghỉ việc</button></footer>
+</form>
+@include('hr.partials.modal-end')
+@endif
+@if(!$isCreate && !$employee->is_active && auth()->user()->can('edit-hr-profiles'))
+@include('hr.partials.modal-start', ['modalId' => 'rehire-'.$employee->id, 'modalTitle' => 'Cho đi làm lại · '.$employee->name])
+<form method="POST" action="{{ route('hr-profiles.rehire', $employee) }}" class="pcrm-modal-form">
+    @csrf<input type="hidden" name="_modal" value="rehire-{{ $employee->id }}">
+    <div class="pcrm-modal-body space-y-4" data-modal-body>
+        @include('hr.partials.errors', ['modalId' => 'rehire-'.$employee->id])
+        <p>Chuyển nhân viên về trạng thái đang làm, xoá ngày nghỉ việc{{ $employee->resigned_on ? ' ('.$employee->resigned_on->format('d/m/Y').')' : '' }}. Hồ sơ và lịch sử được giữ nguyên. Tài khoản đăng nhập và các ca đã hủy khi nghỉ việc <strong>không</strong> tự khôi phục.</p>
+        <label class="form-label" for="rehire-{{ $employee->id }}-reason">Lý do đi làm lại *</label><textarea class="form-input" name="reason" id="rehire-{{ $employee->id }}-reason" required maxlength="500">{{ old('_modal') === 'rehire-'.$employee->id ? old('reason') : '' }}</textarea>
+    </div>
+    <footer class="pcrm-modal-footer" data-modal-footer><button type="button" class="btn-secondary" onclick="closeModal('rehire-{{ $employee->id }}')">Hủy</button><button type="submit" class="btn-primary">Xác nhận đi làm lại</button></footer>
 </form>
 @include('hr.partials.modal-end')
 @endif

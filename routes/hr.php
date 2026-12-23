@@ -84,6 +84,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/hr-profiles/{employee}', [HrProfilesController::class, 'show'])->name('hr-profiles.show')->middleware('can:view-hr-profiles');
         Route::put('/hr-profiles/{employee}', [HrProfilesController::class, 'update'])->name('hr-profiles.update')->middleware('can:edit-hr-profiles');
         Route::post('/hr-profiles/{employee}/resign', [HrProfilesController::class, 'resign'])->name('hr-profiles.resign')->middleware('can:edit-hr-profiles');
+        Route::post('/hr-profiles/{employee}/rehire', [HrProfilesController::class, 'rehire'])->name('hr-profiles.rehire')->middleware('can:edit-hr-profiles');
         Route::post('/hr-profiles/{employee}/files', [HrEmployeeFilesController::class, 'store'])->name('hr-files.store')->middleware('can:edit-hr-profiles');
         Route::delete('/hr-files/{file}', [HrEmployeeFilesController::class, 'destroy'])->name('hr-files.destroy')->middleware('can:edit-hr-profiles');
         Route::get('/hr-contracts', [HrContractsController::class, 'index'])->name('hr-contracts.index')->middleware('can:view-employee-contracts');
