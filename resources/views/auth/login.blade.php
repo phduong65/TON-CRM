@@ -2,10 +2,7 @@
     use App\Support\LoginCatScene;
 
     $theme = $activeTheme ?? null;
-    $content = $theme['content'] ?? [];
     $festival = LoginCatScene::festival($theme);
-    // Lời chào trong theme hay mở đầu bằng emoji; trang này chỉ dùng phần chữ.
-    $greeting = trim(preg_replace('/^[^\p{L}\p{N}]+/u', '', $content['loginGreeting'] ?? '')) ?: 'Chào mừng trở lại';
 @endphp
 <!DOCTYPE html>
 <html lang="vi">
@@ -44,7 +41,7 @@
 
     <main id="loginCard" class="card">
         <div class="card-main">
-            <h1>{{ $greeting }}</h1>
+            <h1>Xin chào bạn</h1>
             @if (session('status'))
                 <p class="status" role="status">{{ session('status') }}</p>
             @endif

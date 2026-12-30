@@ -87,7 +87,7 @@ class QuocKhanhThemeRenderTest extends TestCase
         $response = $this->get(route('login'));
 
         $response->assertOk();
-        $response->assertSee('Chào mừng Quốc khánh 2/9');
+        $response->assertSee('<h1>Xin chào bạn</h1>', false);
         $response->assertSee('data-festival="quoc-khanh-2-9"', false);
     }
 

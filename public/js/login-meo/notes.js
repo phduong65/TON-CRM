@@ -62,6 +62,7 @@ export class Notes {
     ];
     const spots = [];
     let min = x0 - 10, max = x1 + 4;
+    if (this.h < 300) labels.length = 0; // cảnh thấp trên điện thoại: chỉ giữ khung, nhãn sẽ chồng nhau
     labels.forEach(([id, value, px, py, lx, ly], i) => {
       const text = wide ? `${id}  ${value}` : id, w = c.measureText(text).width + 12, left = i === 2;
       let x = left ? lx - w : lx;

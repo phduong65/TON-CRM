@@ -38,8 +38,7 @@ class HolidaySceneLoginTest extends TestCase
             foreach (['newYearCountdown', 'Hệ thống nội bộ', 'Dừng hình'] as $gone) {
                 $this->assertStringNotContainsString($gone, $html);
             }
-            preg_match('/<h1>(.*?)<\/h1>/s', $html, $heading);
-            $this->assertMatchesRegularExpression('/^[\p{L}\p{N}]/u', $heading[1], 'Lời chào không mở đầu bằng emoji');
+            $this->assertStringContainsString('<h1>Xin chào bạn</h1>', $html);
             $this->assertStringContainsString('id="loginForm"', $html);
             $this->assertStringNotContainsString('data-login-scene', $html, $theme->slug);
         }
