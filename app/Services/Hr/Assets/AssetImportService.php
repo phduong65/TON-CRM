@@ -7,7 +7,6 @@ use App\Models\Asset;
 use App\Models\AssetCategory;
 use App\Models\Branch;
 use App\Models\User;
-use App\Services\Hr\HrAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -30,7 +29,7 @@ class AssetImportService
 
     private const MAX_ERRORS = 20;
 
-    public function __construct(private readonly HrAccess $access, private readonly AssetAccess $scope) {}
+    public function __construct(private readonly AssetAccess $scope) {}
 
     public function import(User $actor, UploadedFile $file): int
     {
@@ -83,7 +82,7 @@ class AssetImportService
                 $errors[] = "Dòng {$line}: ".($branchCode !== '' ? "không có chi nhánh mã “{$data['branch_code']}”." : 'thiếu branch_code.');
                 continue;
             }
-            if (! $this->access->manages($actor, $branchId, 'create-assets')) {
+            if (! $this->scope->manages($actor, $branchId, 'create-assets')) {
                 $errors[] = "Dòng {$line}: chi nhánh không thuộc phạm vi quản lý.";
                 continue;
             }

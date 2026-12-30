@@ -20,7 +20,7 @@ abstract class Controller extends BaseController
                 'view-hr-profiles' => 'Xem hồ sơ HR trong phạm vi',
                 'edit-hr-profiles' => 'Cập nhật hồ sơ HR',
                 'view-sensitive-employee-data' => 'Xem dữ liệu nhân sự nhạy cảm',
-                'manage-hr-all-branches' => 'Phạm vi HR toàn hệ thống',
+                'manage-hr-all-branches' => 'Phạm vi HR và tài sản toàn hệ thống',
                 'view-hr-team' => 'Phạm vi HR chi nhánh của tài khoản',
             ],
             'Hợp đồng nhân viên' => [
@@ -28,7 +28,8 @@ abstract class Controller extends BaseController
                 'manage-employee-contracts' => 'Quản lý hợp đồng trong phạm vi',
             ],
             'Thiết bị, tài sản' => [
-                'view-assets' => 'Xem tài sản trong phạm vi',
+                'manage-assets-all-branches' => 'Phạm vi tài sản toàn hệ thống (không có quyền này thì chỉ chi nhánh của tài khoản)',
+                'view-assets' => 'Vào khu vực Tài sản và xem tài sản trong phạm vi',
                 'create-assets' => 'Thêm và nhập tài sản',
                 'edit-assets' => 'Sửa tài sản, nhóm, gia hạn',
                 'delete-assets' => 'Xoá tài sản',

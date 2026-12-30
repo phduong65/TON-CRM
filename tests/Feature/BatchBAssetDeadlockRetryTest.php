@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AssetAssignment;
 use App\Models\AssetHandoverDocument;
+use App\Services\Hr\Assets\AssetAccess;
 use App\Services\Hr\Assets\AssetHandoverService;
-use App\Services\Hr\HrAccess;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +21,7 @@ class BatchBAssetDeadlockRetryTest extends AssetTestCase
 
         // Dưới RefreshDatabase giao dịch ngoài đã lồng nên Laravel không tự retry: mô phỏng retry bằng savepoint
         // (cùng ngữ nghĩa: rollback phần đã ghi của lần hỏng rồi chạy lại cả callback).
-        $service = new class(app(HrAccess::class)) extends AssetHandoverService
+        $service = new class(app(AssetAccess::class)) extends AssetHandoverService
         {
             public int $runs = 0;
 

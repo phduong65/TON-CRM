@@ -58,7 +58,6 @@ class SidebarMenu
                     self::item('Hợp đồng', 'hr-contracts.index', 'bi-file-earmark-text', 'view-employee-contracts', ['hr-contracts.*', 'contract-templates.*']),
                     self::item('Kho tài liệu', 'hr-documents.index', 'bi-folder2-open', 'view-documents', ['hr-documents.*'], ['staff_open' => true, 'keywords' => 'SOP nội quy xác nhận']),
                     self::item('Truyền thông nội bộ', 'hr-announcements.index', 'bi-megaphone', 'view-announcements', ['hr-announcements.*'], ['staff_open' => true, 'keywords' => 'thông báo công ty']),
-                    self::item('Thiết bị, tài sản', 'assets.index', 'bi-pc-display', 'view-assets', ['assets.*'], ['keywords' => 'tài sản thiết bị laptop phần mềm bàn giao thu hồi khấu hao']),
                 ],
             ],
             [
@@ -159,6 +158,12 @@ class SidebarMenu
                     self::item('Loại thưởng', 'reward-types.index', 'bi-star', 'view-reward-types', ['reward-types*']),
                     self::item('Danh sách quy chế', 'regulations.index', 'bi-journal-check', 'view-regulations', ['regulations*'], ['keywords' => 'quy chế quy định']),
                     self::item('Danh mục thưởng', 'reward-categories.index', 'bi-folder-check', 'view-reward-categories', ['reward-categories*']),
+                ],
+            ],
+            [
+                'key' => 'assets', 'label' => 'Tài sản', 'icon' => 'bi-pc-display', 'section' => 'assets',
+                'items' => [
+                    self::item('Thiết bị, tài sản', 'assets.index', 'bi-pc-display', 'view-assets', ['assets.*'], ['keywords' => 'tài sản thiết bị laptop phần mềm bàn giao thu hồi khấu hao']),
                 ],
             ],
             [
@@ -377,7 +382,7 @@ class SidebarMenu
     public const MODULE_SESSION_KEY = 'nav_module';
 
     /**
-     * Module của thanh rail (sidebar desktop): Tổng quan | Của tôi | Thưởng phạt | Nhân sự | Hệ thống.
+     * Module của thanh rail (sidebar desktop): Tổng quan | Nhân sự | Của tôi | Thưởng phạt | Tài sản | Hệ thống.
      * Mỗi module = một nhóm các nhóm menu; module không còn mục nào (do quyền) thì không có.
      * Mục tự phục vụ (`both_areas`) từ mọi khu vực gom vào module "Của tôi"; module Nhân sự chỉ có khi
      * user có ít nhất một mục quản trị HR (không chỉ mục tự phục vụ).
@@ -404,9 +409,10 @@ class SidebarMenu
 
         $defs = [
             ['key' => 'home', 'label' => 'Tổng quan', 'icon' => 'bi-grid', 'groups' => array_values(array_filter($general, fn ($g) => $g['key'] === 'overview'))],
+            ['key' => 'hr', 'label' => 'Nhân sự', 'icon' => 'bi-people', 'groups' => $hasHr ? $hrGroups : []],
             ['key' => 'mine', 'label' => 'Của tôi', 'icon' => 'bi-person-circle', 'groups' => $mineGroups],
             ['key' => 'discipline', 'label' => 'Thưởng phạt', 'icon' => 'bi-trophy', 'groups' => array_values(array_filter($general, fn ($g) => $g['key'] !== 'overview'))],
-            ['key' => 'hr', 'label' => 'Nhân sự', 'icon' => 'bi-people', 'groups' => $hasHr ? $hrGroups : []],
+            ['key' => 'assets', 'label' => 'Tài sản', 'icon' => 'bi-pc-display', 'groups' => $bySection('assets')],
             ['key' => 'system', 'label' => 'Hệ thống', 'icon' => 'bi-gear', 'groups' => $bySection('system')],
         ];
 
@@ -435,7 +441,7 @@ class SidebarMenu
 
     /**
      * Khoá module đang chọn: module chứa trang hiện tại (mục `both_areas` nằm ở cả "Của tôi" lẫn Nhân sự nên
-     * ưu tiên module đã chọn gần nhất trong session); không có trang khớp thì lấy module gần nhất; mặc định module đầu.
+     * ưu tiên module đã chọn gần nhất trong session, chưa chọn thì "Của tôi"); không có trang khớp thì lấy module gần nhất; mặc định module đầu.
      *
      * @param  array<int, array<string, mixed>>  $modules  kết quả modules()
      */
@@ -451,7 +457,7 @@ class SidebarMenu
         }
 
         if ($active !== []) {
-            $selected = in_array($stored, $active, true) ? $stored : $active[0];
+            $selected = in_array($stored, $active, true) ? $stored : (in_array('mine', $active, true) ? 'mine' : $active[0]);
             if ($hasSession) {
                 request()->session()->put(self::MODULE_SESSION_KEY, $selected);
             }

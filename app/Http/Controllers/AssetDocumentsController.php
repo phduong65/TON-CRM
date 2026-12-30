@@ -6,13 +6,13 @@ use App\Models\AssetHandoverDocument;
 use App\Models\AssetAssignment;
 use App\Models\ContractCompanySetting;
 use App\Services\Hr\Assets\AssetValuationService;
-use App\Services\Hr\HrAccess;
+use App\Services\Hr\Assets\AssetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class AssetDocumentsController extends Controller
 {
-    public function photo(Request $request, AssetHandoverDocument $document, AssetAssignment $assignment, HrAccess $access)
+    public function photo(Request $request, AssetHandoverDocument $document, AssetAssignment $assignment, AssetAccess $access)
     {
         $access->employee($request->user(), $document->employee()->withTrashed()->first(), true);
         abort_unless($document->kind === 'return' && (int) $assignment->return_document_id === (int) $document->id && $assignment->return_photo_path, 404);
@@ -21,7 +21,7 @@ class AssetDocumentsController extends Controller
         return Storage::disk('local')->response($assignment->return_photo_path, null, ['X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function print(Request $request, AssetHandoverDocument $document, HrAccess $access, AssetValuationService $valuation)
+    public function print(Request $request, AssetHandoverDocument $document, AssetAccess $access, AssetValuationService $valuation)
     {
         // withTrashed: phiếu của nhân viên đã xoá mềm vẫn in lại được (phạm vi chi nhánh vẫn áp dụng).
         $access->employee($request->user(), $document->employee()->withTrashed()->first(), true);

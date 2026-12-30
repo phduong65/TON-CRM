@@ -3,7 +3,7 @@
 @section('title', $asset->code.' · Tài sản')
 @section('page-title', $asset->name)
 @section('page-subtitle', $asset->code.' · '.($asset->category?->name))
-@section('breadcrumb', 'Nhân sự / Thiết bị, tài sản / '.$asset->code)
+@section('breadcrumb', 'Tài sản / Thiết bị, tài sản / '.$asset->code)
 
 @section('page-actions')
 <a class="btn-secondary" href="{{ route('assets.index') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Về danh sách</a>

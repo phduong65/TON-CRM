@@ -3,7 +3,7 @@
 @section('title', 'Thiết bị, tài sản')
 @section('page-title', 'Thiết bị, tài sản')
 @section('page-subtitle', 'Quản lý thiết bị, phần mềm, người đang giữ và biên bản bàn giao')
-@section('breadcrumb', 'Nhân sự / Thiết bị, tài sản')
+@section('breadcrumb', 'Tài sản')
 
 @section('page-actions')
 @can('assign-assets')
@@ -154,7 +154,7 @@
                                         $holderActive = $holder && $holder->is_active && ! $holder->trashed();
                                         $holderClasses = 'inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium '.($holderActive ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200');
                                     @endphp
-                                    @canany(['view-employees', 'view-hr-profiles'])
+                                    @if(auth()->user()->can('access-hr') && auth()->user()->canAny(['view-employees', 'view-hr-profiles']))
                                         @if($holder && ! $holder->trashed())
                                             <a href="{{ route('employees.show', $holder) }}" data-employee-drawer class="{{ $holderClasses }} hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" title="Xem hồ sơ {{ $holder->name }}">
                                                 <i class="bi bi-person" aria-hidden="true"></i><span>{{ $holder->name }}</span><span class="opacity-75">· {{ $holderActive ? 'Đang làm' : 'Đã nghỉ' }}</span>
@@ -164,7 +164,7 @@
                                         @endif
                                     @else
                                         <span class="{{ $holderClasses }}"><i class="bi bi-person" aria-hidden="true"></i>{{ $holder?->name ?? 'Nhân viên không còn hoạt động' }} <span class="opacity-75">· {{ $holderActive ? 'Đang làm' : 'Đã nghỉ' }}</span></span>
-                                    @endcanany
+                                    @endif
                                 @empty
                                     <span class="text-xs text-slate-400">Chưa giao</span>
                                 @endforelse

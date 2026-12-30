@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AssetAssignment;
 use App\Models\AssetHandoverDocument;
 use App\Models\Employee;
+use App\Services\Hr\Assets\AssetAccess;
 use App\Services\Hr\Assets\AssetHandoverService;
 use App\Services\Hr\HrAccess;
 
@@ -61,11 +62,11 @@ class BatchBAssetOnboardingFixesTest extends AssetTestCase
         $first = app(AssetHandoverService::class)->handover($this->hr, $e, [$this->asset()->id], ['issued_on' => '2026-11-10', 'condition_out' => 'Tốt']);
 
         // Mô phỏng giao dịch song song: lần đầu lấy đúng số đã bị chiếm, các lần sau lấy số thật.
-        $service = new class(app(HrAccess::class), $first->doc_no) extends AssetHandoverService
+        $service = new class(app(AssetAccess::class), $first->doc_no) extends AssetHandoverService
         {
             public int $calls = 0;
 
-            public function __construct(HrAccess $access, private string $taken)
+            public function __construct(AssetAccess $access, private string $taken)
             {
                 parent::__construct($access);
             }
@@ -87,9 +88,9 @@ class BatchBAssetOnboardingFixesTest extends AssetTestCase
     {
         $e = $this->emp();
         $first = app(AssetHandoverService::class)->handover($this->hr, $e, [$this->asset()->id], ['issued_on' => '2026-11-10', 'condition_out' => 'Tốt']);
-        $service = new class(app(HrAccess::class), $first->doc_no) extends AssetHandoverService
+        $service = new class(app(AssetAccess::class), $first->doc_no) extends AssetHandoverService
         {
-            public function __construct(HrAccess $access, private string $taken)
+            public function __construct(AssetAccess $access, private string $taken)
             {
                 parent::__construct($access);
             }

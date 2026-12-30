@@ -44,7 +44,6 @@ class HrAccessGateTest extends TestCase
 
     /** Controller thuộc khu vực quản trị Nhân sự (tên ngắn). */
     private const HR_CONTROLLERS = [
-        'AssetCategoriesController', 'AssetDocumentsController', 'AssetHandoversController', 'AssetsController',
         'AttendanceAlertsController', 'AttendanceLocationsController', 'AttendanceLogsController', 'BranchesController',
         'ContractTemplatesController', 'EmployeesController', 'HolidaysController', 'HrHomeController',
         'HrAnnouncementsController', 'HrReceiptExportsController', 'HrContractsController', 'HrDashboardController',
@@ -95,7 +94,7 @@ class HrAccessGateTest extends TestCase
             'hr-document-matrix.index' => 'view-document-compliance', 'shifts.index' => 'view-shifts', 'holidays.index' => 'view-holidays',
             'attendance-logs.index' => 'view-attendance', 'attendance-locations.index' => 'view-attendance-locations',
             'attendance-alerts.index' => 'view-attendance-alerts', 'employees.index' => 'view-employees', 'teams.index' => 'view-teams',
-            'branches.index' => 'view-branches', 'positions.index' => 'view-positions', 'assets.index' => 'view-assets',
+            'branches.index' => 'view-branches', 'positions.index' => 'view-positions',
             'onboarding-templates.index' => 'manage-onboarding-templates', 'onboarding.index' => 'view-onboarding',
             'staff-accounts.index' => 'provision-staff-accounts', 'team-approvers.index' => 'manage-team-approvers',
             'timesheet-confirmations.index' => 'view-timesheet-confirmations', 'org-chart.index' => 'view-org-chart',

@@ -100,6 +100,9 @@
             </div>
         </div>
 
+        {{-- Các nhóm HR (Tổng quan HR, Hồ sơ & Tổ chức, Lương, BHXH, Tuyển dụng, Hội nhập, Đào tạo, Tài khoản) — cùng nguồn cấu hình với sidebar desktop; accordion thu/mở. --}}
+        @include('components.sidebar-menu', ['variant' => 'directory', 'sections' => ['hr'], 'excludeGroups' => ['shifts', 'attendance'], 'excludeItems' => ['users.index', 'roles.index']])
+
         {{-- Group 3: CA LÀM VIỆC --}}
         @canany(['view-own-schedule', 'view-shifts', 'view-shift-schedules', 'view-holidays', 'view-shift-coverage'])
         <div>
@@ -327,9 +330,6 @@
         </div>
         @endcanany
 
-        {{-- Các nhóm HR (Tổng quan HR, Hồ sơ & Tổ chức, Lương, BHXH, Tuyển dụng, Hội nhập, Đào tạo, Tài khoản) — cùng nguồn cấu hình với sidebar desktop; accordion thu/mở. --}}
-        @include('components.sidebar-menu', ['variant' => 'directory', 'sections' => ['hr'], 'excludeGroups' => ['shifts', 'attendance'], 'excludeItems' => ['users.index', 'roles.index']])
-
         {{-- Group 5: THƯỞNG PHẠT --}}
         <div>
             <div class="menu-category-head"><span class="menu-category-icon"><i class="bi bi-trophy-fill" aria-hidden="true"></i></span><span class="menu-category-name">Thưởng phạt</span><span class="menu-category-count" aria-hidden="true"></span><i class="bi bi-chevron-right menu-category-chevron" aria-hidden="true"></i></div>
@@ -468,6 +468,9 @@
             </div>
         </div>
         @endcanany
+
+        {{-- Tài sản: khu vực riêng, chỉ hiện khi có view-assets. --}}
+        @include('components.sidebar-menu', ['variant' => 'directory', 'sections' => ['assets']])
 
         {{-- Group 7: HỆ THỐNG --}}
         @canany(['manage-settings', 'view-activity-log', 'view-log-viewer'])

@@ -7,14 +7,13 @@ use App\Models\AssetAssignment;
 use App\Models\AssetHandoverDocument;
 use App\Models\Employee;
 use App\Models\User;
-use App\Services\Hr\HrAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AssetHandoverService
 {
-    public function __construct(private readonly HrAccess $access) {}
+    public function __construct(private readonly AssetAccess $access) {}
 
     /**
      * Lập phiếu bàn giao (thử lại tối đa 3 lần khi MySQL báo deadlock 1213): khoá nhân viên rồi các tài sản theo id tăng dần (tránh deadlock), kiểm tra, ghi.
@@ -45,7 +44,7 @@ class AssetHandoverService
                 $holders = $open->get($asset->id, collect());
                 if (! $this->access->manages($actor, $asset->branch_id, 'assign-assets')) {
                     $errors[] = "{$label}: không thuộc phạm vi được bàn giao.";
-                } elseif ((int) $asset->branch_id !== (int) $emp->branch_id && ! $actor->can('manage-hr-all-branches')) {
+                } elseif ((int) $asset->branch_id !== (int) $emp->branch_id && $this->access->branchIds($actor) !== null) {
                     $errors[] = "{$label}: khác chi nhánh với nhân viên nhận.";
                 } elseif (! in_array($asset->status, ['stock', 'in_use'], true)) {
                     $errors[] = "{$label}: đang ở trạng thái “{$asset->statusLabel()}”, không thể bàn giao.";

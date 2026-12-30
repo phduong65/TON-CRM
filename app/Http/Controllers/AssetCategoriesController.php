@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AssetCategoryRequest;
 use App\Models\AssetCategory;
-use App\Services\Hr\HrAccess;
+use App\Services\Hr\Assets\AssetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +16,7 @@ class AssetCategoriesController extends Controller
         return redirect()->route('assets.index', ['tab' => 'categories'])->with('success', $message);
     }
 
-    public function store(AssetCategoryRequest $request, HrAccess $access)
+    public function store(AssetCategoryRequest $request, AssetAccess $access)
     {
         $payload = $request->payload();
         abort_unless($access->manages($request->user(), $payload['branch_id'] ? (int) $payload['branch_id'] : null, 'edit-assets'), 403);
@@ -26,7 +26,7 @@ class AssetCategoriesController extends Controller
         return $this->back('Đã thêm nhóm tài sản.');
     }
 
-    public function update(AssetCategoryRequest $request, AssetCategory $category, HrAccess $access)
+    public function update(AssetCategoryRequest $request, AssetCategory $category, AssetAccess $access)
     {
         $payload = $request->payload();
         DB::transaction(function () use ($request, $category, $payload, $access) {
@@ -44,7 +44,7 @@ class AssetCategoriesController extends Controller
         return $this->back('Đã lưu nhóm tài sản.');
     }
 
-    public function destroy(Request $request, AssetCategory $category, HrAccess $access)
+    public function destroy(Request $request, AssetCategory $category, AssetAccess $access)
     {
         $blocked = false;
         DB::transaction(function () use ($request, $category, $access, &$blocked) {

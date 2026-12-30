@@ -55,6 +55,24 @@ Route::middleware('auth')->group(function () {
     Route::put('/onboarding-tasks/{task}/note', [OnboardingTasksController::class, 'note'])->name('onboarding-tasks.note')->middleware('can:complete-onboarding-tasks');
     Route::get('/my-onboarding', [MyOnboardingController::class, 'index'])->name('my-onboarding.index')->middleware('can:view-own-onboarding');
 
+    // Khu vực Tài sản: TÁCH KHỎI Nhân sự, KHÔNG cần access-hr. Chỉ xét bộ quyền *-assets; phạm vi chi nhánh do AssetAccess quyết định.
+    Route::get('/tai-san', [AssetsController::class, 'index'])->name('assets.index')->middleware('can:view-assets');
+    Route::get('/tai-san/export', [AssetsController::class, 'export'])->name('assets.export')->middleware('can:export-assets');
+    Route::get('/tai-san/import-template', [AssetsController::class, 'importTemplate'])->name('assets.import-template')->middleware('can:create-assets');
+    Route::post('/tai-san/import', [AssetsController::class, 'import'])->name('assets.import')->middleware('can:create-assets');
+    Route::post('/tai-san', [AssetsController::class, 'store'])->name('assets.store')->middleware('can:create-assets');
+    Route::get('/tai-san/{asset}', [AssetsController::class, 'show'])->name('assets.show')->middleware('can:view-assets');
+    Route::put('/tai-san/{asset}', [AssetsController::class, 'update'])->name('assets.update')->middleware('can:edit-assets');
+    Route::post('/tai-san/{asset}/renew', [AssetsController::class, 'renew'])->name('assets.renew')->middleware('can:edit-assets');
+    Route::delete('/tai-san/{asset}', [AssetsController::class, 'destroy'])->name('assets.destroy')->middleware('can:delete-assets');
+    Route::post('/asset-categories', [AssetCategoriesController::class, 'store'])->name('asset-categories.store')->middleware('can:edit-assets');
+    Route::put('/asset-categories/{category}', [AssetCategoriesController::class, 'update'])->name('asset-categories.update')->middleware('can:edit-assets');
+    Route::delete('/asset-categories/{category}', [AssetCategoriesController::class, 'destroy'])->name('asset-categories.destroy')->middleware('can:edit-assets');
+    Route::post('/asset-handovers', [AssetHandoversController::class, 'store'])->name('asset-handovers.store')->middleware('can:assign-assets');
+    Route::post('/asset-returns', [AssetHandoversController::class, 'return'])->name('asset-returns.store')->middleware('can:assign-assets');
+    Route::get('/asset-documents/{document}/print', [AssetDocumentsController::class, 'print'])->name('asset-documents.print')->middleware('can:view-assets');
+    Route::get('/asset-documents/{document}/photos/{assignment}', [AssetDocumentsController::class, 'photo'])->name('asset-documents.photo')->middleware('can:view-assets');
+
     // Khu vực QUẢN TRỊ Nhân sự: chỉ role có permission `access-hr` (admin, hr, director). Chặn cả URL (403), không chỉ ẩn menu.
     Route::middleware('can:access-hr')->group(function () {
         // Lối vào khu vực Nhân sự & Lương: đã chặn bằng access-hr; controller chọn trang đầu tiên user có quyền, 403 nếu không có mục nào.
@@ -128,22 +146,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/hr-announcements/{announcement}/send', [HrAnnouncementsController::class, 'send'])->name('hr-announcements.send')->middleware('can:send-announcements');
         Route::post('/hr-announcements/{announcement}/withdraw', [HrAnnouncementsController::class, 'withdraw'])->name('hr-announcements.withdraw')->middleware('can:send-announcements');
         Route::get('/hr-announcements/{announcement}/receipts-export', [HrReceiptExportsController::class, 'announcement'])->name('hr-announcements.export')->middleware('can:export-announcement-receipts');
-        Route::get('/tai-san', [AssetsController::class, 'index'])->name('assets.index')->middleware('can:view-assets');
-        Route::get('/tai-san/export', [AssetsController::class, 'export'])->name('assets.export')->middleware('can:export-assets');
-        Route::get('/tai-san/import-template', [AssetsController::class, 'importTemplate'])->name('assets.import-template')->middleware('can:create-assets');
-        Route::post('/tai-san/import', [AssetsController::class, 'import'])->name('assets.import')->middleware('can:create-assets');
-        Route::post('/tai-san', [AssetsController::class, 'store'])->name('assets.store')->middleware('can:create-assets');
-        Route::get('/tai-san/{asset}', [AssetsController::class, 'show'])->name('assets.show')->middleware('can:view-assets');
-        Route::put('/tai-san/{asset}', [AssetsController::class, 'update'])->name('assets.update')->middleware('can:edit-assets');
-        Route::post('/tai-san/{asset}/renew', [AssetsController::class, 'renew'])->name('assets.renew')->middleware('can:edit-assets');
-        Route::delete('/tai-san/{asset}', [AssetsController::class, 'destroy'])->name('assets.destroy')->middleware('can:delete-assets');
-        Route::post('/asset-categories', [AssetCategoriesController::class, 'store'])->name('asset-categories.store')->middleware('can:edit-assets');
-        Route::put('/asset-categories/{category}', [AssetCategoriesController::class, 'update'])->name('asset-categories.update')->middleware('can:edit-assets');
-        Route::delete('/asset-categories/{category}', [AssetCategoriesController::class, 'destroy'])->name('asset-categories.destroy')->middleware('can:edit-assets');
-        Route::post('/asset-handovers', [AssetHandoversController::class, 'store'])->name('asset-handovers.store')->middleware('can:assign-assets');
-        Route::post('/asset-returns', [AssetHandoversController::class, 'return'])->name('asset-returns.store')->middleware('can:assign-assets');
-        Route::get('/asset-documents/{document}/print', [AssetDocumentsController::class, 'print'])->name('asset-documents.print')->middleware('can:view-assets');
-        Route::get('/asset-documents/{document}/photos/{assignment}', [AssetDocumentsController::class, 'photo'])->name('asset-documents.photo')->middleware('can:view-assets');
         Route::get('/onboarding', [OnboardingController::class, 'index'])->name('onboarding.index')->middleware('can:view-onboarding');
         Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store')->middleware('can:start-onboarding');
         Route::put('/onboarding/{onboarding}', [OnboardingController::class, 'update'])->name('onboarding.update')->middleware('can:start-onboarding');

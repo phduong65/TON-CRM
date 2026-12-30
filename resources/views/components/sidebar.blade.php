@@ -24,7 +24,8 @@
         </a>
         <nav class="sidebar-rail-nav flex-1 min-h-0 space-y-1 overflow-y-auto px-2 py-3" aria-label="Khu vực chức năng">
             @foreach ($railModules as $module)
-                @if ($module['key'] === 'hr')
+                {{-- Nhân sự có menu riêng trong trang; Tài sản chỉ có một trang: cả hai là link thẳng. --}}
+                @if (in_array($module['key'], ['hr', 'assets'], true))
                     <a href="{{ $module['url'] }}" title="{{ $module['label'] }}" data-module="{{ $module['key'] }}"
                        @if ($module['key'] === $railCurrent) aria-current="page" data-active="true" @endif
                        class="sidebar-rail-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
@@ -168,7 +169,7 @@
         rail.addEventListener('click', function (event) {
             if (isDesktop.matches) return;
             const link = event.target.closest('a.sidebar-rail-btn');
-            if (link && link.dataset.active === 'true') {
+            if (link && link.dataset.module === 'hr' && link.dataset.active === 'true') {
                 event.preventDefault();
                 close();
                 toggleMobilePanel();

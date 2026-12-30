@@ -35,13 +35,13 @@ class SidebarRailTest extends TestCase
         return array_column(SidebarMenu::modules(SidebarMenu::forUser($user, '', '')), 'key');
     }
 
-    public function test_user_with_hr_gate_gets_hr_module_between_discipline_and_system(): void
+    public function test_user_with_hr_gate_gets_hr_module_right_after_overview(): void
     {
         $user = $this->grantHrAccess($this->userWith(['view-payroll', 'view-penalties', 'manage-settings']));
 
         $keys = $this->moduleKeys($user);
 
-        $this->assertSame(['home', 'discipline', 'hr', 'system'], array_values(array_intersect(['home', 'mine', 'discipline', 'hr', 'system'], $keys)));
+        $this->assertSame(['home', 'hr', 'discipline', 'system'], $keys);
     }
 
     public function test_self_service_items_live_in_mine_module_not_discipline(): void
@@ -55,6 +55,15 @@ class SidebarRailTest extends TestCase
         $this->assertContains('annual-leave.index', $mineRoutes);
         $discipline = collect($modules['discipline']['groups'])->flatMap(fn ($g) => $g['items'])->pluck('key')->all();
         $this->assertNotContains('annual-leave.index', $discipline);
+    }
+
+    public function test_shared_self_service_page_defaults_to_mine_module(): void
+    {
+        $user = $this->grantHrAccess($this->userWith(['view-payroll', 'view-annual-leave']));
+
+        $this->actingAs($user)->get(route('annual-leave.index'))->assertOk();
+
+        $this->assertSame('mine', session(SidebarMenu::MODULE_SESSION_KEY));
     }
 
     public function test_user_without_hr_admin_items_has_no_hr_module(): void

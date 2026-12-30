@@ -15,7 +15,6 @@ use App\Models\Employee;
 use App\Services\Hr\Assets\AssetAccess;
 use App\Services\Hr\Assets\AssetImportService;
 use App\Services\Hr\Assets\AssetValuationService;
-use App\Services\Hr\HrAccess;
 use App\Support\TableSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +60,7 @@ class AssetsController extends Controller
         return $query;
     }
 
-    public function index(Request $request, HrAccess $hr)
+    public function index(Request $request)
     {
         $user = $request->user();
         $tab = in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : 'list';
@@ -90,7 +89,7 @@ class AssetsController extends Controller
         $categories = AssetCategory::query()->with('branch:id,name')->withCount('assets')
             ->when($this->scope->branchIds($user) !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('branch_id')->orWhereIn('branch_id', $this->scope->branchIds($user))))
             ->orderBy('sort_order')->orderBy('name')->get();
-        $employees = $hr->employees($user)->orderBy('name')->get(['id', 'code', 'name', 'branch_id', 'team_id', 'employment_type', 'is_active']);
+        $employees = $this->scope->employees($user)->orderBy('name')->get(['id', 'code', 'name', 'branch_id', 'team_id', 'employment_type', 'is_active']);
 
         $data = compact('tab', 'branches', 'stats', 'recall', 'categories', 'employees');
         $data['columns'] = $this->columns($request);
@@ -174,10 +173,10 @@ class AssetsController extends Controller
         }
     }
 
-    public function store(AssetRequest $request, HrAccess $access)
+    public function store(AssetRequest $request)
     {
         $payload = $request->payload();
-        abort_unless($access->manages($request->user(), (int) $payload['branch_id'], 'create-assets'), 403);
+        abort_unless($this->scope->manages($request->user(), (int) $payload['branch_id'], 'create-assets'), 403);
         $this->assertCategoryFits($payload);
         if ($payload['status'] === 'in_use') {
             throw ValidationException::withMessages(['status' => 'Tài sản chỉ chuyển sang “Đang sử dụng” khi lập phiếu bàn giao.']);
@@ -188,13 +187,13 @@ class AssetsController extends Controller
         return redirect()->route('assets.index', ['tab' => 'list'])->with('success', "Đã thêm tài sản {$asset->code}.");
     }
 
-    public function update(AssetRequest $request, Asset $asset, HrAccess $access)
+    public function update(AssetRequest $request, Asset $asset)
     {
         $payload = $request->payload();
-        DB::transaction(function () use ($request, $asset, $payload, $access) {
+        DB::transaction(function () use ($request, $asset, $payload) {
             $record = Asset::lockForUpdate()->findOrFail($asset->id);
             $user = $request->user();
-            abort_unless($access->manages($user, (int) $record->branch_id, 'edit-assets') && $access->manages($user, (int) $payload['branch_id'], 'edit-assets'), 403);
+            abort_unless($this->scope->manages($user, (int) $record->branch_id, 'edit-assets') && $this->scope->manages($user, (int) $payload['branch_id'], 'edit-assets'), 403);
             $this->assertCategoryFits($payload);
 
             $open = $record->openAssignments()->count();
@@ -226,11 +225,11 @@ class AssetsController extends Controller
         return redirect()->route('assets.index', $request->only('tab'))->with('success', 'Đã lưu thay đổi tài sản.');
     }
 
-    public function renew(AssetRenewRequest $request, Asset $asset, HrAccess $access)
+    public function renew(AssetRenewRequest $request, Asset $asset)
     {
-        DB::transaction(function () use ($request, $asset, $access) {
+        DB::transaction(function () use ($request, $asset) {
             $record = Asset::lockForUpdate()->findOrFail($asset->id);
-            abort_unless($access->manages($request->user(), (int) $record->branch_id, 'edit-assets'), 403);
+            abort_unless($this->scope->manages($request->user(), (int) $record->branch_id, 'edit-assets'), 403);
             if (! $record->isDigital() || ! $record->renewal_cycle_months || in_array($record->status, ['disposed', 'lost'], true)) {
                 throw ValidationException::withMessages(['renewal' => 'Chỉ gia hạn được tài sản số còn hoạt động và đã khai báo chu kỳ gia hạn.']);
             }
@@ -244,12 +243,12 @@ class AssetsController extends Controller
         return redirect()->back()->with('success', 'Đã gia hạn, ngày gia hạn kế tiếp đã được cập nhật.');
     }
 
-    public function destroy(Request $request, Asset $asset, HrAccess $access)
+    public function destroy(Request $request, Asset $asset)
     {
         $blocked = false;
-        DB::transaction(function () use ($request, $asset, $access, &$blocked) {
+        DB::transaction(function () use ($request, $asset, &$blocked) {
             $record = Asset::lockForUpdate()->findOrFail($asset->id);
-            abort_unless($access->manages($request->user(), (int) $record->branch_id, 'delete-assets'), 403);
+            abort_unless($this->scope->manages($request->user(), (int) $record->branch_id, 'delete-assets'), 403);
             if ($record->openAssignments()->exists()) {
                 $blocked = true;
 
