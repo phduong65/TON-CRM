@@ -57,6 +57,15 @@
             margin-bottom: 0;
         }
 
+        /* Hai cột trên máy tính bảng dọc: nút hẹp nên bớt đệm để "Check-out" không xuống dòng. */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .dashboard-personal-attendance .quick-att-btn,
+            .dashboard-personal-attendance .quick-att-btn-done {
+                padding-inline: 8px;
+                white-space: nowrap;
+            }
+        }
+
         @media (min-width: 1024px) {
             .pcrm-page-head:has(+ .pcrm-page-content .dashboard-personal-layout) {
                 margin-bottom: 14px;
@@ -1536,10 +1545,10 @@
         <div class="dashboard-personal-main">
         <div class="rounded-2xl overflow-hidden dash-hero {{ $heroBgClass }} {{ $employee && $canCheckinAttendance ? 'dashboard-personal-has-attendance' : '' }}">
             <div class="relative px-4 py-4 md:px-10 md:py-10 overflow-hidden ">
-                <div class="relative grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+                <div class="relative grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
 
                     {{-- Identity --}}
-                    <div class="dashboard-personal-identity min-w-0 lg:col-span-2">
+                    <div class="dashboard-personal-identity min-w-0 md:only:col-span-2">
                         <x-mascot pose="welcome" :attendance-tree="$attendanceTree" class="dashboard-personal-mascot float-right ml-3 h-20 w-20 md:h-24 md:w-24" />
                         <p class="text-white/60 text-sm font-medium mb-1 flex items-center gap-1.5">
                             <i class="bi {{ $greetIcon }}"></i>
@@ -1584,7 +1593,7 @@
                     {{-- Chấm công nhanh — hoà chung một khối gradient với phần chào mừng --}}
                     @if ($employee)
                         @can('checkin-attendance')
-                            <div class="dashboard-personal-attendance lg:col-span-2">
+                            <div class="dashboard-personal-attendance min-w-0">
                                 <div class="flex items-center justify-between gap-3 mb-3">
                                     <div class="flex items-center gap-2 text-sm font-semibold text-white/90">
                                         <i class="bi bi-fingerprint"></i>
