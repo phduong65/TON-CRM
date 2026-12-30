@@ -18,9 +18,11 @@ export class Pixels {
     host.addEventListener('pointerdown', e => { const [x, y] = at(e); this.waves.push({ x, y, age: 0 }); this.wake(); });
   }
   resize() {
+    this.canvas.style.height = '0'; // không tự tính chính mình, nếu không thẻ co lại mà lớp này vẫn cao như cũ
     const k = Math.min(2, devicePixelRatio || 1), w = this.host.clientWidth, h = Math.max(this.host.clientHeight, this.rest ? this.host.scrollHeight : 0);
+    this.canvas.style.height = `${h}px`;
     if (w === this.w && h === this.h) return;
-    this.w = w; this.h = h; this.canvas.style.height = `${h}px`;
+    this.w = w; this.h = h;
     this.canvas.width = Math.round(w * k); this.canvas.height = Math.round(h * k); this.ctx.setTransform(k, 0, 0, k, 0, 0);
     this.cols = Math.ceil(w / this.cell); this.rows = Math.ceil(h / this.cell);
     this.heat = new Float32Array(this.cols * this.rows); this.damp = null;
