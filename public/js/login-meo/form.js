@@ -55,18 +55,28 @@
     const go = () => {
       if (submitted) return;
       submitted = true;
-      clearTimeout(locationTimer);
-      if (navigator.onLine) { form.submit(); return; }
-      setSending(false); say('Máy đang mất mạng. Kiểm tra kết nối rồi bấm Đăng nhập lại.');
+      clearTimeout(limit);
+      if (!navigator.onLine) { setSending(false); say('Máy đang mất mạng. Kiểm tra kết nối rồi bấm Đăng nhập lại.'); return; }
+      form.submit();
+      // Vẫn còn ở trang này sau 15 giây: trả nút lại để người dùng thử tiếp.
+      setTimeout(() => { setSending(false); say('Máy chủ chưa phản hồi. Thử bấm Đăng nhập lại, hoặc tải lại trang.'); }, 15000);
     };
-    // Thời gian chờ của Geolocation không bao gồm thời gian chờ người dùng cấp quyền.
-    const locationTimer = setTimeout(go, 5000);
-    if (!navigator.geolocation) { go(); return; }
-    navigator.geolocation.getCurrentPosition(pos => {
-      if (submitted) return;
-      $('loginLat').value = pos.coords.latitude; $('loginLng').value = pos.coords.longitude; go();
-    }, go, { enableHighAccuracy: true, timeout: 5000 });
+    // Vị trí chỉ để ghi nhật ký, không được giữ chân người dùng: có thì gửi kèm, quá 1,2 giây thì gửi luôn.
+    const limit = setTimeout(go, 1200);
+    locate().then(go);
   });
+
+  // Hỏi vị trí từ lúc bắt đầu gõ mật khẩu để tới khi bấm nút thường đã có sẵn.
+  let place = null;
+  function locate() {
+    return place ??= new Promise(done => {
+      if (!navigator.geolocation) { done(); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        $('loginLat').value = pos.coords.latitude; $('loginLng').value = pos.coords.longitude; done();
+      }, () => done(), { enableHighAccuracy: true, timeout: 8000 });
+    });
+  }
+  password.addEventListener('input', locate, { once: true });
 
   const dialog = $('contactHrModal');
   $('contactHrOpen').addEventListener('click', () => dialog.showModal());
