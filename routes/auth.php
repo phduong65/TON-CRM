@@ -31,3 +31,6 @@ Route::post('account-setup/{token}', [AccountSetupController::class, 'store'])->
 
 // Logout
 Route::post('logout', [LoginController::class, 'logout'])->name('logout');
+
+// Nằm ngoài nhóm guest vì admin đang đăng nhập cũng xem thử được trang đăng nhập theo theme.
+Route::get('login/weather', [LoginController::class, 'weather'])->middleware('throttle:30,1')->name('login.weather');

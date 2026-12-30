@@ -2,8 +2,8 @@
 export const G = { NONE: 0, DOT: 1, RING_S: 2, RING: 3, RING_CORE: 4, SQ: 5, SQ_CORE: 6, FULL: 7, X: 8, PLUS: 9, BIG: 10, SOLID: 11 };
 
 // Chỉ số màu trong texture lưới -> màu thật.
-export const C = { LIGHT: 0, MID: 1, DARK: 2, CLOUD: 3, HILL: 4, GROUND: 5, ACCENT: 6, MOON: 7, RED: 8, GOLD: 9, GREEN: 10, PINK: 11, ORANGE: 12, NAVY: 13, PURPLE: 14, TEAL: 15 };
-export const PALETTE = ['#FFFFFF', '#BDD0FB', '#173A9C', '#92B1F5', '#6C96F2', '#5F8DF0', '#FFF3C4', '#FFF3C4',
+export const C = { LIGHT: 0, MID: 1, BROWN: 2, CLOUD: 3, HILL: 4, GROUND: 5, ACCENT: 6, MOON: 7, RED: 8, GOLD: 9, GREEN: 10, PINK: 11, ORANGE: 12, NAVY: 13, PURPLE: 14, TEAL: 15 };
+export const PALETTE = ['#FFFFFF', '#BDD0FB', '#8A4F2D', '#92B1F5', '#6C96F2', '#5F8DF0', '#FFF3C4', '#FFF3C4',
   '#F0384A', '#FFD23F', '#35D69A', '#FFA3C7', '#FF8A1F', '#101D52', '#B79BFF', '#0E8F6E'];
 
 // Nền phẳng một màu như trang tham chiếu; vẫn giữ 4 nấc để đổi thành dải khi cần.

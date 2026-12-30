@@ -35,19 +35,18 @@ class NewYearSaigonLoginTest extends TestCase
         return $this->get(route('login'))->assertOk();
     }
 
-    public function test_solar_new_year_login_shows_the_new_year_cat_and_countdown(): void
+    public function test_solar_new_year_login_shows_the_new_year_cat_without_a_countdown(): void
     {
         $this->loginAt('2026-12-30 10:00:00')
             ->assertSee('data-festival="tet-duong-lich"', false)
-            ->assertSee('id="newYearCountdown" class="countdown" data-year="2027"', false)
+            ->assertDontSee('newYearCountdown', false)
             ->assertSee('id="loginForm"', false)
             ->assertSee('name="_token"', false);
     }
 
-    public function test_after_midnight_the_scene_still_welcomes_the_same_year(): void
+    public function test_after_midnight_the_scene_stays_until_the_theme_ends(): void
     {
-        $this->loginAt('2027-01-01 08:00:00')->assertSee('data-festival="tet-duong-lich"', false)
-            ->assertSee('data-year="2027"', false);
+        $this->loginAt('2027-01-01 08:00:00')->assertSee('data-festival="tet-duong-lich"', false);
     }
 
     public function test_scene_disappears_when_the_theme_ends(): void

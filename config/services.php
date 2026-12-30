@@ -41,6 +41,14 @@ return [
         'secret' => env('INTEGRATION_PENALTY_WEBHOOK_SECRET'),
     ],
 
+    // Thời tiết cho nền trang đăng nhập (MET Norway). Dịch vụ bắt buộc User-Agent ghi rõ nơi gọi.
+    'login_weather' => [
+        'url' => 'https://api.met.no/weatherapi/locationforecast/2.0/compact',
+        'user_agent' => 'hr.toncapital.net',
+        'lat' => 10.7769,
+        'lon' => 106.7009,
+    ],
+
     // Firebase Cloud Messaging — thông báo đẩy Chrome khi có Notification mới trong app.
     // Xem App\Services\PushNotificationService và .env.example để biết cách lấy các giá trị bên dưới.
 

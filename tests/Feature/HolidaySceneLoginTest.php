@@ -34,7 +34,12 @@ class HolidaySceneLoginTest extends TestCase
 
             $this->assertContains($theme->slug, LoginCatScene::FESTIVALS);
             $this->assertStringContainsString('data-festival="' . $theme->slug . '"', $html);
-            $this->assertStringContainsString('id="scenePause"', $html);
+            $this->assertStringContainsString('id="sceneClock"', $html);
+            foreach (['newYearCountdown', 'Hệ thống nội bộ', 'Dừng hình'] as $gone) {
+                $this->assertStringNotContainsString($gone, $html);
+            }
+            preg_match('/<h1>(.*?)<\/h1>/s', $html, $heading);
+            $this->assertMatchesRegularExpression('/^[\p{L}\p{N}]/u', $heading[1], 'Lời chào không mở đầu bằng emoji');
             $this->assertStringContainsString('id="loginForm"', $html);
             $this->assertStringNotContainsString('data-login-scene', $html, $theme->slug);
         }

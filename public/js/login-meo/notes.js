@@ -32,6 +32,7 @@ export class Notes {
   draw(player) {
     const { renderer: v, stage, mask, t, subject } = player, now = Notes.measure(mask, v.cols, v.rows, stage.wall), dt = t - this.t;
     this.clear();
+    this.tag = `rgb(${player.sky.base.map(a => Math.round(a * 140)).join(' ')})`;
     const jump = !this.box || !now || dt <= 0 || dt > .2, k = jump ? 1 : 1 - Math.exp(-dt / LAG);
     this.speed = jump ? 0 : this.speed + ((subject.x - this.x) / dt - this.speed) * k;
     this.t = t; this.x = subject.x;
@@ -66,12 +67,12 @@ export class Notes {
       let x = left ? lx - w : lx;
       if (x + w > limit) x = Math.min(x0 - 14 - w, limit - w);
       x = Math.max(6, x);
-      let y = Math.max(16, ly);
+      let y = Math.max(wide ? 16 : 72, ly);
       while (spots.some(([sx, sy, sw]) => Math.abs(sy - y) < 26 && x < sx + sw && sx < x + w)) y += 26; // không chồng nhãn
       spots.push([x, y, w]);
       c.lineWidth = 1; c.strokeStyle = '#ffffffb3';
       c.beginPath(); c.moveTo(px, py); c.lineTo(x > px ? x : x + w, y); c.stroke();
-      c.fillStyle = '#173a9c'; c.fillRect(x, y - 11, w, 22);
+      c.fillStyle = this.tag; c.fillRect(x, y - 11, w, 22);
       c.fillStyle = '#fff'; c.fillText(text, x + 6, y + .5);
       min = Math.min(min, x); max = Math.max(max, x + w);
     });

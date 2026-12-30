@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\LoginWeatherService;
 use App\Support\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,6 +14,12 @@ class LoginController extends Controller
     public function showLoginForm()
     {
         return view('auth.login');
+    }
+
+    /** Thời tiết cho nền động; null thì trang tự mô phỏng. */
+    public function weather(LoginWeatherService $service)
+    {
+        return response()->json(['weather' => $service->current()]);
     }
 
     public function login(Request $request)

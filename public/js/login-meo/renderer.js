@@ -69,8 +69,8 @@ export class Renderer {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     gl.useProgram(p);
     this.u = n => gl.getUniformLocation(p, n);
-    gl.uniform3fv(this.u('uPal'), PALETTE.flatMap(rgb));
-    gl.uniform3fv(this.u('uSky'), SKY.flatMap(rgb));
+    this.uPal = this.u('uPal'); this.uSky = this.u('uSky');
+    this.tint({ pal: PALETTE.map(rgb), sky: SKY.map(rgb) });
     this.uHorizon = this.u('uHorizon');
     gl.bindVertexArray(gl.createVertexArray());
     ['uGrid', 'uShift'].forEach((name, unit) => {
@@ -95,6 +95,11 @@ export class Renderer {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8I, this.cols, this.rows, 0, gl.RG_INTEGER, gl.BYTE, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, this.cols, this.rows, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, null);
+  }
+
+  // Đổi màu theo giờ và thời tiết: pal 16 màu, sky 4 nấc từ trên xuống.
+  tint({ pal, sky }) {
+    this.gl.uniform3fv(this.uPal, pal.flat()); this.gl.uniform3fv(this.uSky, sky.flat());
   }
 
   // ripple: { shift, hot: [x0,y0,x1,y1], reach } khi có tương tác, bỏ trống khi lưới đứng yên.

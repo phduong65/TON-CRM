@@ -51,12 +51,19 @@
     setSending(true);
     password.type = 'password'; // tránh trình duyệt nhớ mật khẩu như chữ thường
     eye.setAttribute('aria-pressed', 'false'); eye.classList.remove('is-on');
+    let submitted = false;
     const go = () => {
+      if (submitted) return;
+      submitted = true;
+      clearTimeout(locationTimer);
       if (navigator.onLine) { form.submit(); return; }
       setSending(false); say('Máy đang mất mạng. Kiểm tra kết nối rồi bấm Đăng nhập lại.');
     };
+    // Thời gian chờ của Geolocation không bao gồm thời gian chờ người dùng cấp quyền.
+    const locationTimer = setTimeout(go, 5000);
     if (!navigator.geolocation) { go(); return; }
     navigator.geolocation.getCurrentPosition(pos => {
+      if (submitted) return;
       $('loginLat').value = pos.coords.latitude; $('loginLng').value = pos.coords.longitude; go();
     }, go, { enableHighAccuracy: true, timeout: 5000 });
   });
@@ -64,17 +71,4 @@
   const dialog = $('contactHrModal');
   $('contactHrOpen').addEventListener('click', () => dialog.showModal());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-
-  const count = $('newYearCountdown');
-  if (count) {
-    const target = Date.parse(`${count.dataset.year}-01-01T00:00:00+07:00`), two = n => String(n).padStart(2, '0');
-    const tick = () => {
-      const s = Math.floor((target - Date.now()) / 1000), days = Math.floor(s / 86400);
-      count.hidden = s <= 0;
-      if (s <= 0) { clearInterval(timer); return; }
-      count.textContent = `Còn ${days ? `${days} ngày ` : ''}${two(Math.floor(s / 3600) % 24)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)} tới năm ${count.dataset.year}`;
-    };
-    const timer = setInterval(tick, 1000);
-    tick();
-  }
 })();

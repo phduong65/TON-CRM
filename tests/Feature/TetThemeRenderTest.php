@@ -85,7 +85,7 @@ class TetThemeRenderTest extends TestCase
         $response = $this->get(route('login'));
 
         $response->assertOk();
-        $response->assertSee('🧧 Chúc mừng năm mới');
+        $response->assertSee('Chúc mừng năm mới');
         $response->assertSee('data-festival="tet-nguyen-dan"', false);
     }
 

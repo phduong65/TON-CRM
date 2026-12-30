@@ -262,7 +262,7 @@ class ThemesAdminTest extends TestCase
         ]));
 
         $response->assertOk();
-        $response->assertSee('🎆 Chúc mừng năm mới');
+        $response->assertSee('Chúc mừng năm mới');
         $response->assertSee('data-festival="tet-duong-lich"', false);
     }
 }

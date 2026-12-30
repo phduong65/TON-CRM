@@ -1,10 +1,11 @@
 @php
     use App\Support\LoginCatScene;
-    use App\Support\NewYearSaigonScene;
 
     $theme = $activeTheme ?? null;
     $content = $theme['content'] ?? [];
     $festival = LoginCatScene::festival($theme);
+    // Lời chào trong theme hay mở đầu bằng emoji; trang này chỉ dùng phần chữ.
+    $greeting = trim(preg_replace('/^[^\p{L}\p{N}]+/u', '', $content['loginGreeting'] ?? '')) ?: 'Chào mừng trở lại';
 @endphp
 <!DOCTYPE html>
 <html lang="vi">
@@ -19,7 +20,7 @@
     <script type="importmap">{!! json_encode(LoginCatScene::importMap(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
 </head>
 <body>
-    <section id="loginStage" class="stage" data-festival="{{ $festival }}" aria-label="Giới thiệu TonHRM">
+    <section id="loginStage" class="stage" data-festival="{{ $festival }}" data-weather="{{ route('login.weather') }}" aria-label="Giới thiệu TonHRM">
         <img class="stage-still" src="{{ asset('assets/images/login-meo.webp') }}" alt="" loading="lazy">
         <canvas id="loginCanvas" aria-hidden="true"></canvas>
         <canvas id="loginNotes" class="stage-notes" aria-hidden="true"></canvas>
@@ -29,20 +30,21 @@
             <h2>Nhân sự rõ ràng, vận hành vững vàng</h2>
             <p>Xếp ca, chấm công GPS và WiFi, điểm thưởng, kỷ luật và tính lương trong một hệ thống.</p>
         </div>
-        <button type="button" id="scenePause" class="scene-pause" aria-pressed="false" hidden>
-            <svg class="hold" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>
-            <svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>
-            <span>Dừng hình</span>
-        </button>
+        <div id="sceneClock" class="clock" hidden>
+            <p class="clock-now"></p>
+            <div class="clock-dial">
+                <div class="clock-bars" aria-hidden="true"></div>
+                <span class="clock-orb" aria-hidden="true"></span>
+                <input type="range" min="0" max="1439" step="5" aria-label="Xem trước nền theo giờ">
+            </div>
+            <div class="clock-hours" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div>
+            <p class="clock-weather"></p>
+        </div>
     </section>
 
     <main id="loginCard" class="card">
         <div class="card-main">
-            <h1>{{ $content['loginGreeting'] ?? 'Chào mừng trở lại' }}</h1>
-            <p class="card-sub">{{ $content['loginSubtitle'] ?? 'Quản lý nhân sự, điểm thưởng và kỷ luật — tất cả tại một nơi.' }}</p>
-            @if ($festival === NewYearSaigonScene::SLUG)
-                <p id="newYearCountdown" class="countdown" data-year="{{ NewYearSaigonScene::year($theme) }}" hidden></p>
-            @endif
+            <h1>{{ $greeting }}</h1>
             @if (session('status'))
                 <p class="status" role="status">{{ session('status') }}</p>
             @endif
@@ -55,15 +57,19 @@
 
                 <div class="field">
                     <label for="email">Email</label>
+                    <div class="entry">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></svg>
                     <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="ten@congty.vn"
                         required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"
                         @error('email') aria-invalid="true" aria-describedby="emailError" @enderror>
+                    </div>
                     <p id="emailError" class="error" role="alert" @unless($errors->has('email')) hidden @endunless>{{ $errors->first('email') }}</p>
                 </div>
 
                 <div class="field">
                     <label for="password">Mật khẩu</label>
-                    <div class="secret">
+                    <div class="entry secret">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
                         <input id="password" type="password" name="password" placeholder="Nhập mật khẩu" required autocomplete="current-password"
                             @error('password') aria-invalid="true" aria-describedby="passwordError" @enderror>
                         <button type="button" id="passwordToggle" class="eye" aria-label="Hiện mật khẩu" aria-pressed="false">
@@ -82,7 +88,6 @@
 
             <p class="help">Tài khoản chưa được kích hoạt? <button type="button" id="contactHrOpen" class="link">Liên hệ HR</button></p>
         </div>
-        <p class="trust">{{ $content['trustLine'] ?? 'Hệ thống nội bộ TON Capital · Bảo mật thông tin' }}</p>
     </main>
 
     <dialog id="contactHrModal" aria-labelledby="contactHrTitle">

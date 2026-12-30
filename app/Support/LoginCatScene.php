@@ -12,7 +12,8 @@ class LoginCatScene
     ];
 
     public const MODULES = [
-        'cat', 'coat', 'face', 'festival', 'looks', 'notes', 'page', 'player', 'props', 'raster', 'renderer', 'sky', 'story', 'touch',
+        'cat', 'clock', 'coat', 'env', 'face', 'festival', 'landmarks', 'looks', 'notes', 'page', 'pixels', 'player', 'props', 'raster', 'renderer',
+        'sky', 'story', 'touch', 'weather',
     ];
 
     /** Theme do admin tự tạo (slug khác) dùng cảnh ngày thường. */
