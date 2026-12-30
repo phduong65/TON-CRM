@@ -64,10 +64,10 @@
         </div>
     </div>
 
-    <nav class="mb-4 flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex-wrap" aria-label="Lọc theo trạng thái">
+    <nav class="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex sm:flex-wrap" aria-label="Lọc theo trạng thái">
             @foreach ($statusTabs as $key => [$label, $count])
                 <a href="{{ route('attendance-alerts.index', $tabQuery($key)) }}"
-                   class="{{ $status === $key ? 'btn-primary' : 'btn-secondary' }} h-11 shrink-0 justify-center whitespace-nowrap px-3 text-xs sm:px-4 sm:text-sm" @if ($status === $key) aria-current="page" @endif>
+                   class="{{ $status === $key ? 'btn-primary' : 'btn-secondary' }} min-w-0 h-11 justify-center gap-1 whitespace-nowrap px-1.5 text-xs sm:px-4 sm:text-sm" @if ($status === $key) aria-current="page" @endif>
                     <i class="bi {{ $tabIcons[$key] }}" aria-hidden="true"></i> {{ $label }} <span class="rounded-md {{ $status === $key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200' }} px-2 py-0.5 text-xs tabular-nums">{{ number_format($count) }}</span>
                 </a>
             @endforeach
@@ -146,18 +146,23 @@
                                     </div>
                                 </td>
                                 <td class="table-td whitespace-nowrap">
+                                    <div>
                                     <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ $sch?->work_date?->format('d/m/Y') ?? '—' }}</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">{{ $sch?->shift?->name ?? 'Ca linh hoạt' }}</p>
                                     <p class="text-xs text-slate-400 tabular-nums">{{ $timeStr }}</p>
+                                    </div>
                                 </td>
                                 <td class="table-td">
+                                    <div>
                                     <span class="badge {{ $isMissingIn ? 'badge-danger' : 'badge-warning' }}">
                                         <i class="bi {{ $isMissingIn ? 'bi-box-arrow-in-right' : 'bi-box-arrow-right' }}" aria-hidden="true"></i>
                                         {{ $alert->alertTypeLabel() }}
                                     </span>
                                     <p class="text-xs text-slate-400 mt-1">Phát hiện {{ $alert->triggered_at?->format('H:i d/m/Y') }}</p>
+                                    </div>
                                 </td>
                                 <td class="table-td max-w-[240px]">
+                                    <div>
                                     <span class="badge {{ $statusBadge[$alert->status] ?? 'badge-neutral' }}">{{ $alert->statusLabel() }}</span>
                                     @if ($alert->status === 'open')
                                         <p class="mt-1 text-xs text-amber-600 dark:text-amber-400"><i class="bi bi-eye-slash" aria-hidden="true"></i> NV chưa xác nhận</p>
@@ -170,6 +175,7 @@
                                     @if ($alert->resolvedBy)
                                         <p class="text-xs text-slate-400">Bởi: {{ $alert->resolvedBy->name }} ({{ $alert->resolved_at?->format('d/m/Y') }})</p>
                                     @endif
+                                    </div>
                                 </td>
                                 <td class="table-td text-right" data-mcard-role="actions">
                                     <div class="inline-flex flex-wrap items-center justify-end gap-1">
@@ -229,10 +235,10 @@
             padding: .875rem 0; font-size: .9375rem; line-height: 1.4;
         }
         #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="field"] {
-            display: block; padding: .625rem 0; text-align: left; line-height: 1.45;
+            display: grid; grid-template-columns: minmax(5.25rem, 36%) minmax(0, 1fr); gap: .5rem; padding: .625rem 0; text-align: left; line-height: 1.45;
         }
         #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="field"]::before {
-            display: block; max-width: none; margin-bottom: .25rem; padding: 0; font-size: .6875rem; font-weight: 600;
+            display: block; max-width: none; margin: 0; padding: .125rem 0 0; font-size: .75rem; font-weight: 600;
         }
         #attendanceAlertsTable[data-mcards="ready"] > tbody > tr > td[data-mcard-role="actions"] > div {
             display: flex; width: 100%; gap: .5rem;

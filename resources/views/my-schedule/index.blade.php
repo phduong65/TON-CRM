@@ -97,6 +97,7 @@
         font-weight: 600 !important;
         font-size: 0.875rem !important;
     }
+    #workCalendar .fc-list-event-time { display: none; }
 
     /* Thẻ sự kiện trên lưới tháng */
     #workCalendar .fc-daygrid-event {
@@ -118,6 +119,47 @@
     #workCalendar .fc-event-past:hover { opacity: 1; }
 
     .wc-event-chip { line-height: 1.25; }
+
+    /* FullCalendar sinh DOM riêng, nên bố cục lịch cần các bộ chọn này. */
+    #workCalendar { --fc-border-color: #e4e7ec; --fc-today-bg-color: transparent; }
+    #workCalendar .fc-toolbar { gap: 1rem; margin-bottom: 1.5rem !important; }
+    #workCalendar .fc-toolbar-chunk { display: flex; align-items: center; gap: .5rem; }
+    #workCalendar .fc-toolbar-title { color: #202b3b; font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; text-transform: none; }
+    #workCalendar .fc-button { min-height: 2.5rem; padding: .45rem .9rem; border-color: #dadfe6; border-radius: .5rem !important; font-size: .8125rem; font-weight: 600; }
+    #workCalendar .fc-prev-button, #workCalendar .fc-next-button { width: 2.5rem; padding: 0; border-color: transparent; border-radius: 50% !important; }
+    #workCalendar .fc-button-active { background: #f1f4f9 !important; border-color: #d7dfe9 !important; color: #253c5c !important; }
+    #workCalendar .fc-scrollgrid { border-radius: .75rem; }
+    #workCalendar .fc-col-header-cell, #workCalendar .fc-col-header-cell.fc-day-sat, #workCalendar .fc-col-header-cell.fc-day-sun { background: #fff; padding: .65rem 0 .55rem; }
+    #workCalendar .fc-col-header-cell-cushion { color: #697586; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    #workCalendar .fc-daygrid-day-top { justify-content: center; }
+    #workCalendar .fc-daygrid-day-number { display: flex; width: 1.875rem; height: 1.875rem; align-items: center; justify-content: center; margin: .3rem auto .1rem; padding: 0; border-radius: 50%; color: #465468; font-size: .75rem; font-weight: 500; }
+    #workCalendar .fc-day-today { background: transparent !important; }
+    #workCalendar .fc-day-today .fc-daygrid-day-number { width: 1.875rem; height: 1.875rem; margin: .3rem auto .1rem; background: #1a73e8; color: #fff; font-weight: 700; }
+    #workCalendar .fc-day-sat .fc-daygrid-day-frame, #workCalendar .fc-day-sun .fc-daygrid-day-frame { background: transparent; }
+    #workCalendar .fc-day-other .fc-daygrid-day-number { opacity: .55; }
+    #workCalendar .fc-daygrid-day-frame { min-height: 120px; padding: 0 1px 4px; }
+    #workCalendar .fc-daygrid-day-events { margin-top: 2px; }
+    #workCalendar .fc-daygrid-event { display: block; margin: 2px 4px !important; padding: 4px 7px !important; border: 0 !important; border-radius: 5px !important; background: color-mix(in srgb, var(--wc-event-color, #1a73e8) 14%, white) !important; color: #25364d !important; box-shadow: none !important; cursor: pointer; }
+    #workCalendar .fc-daygrid-event:hover { filter: brightness(.96); }
+    #workCalendar .fc-daygrid-event:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+    #workCalendar .fc-event-past { opacity: 1; }
+    .wc-event-chip { display: flex; min-width: 0; align-items: center; gap: .375rem; line-height: 1.3; }
+    .wc-event-dot { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: var(--wc-event-color, #1a73e8); }
+    .wc-event-time { flex: none; font-size: .7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .wc-event-title { min-width: 0; overflow: hidden; color: inherit; font-size: .7rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .dark #workCalendar { --fc-border-color: #384658; }
+    .dark #workCalendar .fc-toolbar-title, .dark #workCalendar .fc-daygrid-day-number { color: #e2e8f0; }
+    .dark #workCalendar .fc-col-header-cell, .dark #workCalendar .fc-col-header-cell.fc-day-sat, .dark #workCalendar .fc-col-header-cell.fc-day-sun { background: #172334; }
+    .dark #workCalendar .fc-col-header-cell-cushion { color: #aebccc; }
+    .dark #workCalendar .fc-daygrid-event { background: color-mix(in srgb, var(--wc-event-color, #1a73e8) 30%, #172334) !important; color: #f1f5f9 !important; }
+    .dark #workCalendar .fc-day-today .fc-daygrid-day-number { color: #fff; }
+    @media (max-width: 640px) {
+        #workCalendar .fc-toolbar { flex-wrap: wrap; }
+        #workCalendar .fc-toolbar-title { font-size: 1rem; }
+        #workCalendar .fc-daygrid-day-frame { min-height: 90px; }
+        #workCalendar .fc-daygrid-event { margin-inline: 2px !important; padding: 3px !important; }
+        #workCalendar .wc-event-time { display: none; }
+    }
 </style>
 @endpush
 
@@ -433,7 +475,7 @@
 
             @else
                 {{-- DESKTOP VIEW: FullCalendar --}}
-                <div class="card p-2 sm:p-4">
+                <div class="card p-3 sm:p-5">
                     <!-- Calendar mount container -->
                     <div id="workCalendar" class="w-full"></div>
 
@@ -513,8 +555,8 @@ document.addEventListener('DOMContentLoaded', function () {
         height: 'auto',
         firstDay: 1, // Start on Monday
         headerToolbar: {
-            left: 'prev,next today',
-            center: 'title',
+            left: 'today prev,next title',
+            center: '',
             right: 'dayGridMonth,listMonth'
         },
         buttonText: { 
@@ -578,40 +620,31 @@ document.addEventListener('DOMContentLoaded', function () {
             var props = arg.event.extendedProps;
 
             var wrapper = document.createElement('div');
-            wrapper.className = 'wc-event-chip flex flex-col gap-1 w-full';
+            wrapper.className = 'wc-event-chip';
+            var dot = document.createElement('span');
+            dot.className = 'wc-event-dot';
+            dot.setAttribute('aria-hidden', 'true');
+            wrapper.appendChild(dot);
 
-            // Title / Shift Name
-            var titleEl = document.createElement('div');
-            titleEl.className = 'wc-event-title font-semibold text-xs leading-tight text-slate-800 dark:text-slate-100 flex items-center gap-1 truncate';
-            
-            if (props.type === 'leave') {
-                titleEl.innerHTML = '<i class="bi bi-airplane" aria-hidden="true"></i> ' + arg.event.title.replace('✈ ', '');
-            } else {
-                titleEl.innerHTML = (props.wfh ? '<i class="bi bi-house-door" aria-hidden="true"></i> ' : '') + arg.event.title.replace('🏠 ', '').split(' (')[0];
-            }
-            wrapper.appendChild(titleEl);
-
-            // Shift time details
             if (props.type === 'shift') {
                 var timeEl = document.createElement('span');
-                timeEl.className = 'text-xs text-slate-500 dark:text-slate-400 tabular-nums';
-                timeEl.textContent = props.timeRange;
+                timeEl.className = 'wc-event-time';
+                timeEl.textContent = arg.view.type === 'listMonth' ? (props.timeRange || '') : (props.timeRange || '').split('–')[0];
                 wrapper.appendChild(timeEl);
-            } else if (props.type === 'leave') {
-                var leaveEl = document.createElement('div');
-                leaveEl.className = 'text-xs text-slate-500 dark:text-slate-400 italic truncate';
-                leaveEl.textContent = props.reason || 'Nghỉ phép';
-                wrapper.appendChild(leaveEl);
             }
+
+            var titleEl = document.createElement('span');
+            titleEl.className = 'wc-event-title';
+            titleEl.textContent = (props.wfh ? '⌂ ' : '') + arg.event.title.replace('✈ ', '').replace('🏠 ', '').split(' (')[0];
+            wrapper.appendChild(titleEl);
 
             return { domNodes: [wrapper] };
         },
         eventDidMount: function (info) {
             var props = info.event.extendedProps;
             
-            // Set dynamic left border color to match the shift's theme color
             if (info.event.borderColor) {
-                info.el.style.setProperty('border-left-color', info.event.borderColor, 'important');
+                info.el.style.setProperty('--wc-event-color', info.event.borderColor);
             }
             
             var lines = [info.event.title];

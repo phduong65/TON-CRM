@@ -35,6 +35,27 @@ class SidebarRailTest extends TestCase
         return array_column(SidebarMenu::modules(SidebarMenu::forUser($user, '', '')), 'key');
     }
 
+    public function test_staff_menu_hides_management_only_items_but_keeps_self_service(): void
+    {
+        $user = $this->userWith(['view-documents', 'view-announcements', 'view-employee-contracts', 'view-shift-schedules', 'view-own-schedule', 'view-penalties', 'view-rewards', 'view-appeals', 'view-reports']);
+        $routes = collect(SidebarMenu::forUser($user, '', ''))->flatMap(fn ($group) => $group['items'])->pluck('key');
+
+        $this->assertFalse($routes->contains('attendance-import.index'));
+        $this->assertFalse($routes->contains('rewards.index'));
+        foreach (['hr-documents.index', 'hr-announcements.index', 'my-schedule.index', 'shift-schedules.index', 'penalties.index', 'appeals.index', 'reports.index'] as $route) {
+            $this->assertTrue($routes->contains($route), $route);
+        }
+    }
+
+    public function test_management_items_remain_visible_with_relevant_permissions(): void
+    {
+        $user = $this->userWith(['view-rewards', 'create-rewards', 'import-attendance']);
+        $routes = collect(SidebarMenu::forUser($user, '', ''))->flatMap(fn ($group) => $group['items'])->pluck('key');
+
+        $this->assertTrue($routes->contains('rewards.index'));
+        $this->assertTrue($routes->contains('attendance-import.index'));
+    }
+
     public function test_user_with_hr_gate_gets_hr_module_right_after_overview(): void
     {
         $user = $this->grantHrAccess($this->userWith(['view-payroll', 'view-penalties', 'manage-settings']));

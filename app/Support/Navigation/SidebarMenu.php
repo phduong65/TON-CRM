@@ -224,6 +224,12 @@ class SidebarMenu
                 if ($item['perm'] !== null && ! $user->canAny((array) $item['perm'])) {
                     continue;
                 }
+                if ($item['route'] === 'attendance-import.index' && ! self::hasTransferActions($user)) {
+                    continue;
+                }
+                if ($item['route'] === 'rewards.index' && ! self::canSeeRewardManagement($user)) {
+                    continue;
+                }
 
                 $active = collect($item['active'])->contains(fn ($pattern) => Str::is($pattern, $routeName))
                     || (isset($item['path']) && str_starts_with($path, $item['path']));
@@ -266,6 +272,35 @@ class SidebarMenu
         }
 
         return $groups;
+    }
+
+    public static function canSeeRewardManagement(User $user): bool
+    {
+        return $user->can('view-rewards')
+            && ($user->can('access-hr') || $user->canAny(['create-rewards', 'approve-rewards', 'revoke-rewards']));
+    }
+
+    public static function hasTransferActions(User $user): bool
+    {
+        if ($user->canAny(['import-attendance', 'manage-settings'])) {
+            return true;
+        }
+
+        if (! $user->can('access-hr')) {
+            return false;
+        }
+
+        return $user->can('view-employee-contracts')
+            || ($user->can('view-attendance') && $user->can('export-attendance'))
+            || ($user->can('view-shift-schedules') && $user->can('export-shift-schedules'))
+            || ($user->can('view-assets') && $user->canAny(['create-assets', 'export-assets']))
+            || ($user->can('view-documents') && $user->can('export-document-receipts'))
+            || ($user->can('view-announcements') && $user->can('export-announcement-receipts'))
+            || ($user->can('view-payroll') && $user->canAny(['calculate-payroll', 'export-payroll']))
+            || ($user->can('view-payroll-staffing') && $user->can('export-payroll'))
+            || ($user->can('view-payouts') && $user->can('export-payouts'))
+            || ($user->can('view-insurance') && $user->can('export-insurance'))
+            || ($user->can('view-hr-inbox') && $user->can('export-hr-inbox'));
     }
 
     /** Section 'hr' thuộc khu vực Nhân sự & Lương; mọi section còn lại thuộc khu vực chính. */

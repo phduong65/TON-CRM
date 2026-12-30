@@ -346,7 +346,7 @@
                     </a>
                 @endcan
 
-                @can('view-rewards')
+                @if(\App\Support\Navigation\SidebarMenu::canSeeRewardManagement(auth()->user()))
                     <a href="{{ route('rewards.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
                         <div class="flex items-center gap-2 min-w-0">
                             <div class="w-8 h-8 shrink-0 text-blue-600 dark:text-blue-400 flex items-center justify-center">
@@ -356,7 +356,7 @@
                         </div>
                         <i class="bi bi-chevron-right text-xs text-slate-400 dark:text-slate-500"></i>
                     </a>
-                @endcan
+                @endif
 
                 @can('view-appeals')
                     <a href="{{ route('appeals.index') }}" class="flex items-center justify-between gap-2 px-3 py-3 min-h-[60px] bg-white dark:bg-slate-900 rounded-2xl border border-blue-100/70 dark:border-slate-800 shadow-[0_2px_12px_rgba(37,99,235,0.06)] active:scale-[0.98] transition">
