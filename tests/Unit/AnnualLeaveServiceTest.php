@@ -53,6 +53,8 @@ class AnnualLeaveServiceTest extends TestCase
 
     public function test_mid_year_hire_accrues_from_join_date_only(): void
     {
+        $this->travelTo('2026-07-15 10:00:00'); // tháng 1-2 thì ngày vào làm (01/03) còn ở tương lai
+
         $joinedAt = now()->startOfYear()->addMonths(2); // hired 2 months into the year
         $employee = $this->makeEmployee(['joined_at' => $joinedAt->toDateString()]);
         $service  = new AnnualLeaveService();

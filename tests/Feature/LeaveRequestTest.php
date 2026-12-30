@@ -26,6 +26,10 @@ class LeaveRequestTest extends TestCase
     {
         parent::setUp();
 
+        // Cố định giữa năm: phép năm cộng dồn theo tháng, nên chạy test cuối tháng 12 hay trong tháng 1
+        // thì đơn "vài ngày nữa" rơi vào năm chưa có ngày phép nào.
+        $this->travelTo('2026-07-15 10:00:00');
+
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
         $managerRole = Role::firstOrCreate(['name' => 'manager']);

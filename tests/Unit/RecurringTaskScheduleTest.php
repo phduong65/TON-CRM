@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\HrRecurringTask;
 use Carbon\CarbonImmutable;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class RecurringTaskScheduleTest extends TestCase
 {
