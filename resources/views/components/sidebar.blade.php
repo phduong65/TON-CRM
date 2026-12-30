@@ -149,6 +149,53 @@
         document.body.classList.remove('overflow-hidden');
     }
 
+    // Máy tính bảng để dọc: rail chỉ đủ chỗ cho icon, nên chạm module thì hiện mục con ở khung cạnh rail.
+    // Nhân sự là khu riêng: đang ở ngoài thì đi theo link, đã ở trong khu thì mở menu trượt của khu.
+    (function () {
+        const rail = document.getElementById('left-panel');
+        const isDesktop = window.matchMedia('(min-width: 1024px)');
+        const flyout = document.createElement('div');
+        flyout.className = 'rail-flyout';
+        flyout.id = 'rail-flyout';
+        flyout.hidden = true;
+        rail.append(flyout);
+        let owner = null;
+        function close() {
+            if (owner) owner.removeAttribute('aria-expanded');
+            owner = null;
+            flyout.hidden = true;
+        }
+        rail.addEventListener('click', function (event) {
+            if (isDesktop.matches) return;
+            const link = event.target.closest('a.sidebar-rail-btn');
+            if (link && link.dataset.active === 'true') {
+                event.preventDefault();
+                close();
+                toggleMobilePanel();
+                return;
+            }
+            const summary = event.target.closest('.sidebar-module-summary');
+            if (!summary) return;
+            event.preventDefault();
+            const again = owner === summary;
+            close();
+            if (again) return;
+            owner = summary;
+            summary.setAttribute('aria-expanded', 'true');
+            summary.setAttribute('aria-controls', 'rail-flyout');
+            const title = document.createElement('p');
+            title.className = 'rail-flyout-title';
+            title.textContent = summary.title;
+            const items = summary.parentElement.querySelector('.sidebar-inline-items').children;
+            flyout.replaceChildren(title, ...Array.from(items, (item) => item.cloneNode(true)));
+            flyout.hidden = false;
+            flyout.style.top = Math.max(8, Math.min(summary.getBoundingClientRect().top, window.innerHeight - flyout.offsetHeight - 8)) + 'px';
+        });
+        document.addEventListener('click', function (event) { if (owner && !rail.contains(event.target)) close(); });
+        document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && owner) { const o = owner; close(); o.focus(); } });
+        isDesktop.addEventListener('change', close);
+    })();
+
     // ── Thu nhỏ sidebar (desktop only — state lưu ở localStorage) ──────────
     // Khi thu nhỏ, mỗi nhóm chỉ còn icon; rê chuột/click/focus icon nhóm để mở flyout mục con
     // (xử lý trong public/js/sidebar-menu.js).

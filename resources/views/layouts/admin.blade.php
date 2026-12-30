@@ -97,7 +97,7 @@
         <!-- Cột nội dung: thanh tab + vùng iframe (chế độ tab, desktop) + vùng cuộn của trang -->
         <div id="app-column" class="relative flex-1 min-w-0 flex flex-col">
         <button type="button" onclick="toggleMobilePanel(event)" aria-label="Mở menu chính" aria-controls="mobile-panel" aria-expanded="false"
-            class="lg:hidden fixed bottom-5 left-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-pcrm-600 text-white shadow-lg">
+            class="mobile-menu-fab lg:hidden fixed bottom-5 left-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-pcrm-600 text-white shadow-lg">
             <i class="bi bi-list text-2xl" aria-hidden="true"></i>
         </button>
         @includeIf('components.page-tabs')
