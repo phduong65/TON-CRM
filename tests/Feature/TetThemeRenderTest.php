@@ -86,8 +86,7 @@ class TetThemeRenderTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('🧧 Chúc mừng năm mới');
-        $response->assertSee('assets/images/themes/tet-login-hero.jpg');
-        $response->assertSee('assets/images/themes/tet-login-mobile.jpg');
+        $response->assertSee('data-festival="tet-nguyen-dan"', false);
     }
 
     public function test_dashboard_page_renders_tet_horizontal_banner(): void

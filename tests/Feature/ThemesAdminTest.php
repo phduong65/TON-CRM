@@ -263,6 +263,6 @@ class ThemesAdminTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('🎆 Chúc mừng năm mới');
-        $response->assertSee('#244A8F');
+        $response->assertSee('data-festival="tet-duong-lich"', false);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,8 @@ class LoginController extends Controller
             'lat' => 'nullable|numeric|between:-90,90',
             'lng' => 'nullable|numeric|between:-180,180',
         ]);
+
+        LoginThrottle::hit($request->input('email'), $request->ip());
 
         $credentials = $request->only('email', 'password');
 
@@ -44,6 +47,7 @@ class LoginController extends Controller
                 throw ValidationException::withMessages(['email' => $message]);
             }
 
+            LoginThrottle::clear($request->input('email'), $request->ip());
             $request->session()->regenerate();
 
             if ($user->hasRole('admin')) {

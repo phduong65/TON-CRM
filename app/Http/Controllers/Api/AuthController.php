@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,8 @@ class AuthController extends Controller
             'device_name' => 'nullable|string|max:255',
         ]);
 
+        LoginThrottle::hit($validated['email'], $request->ip());
+
         $user = User::where('email', $validated['email'])->first();
 
         if (!$user || !Auth::getProvider()->validateCredentials($user, ['password' => $validated['password']])) {
@@ -38,6 +41,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => [$message]]);
         }
 
+        LoginThrottle::clear($validated['email'], $request->ip());
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
         $deviceName = $validated['device_name'] ?? substr((string) $request->userAgent(), 0, 255) ?: 'mobile';

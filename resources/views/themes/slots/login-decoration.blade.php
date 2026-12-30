@@ -13,7 +13,9 @@
 {{-- Seasonal Decoration Container (Bounded to corner / borders, maximum 15-20% coverage) --}}
 <div class="pointer-events-none absolute inset-0 overflow-hidden z-0 select-none opacity-90 transition-opacity duration-500" aria-hidden="true">
 
-    @if($slug === 'tet-duong-lich')
+    @if(\App\Support\NewYearSaigonScene::replaces($theme, 'login_hero_desktop') || \App\Support\HolidayScene::for($theme, 'login_hero_desktop'))
+        {{-- Cảnh động bên cạnh đã là trang trí của ngày lễ --}}
+    @elseif($slug === 'tet-duong-lich')
         {{-- Gregorian New Year uses its own stars; Lunar New Year lanterns stay separate. --}}
         <div class="absolute top-4 right-6 flex gap-3 opacity-70" style="color: {{ $colors['accentSecondary'] ?? '#C99A42' }}">
             <span class="text-2xl">✦</span><span class="mt-5 text-sm">✧</span><span class="text-lg">✦</span>

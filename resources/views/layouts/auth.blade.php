@@ -73,6 +73,9 @@
             border: 1px solid #dce4f2;
         }
     </style>
+    @hasSection('mobile-hero')
+        @include('auth.partials.login-styles')
+    @endif
     @include('themes.slots.palette')
 </head>
 <body class="auth-page h-screen overflow-hidden relative">
@@ -80,14 +83,16 @@
     <div class="h-screen grid xl:grid-cols-12 relative">
 
         {{-- ============ FORM COLUMN — right side ============ --}}
-        <div class="xl:col-span-4 xl:order-2 flex flex-col h-screen overflow-y-auto px-4 sm:px-6 xl:px-8 py-4 sm:py-6 relative">
+        <div class="auth-form-col xl:col-span-4 xl:order-2 flex flex-col h-screen overflow-y-auto px-4 sm:px-6 xl:px-8 py-4 sm:py-6 relative">
 
             {{-- Seasonal decoration slot (only in form column, non-intrusive) --}}
-            @include('themes.slots.login-decoration')
+            <div class="auth-decoration">@include('themes.slots.login-decoration')</div>
 
-            <div class="flex-1 flex items-start pt-8 sm:pt-12 xl:items-center xl:pt-0 relative z-10">
+            @yield('mobile-hero')
+
+            <div class="auth-form-body flex-1 flex items-start pt-8 sm:pt-12 xl:items-center xl:pt-0 relative z-10">
                 <div class="w-full max-w-md mx-auto py-2 sm:py-6">
-                    <a href="{{ url('/') }}" class="inline-flex items-center gap-3 mb-7 sm:mb-8 group" aria-label="TonHRM Trang chủ">
+                    <a href="{{ url('/') }}" class="auth-form-logo inline-flex items-center gap-3 mb-7 sm:mb-8 group" aria-label="TonHRM Trang chủ">
                         <x-tonhrm-logo type="primary" class="h-10 w-auto transition-transform group-hover:scale-105" />
                     </a>
 
@@ -103,9 +108,13 @@
             @php
                 $banners = $activeTheme['visual']['banners'] ?? [];
                 $heroDesktop = $banners['login_hero_desktop'] ?? null;
+                $newYearHero = \App\Support\NewYearSaigonScene::replaces($activeTheme ?? null, 'login_hero_desktop');
+                $heroScene = \App\Support\HolidayScene::for($activeTheme ?? null, 'login_hero_desktop');
             @endphp
 
-            @if($heroDesktop && file_exists(public_path($heroDesktop)))
+            @if($heroScene || $newYearHero)
+                @include('themes.slots.login-scene', ['holiday' => $heroScene, 'sceneClass' => 'relative w-full flex-1 min-h-[520px] rounded-[32px]'])
+            @elseif($heroDesktop && file_exists(public_path($heroDesktop)))
                 @php
                     $slug = $activeTheme['slug'] ?? '';
                     $isTet = $slug === 'tet-nguyen-dan';
@@ -199,5 +208,6 @@
             icon.classList.toggle('bi-eye-slash', isHidden);
         }
     </script>
+    @stack('login-scene-scripts')
 </body>
 </html>

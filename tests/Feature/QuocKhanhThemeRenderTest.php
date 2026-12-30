@@ -88,9 +88,7 @@ class QuocKhanhThemeRenderTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('🇻🇳 Chào mừng Quốc khánh 2/9');
-        $response->assertSee('assets/images/themes/quoc-khanh-login-hero.jpg');
-        $response->assertSee('assets/images/themes/quoc-khanh-login-mobile.jpg');
-        $response->assertSee('Kỷ Niệm 2/9');
+        $response->assertSee('data-festival="quoc-khanh-2-9"', false);
     }
 
     public function test_dashboard_page_renders_quoc_khanh_horizontal_banner(): void

@@ -1,231 +1,102 @@
-@extends('layouts.auth')
+@php
+    use App\Support\LoginCatScene;
+    use App\Support\NewYearSaigonScene;
 
-@section('title', 'Đăng nhập')
+    $theme = $activeTheme ?? null;
+    $content = $theme['content'] ?? [];
+    $festival = LoginCatScene::festival($theme);
+@endphp
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2563EB">
+    <title>Đăng nhập — {{ config('app.name', 'TON-HR') }}</title>
+    <link rel="icon" href="{{ asset('assets/images/logos/tonhrm-mark-256.png') }}">
+    <link rel="preload" href="{{ asset('fonts/login/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ LoginCatScene::asset('css/login-meo.css') }}">
+    <script type="importmap">{!! json_encode(LoginCatScene::importMap(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
+</head>
+<body>
+    <section id="loginStage" class="stage" data-festival="{{ $festival }}" aria-label="Giới thiệu TonHRM">
+        <img class="stage-still" src="{{ asset('assets/images/login-meo.webp') }}" alt="" loading="lazy">
+        <canvas id="loginCanvas" aria-hidden="true"></canvas>
+        <canvas id="loginNotes" class="stage-notes" aria-hidden="true"></canvas>
+        <noscript><style>.stage canvas { display: none; } .stage-still { display: block; }</style></noscript>
+        <a href="{{ url('/') }}" class="stage-logo"><img src="{{ asset('assets/images/logos/tonhrm-logo-dark.webp') }}" alt="TonHRM, về trang chủ"></a>
+        <div class="stage-copy">
+            <h2>Nhân sự rõ ràng, vận hành vững vàng</h2>
+            <p>Xếp ca, chấm công GPS và WiFi, điểm thưởng, kỷ luật và tính lương trong một hệ thống.</p>
+        </div>
+        <button type="button" id="scenePause" class="scene-pause" aria-pressed="false" hidden>
+            <svg class="hold" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>
+            <svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>
+            <span>Dừng hình</span>
+        </button>
+    </section>
 
-@section('content')
-    @php
-        $banners = $activeTheme['visual']['banners'] ?? [];
-        $mobileBanner = $banners['login_banner_mobile'] ?? null;
-        $slug = $activeTheme['slug'] ?? '';
-        $isTet = $slug === 'tet-nguyen-dan';
-        $isQuocKhanh = str_contains($slug, 'quoc-khanh') || str_contains($slug, '2-9');
-        $mobileTag = $activeTheme['content']['mobileTag'] ?? ($isTet ? 'Xuân Bính Ngọ' : ($isQuocKhanh ? 'Kỷ Niệm 2/9' : 'TON-HR'));
-        $mobileHighlight = $activeTheme['colors']['highlight'] ?? '#FCD34D';
-    @endphp
+    <main id="loginCard" class="card">
+        <div class="card-main">
+            <h1>{{ $content['loginGreeting'] ?? 'Chào mừng trở lại' }}</h1>
+            <p class="card-sub">{{ $content['loginSubtitle'] ?? 'Quản lý nhân sự, điểm thưởng và kỷ luật — tất cả tại một nơi.' }}</p>
+            @if ($festival === NewYearSaigonScene::SLUG)
+                <p id="newYearCountdown" class="countdown" data-year="{{ NewYearSaigonScene::year($theme) }}" hidden></p>
+            @endif
+            @if (session('status'))
+                <p class="status" role="status">{{ session('status') }}</p>
+            @endif
+            <p id="formNotice" class="status is-bad" role="alert" hidden></p>
 
-    @if($mobileBanner && file_exists(public_path($mobileBanner)))
-        {{-- High-Def Responsive Mobile Banner with Fixed Aspect Ratio --}}
-        {{-- Banner: ảnh tăng tương phản nhẹ, lớp phủ tối chỉ ở đáy để đọc nhãn --}}
-        <div class="mb-5 rounded-2xl overflow-hidden relative aspect-[16/6] sm:aspect-[16/5]">
-            <img src="{{ asset($mobileBanner) }}"
-                 alt="{{ $activeTheme['name'] ?? 'Theme' }}"
-                 class="w-full h-full object-cover object-center select-none pointer-events-none saturate-125 contrast-110">
-            <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent flex items-end p-3 pointer-events-none">
-                <div class="flex items-center justify-between w-full text-white">
-                    <span class="text-xs font-bold uppercase tracking-wider drop-shadow-md flex items-center gap-1.5" style="color: {{ $mobileHighlight }};">
-                        <span class="w-2 h-2 rounded-full animate-pulse" style="background-color: {{ $activeTheme['colors']['accent'] ?? '#12296A' }};"></span>
-                        {{ $activeTheme['name'] ?? 'Lễ Hội' }}
-                    </span>
-                    <span class="text-[11px] font-semibold drop-shadow-md" style="color: {{ $mobileHighlight }};">{{ $mobileTag }}</span>
+            <form id="loginForm" method="POST" action="{{ route('login') }}" novalidate>
+                @csrf
+                <input type="hidden" name="lat" id="loginLat">
+                <input type="hidden" name="lng" id="loginLng">
+
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="ten@congty.vn"
+                        required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"
+                        @error('email') aria-invalid="true" aria-describedby="emailError" @enderror>
+                    <p id="emailError" class="error" role="alert" @unless($errors->has('email')) hidden @endunless>{{ $errors->first('email') }}</p>
                 </div>
-            </div>
-        </div>
-    @endif
 
-    <div class="flex items-center gap-4">
-    <div class="min-w-0 flex-1">
-    <h1 class="text-[28px] sm:text-[30px] leading-tight font-bold text-[#111827] tracking-tight">
-        {{ $activeTheme['content']['loginGreeting'] ?? 'Chào mừng trở lại' }}
-    </h1>
-    <p class="mt-2 text-[13px] leading-[18px] text-[#6B7280]">
-        {{ $activeTheme['content']['loginSubtitle'] ?? 'Quản lý nhân sự, điểm thưởng và kỷ luật — tất cả tại một nơi.' }}
-    </p>
-    </div>
-    <x-mascot pose="welcome" class="h-20 w-20 sm:h-24 sm:w-24" />
-    </div>
+                <div class="field">
+                    <label for="password">Mật khẩu</label>
+                    <div class="secret">
+                        <input id="password" type="password" name="password" placeholder="Nhập mật khẩu" required autocomplete="current-password"
+                            @error('password') aria-invalid="true" aria-describedby="passwordError" @enderror>
+                        <button type="button" id="passwordToggle" class="eye" aria-label="Hiện mật khẩu" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>
+                        </button>
+                    </div>
+                    <p id="passwordError" class="error" role="alert" @unless($errors->has('password')) hidden @endunless>{{ $errors->first('password') }}</p>
+                    <a href="{{ route('password.request') }}" class="forgot">Quên mật khẩu?</a>
+                </div>
 
-    @if (session('status'))
-        <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            {{ session('status') }}
-        </div>
-    @endif
-
-    <form id="loginForm" method="POST" action="{{ route('login') }}" class="mt-6 space-y-4" novalidate>
-        @csrf
-        <input type="hidden" name="lat" id="loginLat">
-        <input type="hidden" name="lng" id="loginLng">
-
-        {{-- Email --}}
-        <div>
-            <label for="email" class="block text-sm font-medium text-[#111827] mb-2.5">Email</label>
-            <div class="relative">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-[#9CA3AF]">
-                    <i class="bi bi-envelope text-base"></i>
-                </span>
-                <input id="email" type="email" name="email" value="{{ old('email') }}"
-                    class="auth-input w-full pl-11 pr-4 text-sm @error('email') has-error @enderror"
-                    placeholder="Nhập email công ty" required autofocus autocomplete="username">
-            </div>
-            @error('email')
-                <p class="mt-1.5 text-xs text-[#DC2626]">{{ $message }}</p>
-            @enderror
-        </div>
-
-        {{-- Password --}}
-        <div>
-            <label for="password" class="block text-sm font-medium text-[#111827] mb-2.5">Mật khẩu</label>
-            <div class="relative">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-[#9CA3AF]">
-                    <i class="bi bi-lock text-base"></i>
-                </span>
-                <input id="password" type="password" name="password"
-                    class="auth-input w-full pl-11 pr-11 text-sm @error('password') has-error @enderror"
-                    placeholder="••••••••" required autocomplete="current-password">
-                <button type="button" onclick="togglePasswordVisibility('password', 'passwordToggleIcon')"
-                    class="absolute inset-y-0 right-0 flex items-center pr-4 text-[#9CA3AF] hover:text-[#6B7280] transition-colors"
-                    aria-label="Hiện/ẩn mật khẩu">
-                    <i id="passwordToggleIcon" class="bi bi-eye text-base"></i>
+                <button type="submit" id="loginSubmitBtn" class="submit">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span id="loginSubmitText" aria-live="polite">Đăng nhập</span>
                 </button>
-            </div>
-            @error('password')
-                <p class="mt-1.5 text-xs text-[#DC2626]">{{ $message }}</p>
-            @enderror
+            </form>
+
+            <p class="help">Tài khoản chưa được kích hoạt? <button type="button" id="contactHrOpen" class="link">Liên hệ HR</button></p>
         </div>
+        <p class="trust">{{ $content['trustLine'] ?? 'Hệ thống nội bộ TON Capital · Bảo mật thông tin' }}</p>
+    </main>
 
-        {{-- Forgot password --}}
-        @if (Route::has('password.request'))
-            <div class="flex items-center justify-end text-sm pt-0.5">
-                <a href="{{ route('password.request') }}" class="inline-flex items-center py-2 px-1 text-[13px] font-medium text-[#12296A] hover:text-[#0E2158] transition-colors focus:outline-none focus:underline" style="min-height: 44px;">
-                    Quên mật khẩu?
-                </a>
-            </div>
-        @endif
+    <dialog id="contactHrModal" aria-labelledby="contactHrTitle">
+        <h3 id="contactHrTitle">Hỗ trợ tài khoản</h3>
+        <p>Tài khoản do phòng Nhân sự và Ban quản trị cấp, chỉ dành cho nhân viên nội bộ.</p>
+        <dl>
+            <dt>Email</dt><dd><a href="mailto:hr@toncapital.net">hr@toncapital.net</a></dd>
+            <dt>Bộ phận</dt><dd>Phòng Nhân sự TON Capital</dd>
+        </dl>
+        <form method="dialog" style="margin:0"><button class="submit">Đã hiểu</button></form>
+    </dialog>
 
-        <div class="pt-1.5">
-            <button type="submit" id="loginSubmitBtn" class="auth-btn-primary w-full flex items-center justify-center gap-2 text-sm shadow-xs hover:shadow-md transition-all">
-                <span>Đăng nhập</span>
-                <i class="bi bi-arrow-right text-xs"></i>
-            </button>
-        </div>
-
-        {{-- Divider --}}
-        <div class="flex items-center gap-3 pt-1">
-            <span class="flex-1 h-px bg-[#E5E7EB]"></span>
-            <span class="text-[12px] font-medium text-[#6B7280] whitespace-nowrap">Hoặc tiếp tục với</span>
-            <span class="flex-1 h-px bg-[#E5E7EB]"></span>
-        </div>
-
-        {{-- Social buttons (Official brand SVGs) --}}
-        <div class="grid grid-cols-3 gap-3">
-            <button type="button" class="auth-btn-social" title="Tiếp tục với Google" aria-label="Tiếp tục với Google">
-                <i class="bi bi-google text-lg" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="auth-btn-social" title="Tiếp tục với Microsoft 365" aria-label="Tiếp tục với Microsoft 365">
-                <i class="bi bi-microsoft text-lg" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="auth-btn-social" title="Tiếp tục với Apple" aria-label="Tiếp tục với Apple">
-                <i class="bi bi-apple text-lg" aria-hidden="true"></i>
-            </button>
-        </div>
-
-        {{-- Enterprise Account Note --}}
-        <div class="text-center pt-2">
-            <p class="text-xs sm:text-sm text-[#6B7280]">
-                Tài khoản chưa được kích hoạt?
-                <button type="button" onclick="openContactHrModal()" class="font-semibold text-[#12296A] hover:text-[#0E2158] underline-offset-2 hover:underline ml-1">
-                    Liên hệ HR
-                </button>
-            </p>
-        </div>
-
-        {{-- Trust & Security Notice --}}
-        <div class="pt-3.5 border-t border-slate-100/90 flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#64748B]">
-            <i class="bi bi-shield-check text-emerald-600 text-xs"></i>
-            <span>{{ $activeTheme['content']['trustLine'] ?? 'Hệ thống nội bộ TON Capital · Bảo mật thông tin' }}</span>
-        </div>
-    </form>
-
-    {{-- Modal liên hệ HR --}}
-    <div id="contactHrModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs" onclick="if(event.target === this) closeContactHrModal()">
-        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl border border-slate-100 text-center relative animate-in fade-in zoom-in-95 duration-150">
-            <button type="button" onclick="closeContactHrModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600" aria-label="Đóng">
-                <i class="bi bi-x-lg text-sm"></i>
-            </button>
-            <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
-                <i class="bi bi-headset text-xl"></i>
-            </div>
-            <h3 class="text-base font-bold text-[#111827]">Hỗ trợ tài khoản TON-HR</h3>
-            <p class="text-xs text-[#6B7280] mt-1 leading-relaxed">
-                Tài khoản hệ thống TON-HR được quản lý và cấp phát nội bộ bởi phòng Nhân sự &amp; Ban quản trị.
-            </p>
-            <div class="mt-4 p-3.5 bg-slate-50 rounded-xl text-left space-y-2.5 text-xs text-[#374151]">
-                <div class="flex items-center gap-2.5">
-                    <i class="bi bi-envelope-fill text-[#12296A]"></i>
-                    <span>Email: <a href="mailto:hr@toncapital.net" class="font-semibold text-[#12296A] hover:underline">hr@toncapital.net</a></span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <i class="bi bi-building-fill text-[#12296A]"></i>
-                    <span>Bộ phận: <span class="font-semibold">Phòng Nhân sự TON Capital</span></span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                    <i class="bi bi-shield-lock-fill text-emerald-600"></i>
-                    <span class="text-[#6B7280]">Chỉ áp dụng cho cán bộ nhân viên nội bộ</span>
-                </div>
-            </div>
-            <button type="button" onclick="closeContactHrModal()" class="mt-4 w-full py-2.5 rounded-xl bg-[#12296A] hover:bg-[#0E2158] text-xs font-semibold text-white transition-colors">
-                Đã hiểu
-            </button>
-        </div>
-    </div>
-
-    <script>
-        function openContactHrModal() {
-            var modal = document.getElementById('contactHrModal');
-            if (modal) modal.classList.remove('hidden');
-        }
-        function closeContactHrModal() {
-            var modal = document.getElementById('contactHrModal');
-            if (modal) modal.classList.add('hidden');
-        }
-
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeContactHrModal();
-            }
-        });
-
-        (function () {
-            var form = document.getElementById('loginForm');
-            var submitBtn = document.getElementById('loginSubmitBtn');
-            var latInput = document.getElementById('loginLat');
-            var lngInput = document.getElementById('loginLng');
-            var locationResolved = false;
-
-            if (!form) return;
-
-            form.addEventListener('submit', function (e) {
-                if (locationResolved || !navigator.geolocation) {
-                    return;
-                }
-                e.preventDefault();
-                if (submitBtn) submitBtn.disabled = true;
-
-                navigator.geolocation.getCurrentPosition(
-                    function (pos) {
-                        latInput.value = pos.coords.latitude;
-                        lngInput.value = pos.coords.longitude;
-                        locationResolved = true;
-                        if (submitBtn) submitBtn.disabled = false;
-                        form.submit();
-                    },
-                    function () {
-                        locationResolved = true;
-                        if (submitBtn) submitBtn.disabled = false;
-                        form.submit();
-                    },
-                    { enableHighAccuracy: true, timeout: 5000 }
-                );
-            });
-        })();
-    </script>
-@endsection
+    <script>sessionStorage.setItem('tonhrm_splash_shown', '1');</script>
+    <script src="{{ LoginCatScene::asset('js/login-meo/form.js') }}" defer></script>
+    <script type="module" src="{{ LoginCatScene::asset('js/login-meo/page.js') }}"></script>
+</body>
+</html>
