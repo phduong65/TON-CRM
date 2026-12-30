@@ -14,7 +14,7 @@ export class Pixels {
     this.resize();
     const at = e => { const b = this.canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     host.addEventListener('pointermove', e => this.move(...at(e)));
-    host.addEventListener('pointerleave', () => { this.x = null; });
+    host.addEventListener('pointerleave', () => { this.x = null; this.wake(); });
     host.addEventListener('pointerdown', e => { const [x, y] = at(e); this.waves.push({ x, y, age: 0 }); this.wake(); });
   }
   resize() {
@@ -59,6 +59,7 @@ export class Pixels {
     const step = now => {
       const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now;
       this.raf = this.draw(dt) ? requestAnimationFrame(step) : 0;
+      if (!this.raf) this.onidle?.();
     };
     this.raf = requestAnimationFrame(step);
   }

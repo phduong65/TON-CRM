@@ -194,6 +194,19 @@
     @include('components.employee-drawer')
     @stack('modals')
     @stack('scripts')
+    @if (request()->routeIs('dashboard'))
+        @php $pxAsset = fn ($path) => asset($path) . '?v=' . @filemtime(public_path($path)); @endphp
+        <style>
+            .px-host { position: relative; isolation: isolate; }
+            .pixels { display: none; }
+            .px-host > .pixels { display: block; position: absolute; left: 0; top: 0; width: 100%; margin: 0; z-index: -1; pointer-events: none; }
+        </style>
+        <script type="module">
+            import { Pixels } from "{{ $pxAsset('js/login-meo/pixels.js') }}";
+            import { start } from "{{ $pxAsset('js/theme-pixels.js') }}";
+            start(Pixels, document.getElementById('main-content'));
+        </script>
+    @endif
 
     <script src="{{ asset('js/page-tabs-core.js') }}?v={{ @filemtime(public_path('js/page-tabs-core.js')) }}"></script>
     <script src="{{ asset('js/page-tabs.js') }}?v={{ @filemtime(public_path('js/page-tabs.js')) }}"></script>
