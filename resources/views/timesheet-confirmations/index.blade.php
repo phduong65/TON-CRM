@@ -49,7 +49,7 @@
                     <i class="bi bi-chevron-right ts-m-go" aria-hidden="true"></i>
                 </a>
             @empty
-                <div class="py-10 text-center text-slate-400"><i class="bi bi-person-search mb-2 block text-3xl" aria-hidden="true"></i><p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p></div>
+                <div class="py-10 text-center text-slate-400"><i class="bi bi-search mb-2 block text-3xl" aria-hidden="true"></i><p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p></div>
             @endforelse
         </div>
 
@@ -96,7 +96,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="table-td text-center py-12 text-slate-400"><i class="bi bi-person-search mb-2 block text-3xl" aria-hidden="true"></i><p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p><p class="mt-1 text-xs">Hãy thử điều chỉnh bộ lọc để xem kết quả.</p></td>
+                                <td colspan="5" class="table-td text-center py-12 text-slate-400"><i class="bi bi-search mb-2 block text-3xl" aria-hidden="true"></i><p class="font-semibold text-slate-600 dark:text-slate-300">Không có nhân viên phù hợp</p><p class="mt-1 text-xs">Hãy thử điều chỉnh bộ lọc để xem kết quả.</p></td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -121,6 +121,8 @@
     .ts-m-wait { background: #fffbeb; color: #b45309; }
     .ts-m-list { display: flex; flex-direction: column; gap: .625rem; padding: .75rem; background: #f8fafc; }
     .dark .ts-m-list { background: transparent; }
+    /* Style của trang nạp sau Tailwind nên đè sm:hidden: ẩn lại từ 640px. */
+    @media (min-width: 640px) { .ts-m-summary, .ts-m-list { display: none; } }
     .ts-m-card { position: relative; display: flex; align-items: center; gap: .75rem; padding: .875rem .875rem .875rem 1.125rem; overflow: hidden; border: 1px solid #e5eaf2; border-radius: 1rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / .04); transition: transform .12s; }
     .ts-m-card:active { transform: scale(.985); }
     .ts-m-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #f59e0b; }
