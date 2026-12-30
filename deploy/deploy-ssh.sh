@@ -29,12 +29,10 @@ npm run build
 
 echo "▶ Đẩy script deploy + public/build"
 scp $SSH_OPTS -P "$PORT" deploy/deploy.sh "$TARGET:deploy-hr.sh"
-if command -v rsync >/dev/null 2>&1; then
-    rsync -az --delete -e "ssh $SSH_OPTS -p $PORT" public/build/ "$TARGET:$REMOTE_APP/public/build/"
-else
-    ssh $SSH_OPTS -p "$PORT" "$TARGET" "rm -rf ~/$REMOTE_APP/public/build && mkdir -p ~/$REMOTE_APP/public/build"
-    tar -C public/build -cf - . | ssh $SSH_OPTS -p "$PORT" "$TARGET" "tar -C ~/$REMOTE_APP/public/build -xf -"
-fi
+# Tải vào build.new rồi mới tráo: không xoá public/build đang chạy, nếu không site báo lỗi trong lúc tải.
+ssh $SSH_OPTS -p "$PORT" "$TARGET" "rm -rf ~/$REMOTE_APP/public/build.new && mkdir -p ~/$REMOTE_APP/public/build.new"
+tar -C public/build -cf - . | ssh $SSH_OPTS -p "$PORT" "$TARGET" "tar -C ~/$REMOTE_APP/public/build.new -xf -"
+ssh $SSH_OPTS -p "$PORT" "$TARGET" "bash -s -- ~/$REMOTE_APP/public" < deploy/swap-build.sh
 
 echo "▶ Chạy deploy trên server (backup DB → git reset → composer → migrate → cache)"
 ssh $SSH_OPTS -p "$PORT" "$TARGET" 'bash ~/deploy-hr.sh'
