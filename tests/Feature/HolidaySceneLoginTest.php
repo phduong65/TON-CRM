@@ -38,7 +38,7 @@ class HolidaySceneLoginTest extends TestCase
             foreach (['newYearCountdown', 'Hệ thống nội bộ', 'Dừng hình'] as $gone) {
                 $this->assertStringNotContainsString($gone, $html);
             }
-            $this->assertStringContainsString('<h1>Xin chào bạn</h1>', $html);
+            $this->assertStringContainsString('<h1>TON-HRM, Xin chào bạn</h1>', $html);
             $this->assertStringContainsString('id="loginForm"', $html);
             $this->assertStringNotContainsString('data-login-scene', $html, $theme->slug);
         }

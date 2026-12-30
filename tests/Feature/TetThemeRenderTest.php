@@ -85,7 +85,7 @@ class TetThemeRenderTest extends TestCase
         $response = $this->get(route('login'));
 
         $response->assertOk();
-        $response->assertSee('<h1>Xin chào bạn</h1>', false);
+        $response->assertSee('<h1>TON-HRM, Xin chào bạn</h1>', false);
         $response->assertSee('data-festival="tet-nguyen-dan"', false);
     }
 

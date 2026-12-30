@@ -262,7 +262,7 @@ class ThemesAdminTest extends TestCase
         ]));
 
         $response->assertOk();
-        $response->assertSee('<h1>Xin chào bạn</h1>', false);
+        $response->assertSee('<h1>TON-HRM, Xin chào bạn</h1>', false);
         $response->assertSee('data-festival="tet-duong-lich"', false);
     }
 }

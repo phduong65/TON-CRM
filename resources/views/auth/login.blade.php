@@ -41,7 +41,7 @@
 
     <main id="loginCard" class="card">
         <div class="card-main">
-            <h1>Xin chào bạn</h1>
+            <h1>TON-HRM, Xin chào bạn</h1>
             @if (session('status'))
                 <p class="status" role="status">{{ session('status') }}</p>
             @endif

@@ -53,7 +53,7 @@ a:hover, .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .card { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 404px; display: flex; flex-direction: column; overflow: hidden auto; padding: 28px 40px; border-radius: 28px; background: var(--paper); box-shadow: 0 24px 60px -20px #04102e8c; }
 .pixels { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; }
 .card-main { position: relative; margin: auto 0; padding: 12px 0; }
-.card h1 { font: 700 34px/1.12 'Bricolage Grotesque', 'Inter', sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.card h1 { font: 700 28px/1.2 'Bricolage Grotesque', 'Inter', sans-serif; letter-spacing: -.02em; text-wrap: balance; }
 .status { margin-top: 18px; padding: 12px 14px; border-radius: 12px; font-size: 14px; background: #e7f6ee; color: #0b5a38; }
 .status.is-bad { background: #fdecec; color: #8f1616; }
 form { display: grid; gap: 22px; margin-top: 32px; }
@@ -119,14 +119,16 @@ dialog .submit { width: 100%; margin: 0; }
   .clock { isolation: isolate; }
   .clock::before { content: ''; position: absolute; inset: -4px -10px; z-index: -1; background: var(--sky); filter: blur(6px); }
   .clock-dial, .clock-hours, .clock-weather span { display: none; }
-  .card { position: relative; inset: auto; flex: none; width: 100%; margin-top: -20px; overflow: visible; padding: 20px 20px max(12px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; }
+  .card { position: relative; inset: auto; flex: none; width: 100%; margin-top: -20px; overflow: visible; padding: 28px 20px max(16px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; }
   .card-main { width: 100%; max-width: 420px; margin: 0 auto; padding: 0; }
-  .card h1 { font-size: 26px; }
-  form { gap: 14px; margin-top: 16px; }
-  .field label { margin-bottom: 6px; }
-  .field input, .submit { height: 48px; }
-  .help { margin-top: 4px; }
+  .card h1 { font-size: clamp(24px, 7.2vw, 28px); }
+  form { gap: 20px; margin-top: 20px; }
+  .field label { font-size: 15px; }
+  .field input, .submit { height: 52px; }
+  .forgot { font-size: 15px; }
+  .help { margin-top: 8px; }
 }
 @media (max-width: 350px) { .stage-logo img { height: 22px; } .clock-weather { font-size: 11px; } .help { font-size: 13px; } .help .link { padding: 0; } }
-@media (max-width: 899.98px) and (max-height: 600px) { .stage-copy { display: none; } }
+@media (max-width: 899.98px) and (max-height: 700px) { .stage-copy { display: none; } }
+@media (max-width: 899.98px) and (max-height: 600px) { .card { padding-top: 20px; padding-bottom: 12px; } form { gap: 14px; margin-top: 14px; } .field input, .submit { height: 48px; } .help { margin-top: 2px; } .stage-copy { display: none; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
